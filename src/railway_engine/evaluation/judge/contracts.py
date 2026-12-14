@@ -34,8 +34,37 @@ def validate_verdict(value):
     Draft202012Validator(VERDICT_SCHEMA).validate(value)
 
 
+def a5_projection(value):
+    if value.get('schema_version') != 'railway-judge-check-bundle/2':
+        return value
+    return dict(value, schema_version='railway-judge-check-bundle/1',
+                items=[{k: v for k, v in item.items() if k not in {'translated', 'translation'}} for item in value['items']])
+
+
 def validate_a5(value, kind):
-    Draft202012Validator(read_json(A5 / f'{kind}.schema.json')).validate(value)
+    schema = read_json(A5 / f'{kind}.schema.json')
+    extended = kind == 'bundle' and value.get('schema_version') == 'railway-judge-check-bundle/2'
+    if extended:
+        schema['properties']['schema_version']['const'] = 'railway-judge-check-bundle/2'
+        item = schema['$defs']['item']
+        item['required'] += ['translated', 'translation']
+        item['properties'].update(translated={'type': 'boolean'}, translation={
+            'oneOf': [{'type': 'null'}, read_json(HERE / 'translation.schema.json')]})
+    Draft202012Validator(schema).validate(value)
+    if extended:
+        from .rendering import display_texts, validate_texts, protected_literals
+        for item in value['items']:
+            record = item['translation']
+            if item['translated'] != (record is not None):
+                raise ValueError('translated flag disagrees with rendering')
+            if record is not None:
+                if digest(record['original']) != record['input_sha256']:
+                    raise ValueError('original rendering digest differs')
+                if display_texts(item) != record['texts']:
+                    raise ValueError('displayed text differs from rendering')
+                if item['question_original'] != dict(lang=record['language'], text=record['original']['question_en']):
+                    raise ValueError('original question differs from rendering')
+                validate_texts(record['original'], record['texts'], protected_literals(item))
 
 
 def external_path(path):

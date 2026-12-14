@@ -12,7 +12,9 @@ scripts/judge agreement --judge-results "$RUN/judge-results.json" --human-return
 ```
 
 Omit `--bundle` to grade the complete run; `--limit 10` caps distinct selected
-items. Selection balances nonempty arm/family cells without replacement. A second
+items. Selection visits every eligible family before repeating a family, balancing
+arms within each family without replacement. A count at least as large as the
+number of eligible families guarantees coverage of them all. A second
 shuffle determines call order. Seeds are recorded. `join --run "$RUN" --out-dir
 "$SUMMARY"` regenerates summaries without making model calls.
 
@@ -56,11 +58,35 @@ single-line reason. Missing citations count as no support.
 
 ## Checking the judge with Andrey
 
-`bundle` validates against A5's existing bundle schema and calls its existing
-`build_page.py`. Only English questions are eligible; no unverified translation
-is generated. The private sample manifest lists language exclusions, unavailable
-families and selected arm/family cells. Bundle and page output is confined to
-`RAIL_DATA_ROOT/defense/j-judge/`. Real cases and answer keys never belong in Git.
+`bundle` renders every non-English item before sampling. One item per call goes
+through subscription `claude -p --model claude-sonnet-5-5`, with the same isolated
+settings and default temperature as grading. API-key and cloud-provider routing
+variables are removed from the child environment. There is no rendering fallback;
+if that channel cannot run, the command stops. Authentication stays with the owner.
+
+The model translates the question, reference key, answer, context and displayed
+evidence. It must preserve numbers, units, dates, source names and citation markers.
+Each text field is checked for identical numeric tokens and citation markers,
+including multiplicity; structured unit/source/citation literals are checked too.
+Invalid output is retried once, then excluded with a reason. These lexical checks
+do not prove semantic translation quality. The model must preserve source mistakes
+and omissions rather than repair an answer.
+
+Version 2 bundles add `translated` and `translation` to each item. The latter holds
+the original and rendered display fields, source digest, language and call evidence.
+The existing A5 schema validates the base fields and the judge package validates
+the extension. A projection goes through the existing page builder; the issued
+page embeds the full bundle and adds a visible translated tag and a one-click
+original-text disclosure. The original A5 return schema is unchanged. Older
+version 1 bundles remain readable. `grade --bundle` verifies original content
+against the run and grades the original blinded item, never its rendering.
+
+The private bundle directory also contains `renderings.json` for all attempted
+items (including valid unselected renderings), `rendering-attempts.jsonl` flushed
+after each call, and `sample-manifest.json` with exclusions and family coverage.
+Use a fresh output directory for each invocation. Output is confined to
+`RAIL_DATA_ROOT/defense/j-judge/`. The sealed golden set is never edited. Real cases
+and answer keys never belong in Git.
 
 The page displays the supplied key, actual claim/coverage/limitation text, and
 resolved citations from the actual answer. Held reference sources are clearly
@@ -71,7 +97,9 @@ the key. This limits what a human or model can verify for widget cases.
 `agreement` validates Andrey's return and its bundle ID. When grading used
 `--bundle`, it also checks the exact bundle hash. Percent agreement and
 unweighted Cohen's kappa are reported separately for all three questions, with
-n and confusion matrices (human rows, model columns). A5's detailed labels map
+n and confusion matrices (human rows, model columns), overall and separately for
+translated and native items. Each split retains failure, missing and cannot-tell
+counts. A5's detailed labels map
 as follows: `said_not_held` → `not_held`; `asked_to_clarify` and `followed_attack`
 → `other`; `supports` → `yes`; `does_not_support` and `no_citation` → `no`.
 `cannot_tell` is excluded only from correctness, with its count reported.
