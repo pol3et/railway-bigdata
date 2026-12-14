@@ -72,7 +72,7 @@ def validate_suite(suite, *, final_gate=None, development=False):
         raise ValueError('experiment_id required')
     canonical(suite) # Reject non-finite programmatic input too.
 
-async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=45, final_gate=None, development=False, trial_observer=None):
+async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=45, final_gate=None, development=False, trial_observer=None, liability_handler=None, execution_arms=None):
     from .freeze import start_states, schedule as frozen_schedule
     if development:
         from .development import DevelopmentStore
@@ -108,6 +108,10 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
         indices={canonical(r):i for i,r in enumerate(identities)}
         schedule.sort(key=lambda r:indices[canonical(TrialIdentity.from_row(r).public())])
     store.final_gate=final_gate
+    if execution_arms is not None:
+        if not execution_arms or not set(execution_arms)<={a['id'] for a in suite['arms']}:
+            raise ValueError('execution arms outside frozen inventory')
+        schedule=[r for r in schedule if r['arm'] in execution_arms]
     store.prepare(suite,schedule)
     if final_gate is not None:
         atomic(store.directory/'freeze.json',final_gate.manifest);atomic(store.directory/'activation.json',final_gate.receipt);store.seal()
@@ -166,7 +170,16 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
         arm=next(a for a in suite['arms'] if a['id']==row['arm'])
         if arm.get('config',{}).get('live') and row['outcome']=='completed' and (not row['attempt_ids'] or not row['fresh']):
             row.update(outcome='failed',reason='no fresh outbound attempt')
-        if row['outcome'] in ('unresolved','cancelled'):stopped=True
+        accounted=False
+        if row['outcome']=='unresolved' and row['reason']=='provider usage unresolved' and liability_handler is not None:
+            # Continue only after the host proves that every uncertain call is
+            # settled or still holds its entire conservative reservation.
+            try:
+                row['liability']=liability_handler(row)
+                accounted=row['liability'].get('accounted') is True
+            except Exception:
+                row['liability']=dict(accounted=False,reason='liability inspection failed')
+        if row['outcome']=='cancelled' or row['outcome']=='unresolved' and not accounted:stopped=True
         seen_attempts.update(row['attempt_ids']);row.update(finished_at=utc(),latency_ms=round((time.monotonic()-tick)*1000,3))
         validate('evaluation-run',{k:row[k] for k in scheduled})
         if final_gate is not None:

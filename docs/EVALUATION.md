@@ -66,10 +66,16 @@ consumes credentials only through `RAIL_HOSTED_ENV_FILE`; course uses the existi
 course profile configuration. Set `RAIL_MODEL_BUDGET_SCOPE`,
 `RAIL_MODEL_SCOPE_CAP_MICRO_USD` and `RAIL_MODEL_RUN_CAP_MICRO_USD` explicitly.
 Live profiles require protocol qualification, a frozen comparison, exposure
-receipts and reconciled call accounting. A limit selects independent cases and
-also includes any required clean controls. Omit it for the full set. Provider
-credit blocked the previous hosted qualification; a scripted run does not remove
-that blocker.
+receipts and reconciled call accounting. A limit visits each family before
+repeating one, with `--seed` (default 20261216) and selected identities recorded.
+Required clean controls are added afterwards. Omit the limit for the full set.
+`--arms engine` runs a diagnostic subset of the full frozen inventory; omitted
+arms remain omitted in comparison replay, and this is not complete comparison
+evidence. Unknown provider usage stays a failed trial. The host runs existing
+expiry maintenance and continues only if each uncertain call is settled or holds
+its full conservative reservation against the spending caps. The five-minute
+reconciliation window stays intact; no provider usage is invented. Full
+comparisons stop if technical failures exceed half their scheduled trials.
 
 Each dated run folder contains:
 
