@@ -5,6 +5,8 @@ runtime outcomes, correctness checks, structured-response validity, retrieval,
 refusal, latency and ledger cost. Failed trials stay in their denominators.
 Semantic correctness remains pending for each run until an independent judge supplies it.
 
+An edit ending in `approval_required` is counted as **proposed for approval**, not applied: the visible waiting notice asks for human approval, and the saved widget stays unchanged until a person accepts it.
+
 | Arm | Treatment |
 |---|---|
 | `lexical` | Keyword retrieval, one structured answer call and binding checks. |

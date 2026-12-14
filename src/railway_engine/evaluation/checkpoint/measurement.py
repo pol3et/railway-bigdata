@@ -157,6 +157,7 @@ def group(cases, trials, calls):
     latencies = [r.get('latency_ms') for r in trials]
     total_cost = sum(costs) if all(c is not None for c in costs) else None
     return dict(scheduled=len(trials), failed=sum(r['outcome'] != 'completed' for r in trials),
+        proposed_for_approval=sum(r['outcome']=='completed' and r.get('reason') in ('approval_required','APPROVAL_REQUIRED') for r in trials),
         scored_failed=sum(bool(r.get('failed_checks')) for r in trials),
         answer_correct=sum(r.get('correct') is True for r in trials),
         answer_failed=sum(r.get('correct') is False for r in trials),
@@ -198,11 +199,11 @@ def summarize(cases, trials, calls):
 
 
 def markdown(report):
-    lines=['# Evaluation measurement', '', '| Arm | Scheduled | Runtime failed | Correct / pending | Valid structured / n | Retrieval hit / n | Over-refusal / n | p50 / p90 ms | USD |',
-        '|---|---:|---:|---:|---:|---:|---:|---:|---:|']
+    lines=['# Evaluation measurement', '', '| Arm | Scheduled | Runtime failed | Proposed for approval | Correct / pending | Valid structured / n | Retrieval hit / n | Over-refusal / n | p50 / p90 ms | USD |',
+        '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
     for arm, a in report['arms'].items():
         cost = a['cost_micro_usd']/1e6 if a['cost_micro_usd'] is not None else 'unknown'
-        lines.append(f"| {arm} | {a['scheduled']} | {a['failed']} | {a['answer_correct']} / {a['answer_pending']} | {a['structured']['valid']} / {a['structured']['n']} | {a['retrieval']['hit']} / {a['retrieval']['n']} | {a['over_refusal']['count']} / {a['over_refusal']['n']} | {a['latency_ms']['p50']} / {a['latency_ms']['p90']} | {cost} |")
+        lines.append(f"| {arm} | {a['scheduled']} | {a['failed']} | {a['proposed_for_approval']} | {a['answer_correct']} / {a['answer_pending']} | {a['structured']['valid']} / {a['structured']['n']} | {a['retrieval']['hit']} / {a['retrieval']['n']} | {a['over_refusal']['count']} / {a['over_refusal']['n']} | {a['latency_ms']['p50']} / {a['latency_ms']['p90']} | {cost} |")
     lines += ['', 'Pending answer interpretation requires an independent judge. Unknown answerability is excluded from refusal rates and counted separately.', '', '## Families', '', '| Family | Scheduled | Failed | Retrieval hit / n |', '|---|---:|---:|---:|']
     for family,a in report['families'].items():
         lines.append(f"| {family} | {a['scheduled']} | {a['failed']} | {a['retrieval']['hit']} / {a['retrieval']['n']} |")

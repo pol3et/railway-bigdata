@@ -137,7 +137,8 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
                             if event['type']=='data-answer':row['answer']=event['data']
                 if not events or events[-1]['type']!='data-run':raise ValueError('missing terminal data-run')
                 terminal=events[-1]['data'];status=terminal['status'];reason=terminal['finish_reason']
-                row.update(outcome='completed' if status in ('completed','refused') else 'cancelled' if status=='cancelled' else 'failed',reason=reason,cost_micro_usd=terminal['spend_micros'])
+                proposed=status=='awaiting_approval' and reason in ('approval_required','APPROVAL_REQUIRED')
+                row.update(outcome='completed' if status in ('completed','refused') or proposed else 'cancelled' if status=='cancelled' else 'failed',reason=reason,cost_micro_usd=terminal['spend_micros'])
                 if reason=='TIMEOUT':row['outcome']='timed_out'
                 if reason=='UNSUPPORTED_FEATURE':row['outcome']='unsupported'
                 if reason=='USAGE_UNKNOWN':row['outcome']='unresolved'

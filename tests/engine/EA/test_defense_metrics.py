@@ -21,6 +21,17 @@ def test_failed_trials_are_failures_even_without_calls():
  assert a['structured']['n']==0
  assert a['first_try']['missing']==1
 
+def test_edit_proposals_are_reported_separately_from_applied_changes():
+ from railway_engine.evaluation.checkpoint.measurement import markdown
+ c=dict(case(),family='widget_operation')
+ proposed=dict(trial(outcome='completed'),reason='approval_required',answer=None,symbolic_effects=[])
+ failed=dict(trial(outcome='failed'),run_id='failed',reason='approval_required',symbolic_effects=[])
+ applied=dict(trial(outcome='completed'),run_id='applied',reason='edited',symbolic_effects=[{'operation':'rescale'}])
+ report=summarize([c],[proposed,failed,applied],[])
+ assert report['arms']['engine']['proposed_for_approval']==1
+ assert report['families']['widget_operation']['proposed_for_approval']==1
+ assert 'Proposed for approval' in markdown(report)
+
 def test_failed_source_or_effect_checks_are_not_dropped_when_answer_values_match():
  row=dict(trial(status='completed'),correct=True,failed_checks=['citation_support'])
  report=summarize([case()],[row],[])

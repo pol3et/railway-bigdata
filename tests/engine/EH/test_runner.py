@@ -89,6 +89,17 @@ def test_widget_category_reaches_runtime(truth,tmp_path):
     result=asyncio.run(run_suite(s,runtime=port,store=Host(tmp_path),deadline_s=1))
     assert len(result['outcomes'])==2 and all(r['outcome']=='completed' for r in result['outcomes'])
 
+@pytest.mark.parametrize('reason,want',[('approval_required','completed'),('EDIT_FAILED','failed')])
+def test_waiting_for_approval_finishes_as_a_proposal_not_a_mutation(truth,tmp_path,reason,want):
+    async def proposing(*args,**kwargs):
+        async for event in port(*args,**kwargs):
+            event['data'].update(status='awaiting_approval',finish_reason=reason)
+            yield event
+    s=suite(truth);s['cases'][0]['category']='widget_operation'
+    result=asyncio.run(run_suite(s,runtime=proposing,store=Host(tmp_path),deadline_s=1))
+    assert [r['outcome'] for r in result['outcomes']]==[want,want]
+    assert all(r['answer'] is None and r['effects']==[] for r in result['outcomes'])
+
 def test_empty_suite_rejected(truth,tmp_path):
     s=suite(truth);s['cases']=[]
     with pytest.raises(ValueError,match='empty'):asyncio.run(run_suite(s,runtime=port,store=Host(tmp_path),deadline_s=1))
