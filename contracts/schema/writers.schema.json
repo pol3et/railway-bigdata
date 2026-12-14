@@ -9569,7 +9569,8 @@
                         "render_widget",
                         "step_rescale",
                         "step_append",
-                        "widget_annotate"
+                        "widget_annotate",
+                        "widget_reconfigure"
                       ]
                     },
                     "minItems": 0,
@@ -9592,7 +9593,8 @@
                           "render_widget",
                           "step_rescale",
                           "step_append",
-                          "widget_annotate"
+                          "widget_annotate",
+                          "widget_reconfigure"
                         ]
                       },
                       {
@@ -10053,7 +10055,8 @@
             "render_widget",
             "step_rescale",
             "step_append",
-            "widget_annotate"
+            "widget_annotate",
+            "widget_reconfigure"
           ]
         },
         "contract_version": {
@@ -10098,6 +10101,9 @@
             },
             {
               "$ref": "https://railway.invalid/contracts/tools/widget_annotate.model.schema.json"
+            },
+            {
+              "$ref": "https://railway.invalid/contracts/tools/widget_reconfigure.model.schema.json"
             }
           ]
         },
@@ -10998,7 +11004,8 @@
                   "render_widget",
                   "step_rescale",
                   "step_append",
-                  "widget_annotate"
+                  "widget_annotate",
+                  "widget_reconfigure"
                 ]
               },
               "minItems": 0,
@@ -11021,7 +11028,8 @@
                     "render_widget",
                     "step_rescale",
                     "step_append",
-                    "widget_annotate"
+                    "widget_annotate",
+                    "widget_reconfigure"
                   ]
                 },
                 {
@@ -16297,7 +16305,8 @@
                 "step_append",
                 "widget_annotate",
                 "widget_undo",
-                "report_add_widget"
+                "report_add_widget",
+                "widget_reconfigure"
               ]
             },
             "arguments": {
@@ -16348,6 +16357,9 @@
                     "version"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "$ref": "https://railway.invalid/contracts/tools/widget_reconfigure.model.schema.json"
                 }
               ]
             },

@@ -12,12 +12,13 @@ from railway_engine.widgets.versions.errors import control_result
 
 from .rendering import materialize, resolve_auto
 
-TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate")
+TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate", "widget_reconfigure")
 _DESCRIPTIONS = (
     "Draft one widget from a stored, scoped handle using a listed preset. Adding it to an existing saved report returns APPROVAL_REQUIRED; a person must accept the preview in the UI. No implicit row selection or fetching.",
     "Propose indexing a saved widget to an explicit base period. Returns APPROVAL_REQUIRED; a person must accept the preview in the UI. No version is committed by this tool.",
     "Propose appending a compatible stored result. Returns APPROVAL_REQUIRED; a person must accept the preview in the UI. No version is committed by this tool.",
     "Propose a note, reference line or status callout. Returns APPROVAL_REQUIRED; a person must accept the preview in the UI. No version is committed by this tool.",
+    "Propose chart type, countries or period changes using checked native observations. Returns APPROVAL_REQUIRED; only a person can accept the before/after preview. No version is committed by this tool.",
 )
 _ROOT = Path(__file__).resolve().parents[4] / "contracts"
 
@@ -174,7 +175,7 @@ class WorkspaceTools:
             if name not in TOOLS:
                 raise CalculationError(
                     "UNSUPPORTED_FEATURE",
-                    "Only the four cut workspace tools are available.",
+                    "Only the admitted workspace tools are available.",
                     allowed_values=TOOLS,
                 )
             _validate(f"tools/{name}.model.schema.json", arguments)

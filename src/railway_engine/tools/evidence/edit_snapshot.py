@@ -9,7 +9,7 @@ from .capture_refs import pack, unpack
 from .snapshot import selected_widget, _persist, merge_identities
 
 
-def freeze_selected(db, context, widget_ref, *, expires_at, cancel=None, append_geos=()):
+def freeze_selected(db, context, widget_ref, *, expires_at, cancel=None, append_geos=(), chart_change=None):
     manifest = dict(version=2, source_asof=context['source_asof'], system_asof=context['system_asof'],
                     catalogue={}, readings=[], captures=[], decisions=[], representations={}, selected_results=[])
     selection = selected_widget(db, context, widget_ref, manifest)
@@ -29,12 +29,21 @@ def freeze_selected(db, context, widget_ref, *, expires_at, cancel=None, append_
         merge_snapshot(catalogue, cat)
         captures.extend(c for c in caps if c not in captures)
         observations.extend(r for r in original['data'] if r not in observations)
-    if append_geos:
+    if append_geos or chart_change:
         from railway_engine.ask.runtime import _manifest, _read_catalogue
         from railway_engine.catalogue.service import periods
         source = read_complete(store, context, selection['widget_sources'][0]['handle'])
         metadata = source['render_tables']
-        args = metadata['query_ref']['arguments']
+        args = deepcopy(metadata['query_ref']['arguments'])
+        if chart_change:
+            from railway_engine.widgets.versions import WidgetVersions
+            full = WidgetVersions(db).read(context,widget_ref['widget_id'])
+            from railway_engine.widgets.versions.reconfigure import native_scope, query_scope
+            scope = native_scope(full['spec'],full['execution'],source)
+            geos,first,last = query_scope(scope,'series' if chart_change['kind']=='series' else 'period',
+                chart_change['geos'],chart_change['period_from'],chart_change['period_to'])
+            append_geos = tuple(geos)
+            args.update(period_from=first,period_to=last)
         cat = _read_catalogue(db, context, [dict(metric_id=metadata['source_metadata']['metric_id'], geos=list(append_geos),
             period_from=args['period_from'], period_to=args['period_to'], frequency=args['frequency'],
             publisher_id=metadata['binding']['publisher_id'])])

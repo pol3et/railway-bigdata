@@ -9,6 +9,12 @@ country name or code; ask only when the checked context is actually ambiguous.
 A selected widget supplies context: the question may still request a new
 analysis, a follow-up, sources, an explanation, or a widget edit. Choose the
 skill that answers the question, using its description, examples and not_for.
+The selected chart metadata describes its current approved presentation and
+displayed subjects; earlier references can describe an older version. A follow-up
+that changes only that chart's countries/series, periods or type uses widget-edit,
+including adding a country for the same years. It needs checked data and human
+approval, not a new statistics chart. Preserve its other parts. A request for a
+new calculation or analysis still uses statistics even with a chart selected.
 Use second_choice only for one plausible alternative skill; otherwise use null.
 Request catalogue lookups for names needed before planning, using only the
 offered kinds. An empty lookup list is valid. Never pick entities or invent

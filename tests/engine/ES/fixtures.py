@@ -45,7 +45,7 @@ def exercise(db, seed, text, selection, calls, *, answer_to=None, hook=None, fin
         async def direct(name,args,context):
             dispatched.append((name,args))
             service=(WorkspaceTools(WidgetVersions(db),expires_at=ports.expires_at,manifest_handle=ports.manifest_handle)
-                if name in ('step_rescale','step_append','widget_annotate') else
+                if name in ('step_rescale','step_append','widget_annotate','widget_reconfigure') else
                 EvidenceTools(db,expires_at=ports.expires_at,manifest_handle=ports.manifest_handle))
             result=await asyncio.to_thread(service.call,name,args,context)
             if name=='stats_query' and result['ok']: model.handle=result['handle']

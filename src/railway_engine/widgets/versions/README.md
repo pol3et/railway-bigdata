@@ -1,6 +1,6 @@
 # Atomic widget versions (lane W)
 
-`WidgetVersions(connection)` implements the four cut calls over C's closed schemas,
+`WidgetVersions(connection)` implements the workspace calls over C's closed schemas,
 V's PostgreSQL executor, and S's scoped writers. It never fetches sources, changes
 provider tables/functions, runs a model, or accepts arbitrary spec/SQL patches.
 
@@ -109,8 +109,9 @@ schema/table or background publisher.
 
 ## Cut and validation
 
-Only append, index-to-period, the three annotation kinds, the view picker, base
-control and undo execute. Append auto-position precedes value-changing steps.
+Append, index-to-period, annotations, the view picker, base control, approved
+chart reconfiguration and undo execute. Chart reconfiguration uses a checked
+native source for complete country-list or period-range replacement. Append auto-position precedes value-changing steps.
 Shown indices couple the measure, unit/axis label, reference line, parameter and
 control. Missing/zero bases refuse without a head change; usable alternative
 periods and unambiguous column repairs carry complete canonical calls.

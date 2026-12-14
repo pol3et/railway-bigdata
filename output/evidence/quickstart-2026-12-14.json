@@ -1,0 +1,248 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-14",
+  "commit": "a66cd93ad21addbf8faab4a7c6f7b0f13a917f79",
+  "platform": "macOS arm64; Docker Desktop linux/arm64",
+  "docker_memory_bytes": 20940374016,
+  "docker_cpus": 8,
+  "cache_note": "Dependency wheels and image layers were cached; not a cold-install benchmark.",
+  "profile": "scripted",
+  "model_id": "scripted-test",
+  "live_model_calls": false,
+  "release": {
+    "tag": "data-2026-12-14",
+    "archive_sha256": "16c89b8be631cfc32e3839cd221ad7fab5319e039686d70763e56c1511a69eb8",
+    "public_download_verified": true,
+    "unpacked_files_verified": 20
+  },
+  "statistics": {
+    "status": "completed",
+    "unit": "million passenger-km",
+    "years": [
+      2010,
+      2011,
+      2012,
+      2013,
+      2014
+    ],
+    "Hungary": [
+      7653,
+      7763,
+      7769,
+      7806,
+      7710
+    ],
+    "Austria": [
+      10263,
+      10778,
+      11211,
+      11804,
+      11981
+    ],
+    "Hungary_change": 57,
+    "Austria_change": 1718,
+    "citation_opened": "Eurostat rail_pa_total; Hungary 2010; 7653 million passenger-km",
+    "screenshot_sha256": "89fccc2d3b370a72981e30794b7ac334e6e2ffd6e92152e1a47046d5c4a1aca9"
+  },
+  "checks": {
+    "scripts/check P": {
+      "passed": 165,
+      "failed": 0,
+      "skipped": 0
+    },
+    "scripts/check-contracts": {
+      "passed": 70,
+      "failed": 0,
+      "skipped": 0
+    },
+    "compose_config": "passed"
+  },
+  "timings_seconds": {
+    "archive-verify": 0.086,
+    "unpack": 0.169,
+    "files-verify": 0.649,
+    "build": 8.757,
+    "start": 39.376,
+    "clone": 13.53,
+    "install": 2.67,
+    "release-download": 19.37,
+    "statistics-answer-server": 8,
+    "load-documents": 520.82,
+    "documents-start": 26.458,
+    "document-answer-server": 15
+  },
+  "harness_adjustments": [
+    "Assigned external-drive clone/data paths",
+    "Unique project and free localhost ports",
+    "Required fixture ownership labels; runtime source unchanged"
+  ],
+  "documents": {
+    "imported": 9,
+    "bundled": 11,
+    "excluded": [
+      "hungarian-transport-2019-q2",
+      "railway-archive-scan"
+    ],
+    "pages": 1037,
+    "passages": 39575,
+    "failed_pages": 11,
+    "text_unavailable_pages": 27,
+    "database_limit_bytes": 4294967296,
+    "loader_limit_bytes": 4294967296,
+    "items": [
+      {
+        "id": "koralm-audit-2025",
+        "published": true,
+        "page_count": 124,
+        "passages": 3790,
+        "document_id": "1936e534-59c3-57bb-ae20-062b27756874",
+        "failed_pages": [
+          32,
+          41,
+          48,
+          49,
+          66,
+          70,
+          74,
+          103,
+          104,
+          112,
+          119
+        ],
+        "text_unavailable_pages": [
+          32,
+          41,
+          48,
+          49,
+          66,
+          70,
+          74,
+          103,
+          104,
+          112,
+          119,
+          122,
+          123,
+          124
+        ],
+        "generation_manifest_sha": "47009cdaa08ae5bb5847412ff3cfb3b014da64612c70530f7bf783e4b7fb69fb",
+        "seconds": 46.611
+      },
+      {
+        "id": "koralm-audit-baseline",
+        "published": true,
+        "page_count": 102,
+        "passages": 3534,
+        "document_id": "9cdc135c-4180-5158-af8e-05b56450402f",
+        "failed_pages": [],
+        "text_unavailable_pages": [],
+        "generation_manifest_sha": "bdf7d11c88c616bdfbec34c99557b5adf267475ceebefdaa12e40d0df9c26ac8",
+        "seconds": 36.255
+      },
+      {
+        "id": "eu-megaprojects-2020",
+        "published": true,
+        "page_count": 94,
+        "passages": 2905,
+        "document_id": "2ba8e6dd-f687-5fae-819a-645514644600",
+        "failed_pages": [],
+        "text_unavailable_pages": [],
+        "generation_manifest_sha": "6551b1af9c3c8c2bc2f024b584b10739d4bee714f786e71154006ee3d24b0f87",
+        "seconds": 37.814
+      },
+      {
+        "id": "infrastructure-annual-2025",
+        "published": true,
+        "page_count": 366,
+        "passages": 16654,
+        "document_id": "219e5815-a7c1-554a-97d3-d57f63fb4ef1",
+        "failed_pages": [],
+        "text_unavailable_pages": [
+          282
+        ],
+        "generation_manifest_sha": "c17adc09d26e867132cb7201b34a0bedef148664d1b4253e83e44111fcc8b9b4",
+        "seconds": 230.735
+      },
+      {
+        "id": "baltic-adriatic-plan",
+        "published": true,
+        "page_count": 59,
+        "passages": 2182,
+        "document_id": "1b4cdde7-62cf-522f-a378-34e764b180fb",
+        "failed_pages": [],
+        "text_unavailable_pages": [],
+        "generation_manifest_sha": "40b2b703d25cf272e9b3474325f612fe20f9daa332a179366e09fad3bff72114",
+        "seconds": 36.638
+      },
+      {
+        "id": "mek-08644",
+        "published": true,
+        "page_count": 88,
+        "passages": 2740,
+        "document_id": "e29ef9eb-f55e-5ebe-8388-eb0a27ccc1cb",
+        "failed_pages": [],
+        "text_unavailable_pages": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          10,
+          14,
+          87,
+          88
+        ],
+        "generation_manifest_sha": "607c25c7a0f95ac22042950814860aed0bacdc226cc7a5956e846977d14a6822",
+        "seconds": 50.092
+      },
+      {
+        "id": "mek-10927",
+        "published": true,
+        "page_count": 78,
+        "passages": 2964,
+        "document_id": "852db299-3864-5d76-afbf-6cd8633c99e5",
+        "failed_pages": [],
+        "text_unavailable_pages": [],
+        "generation_manifest_sha": "cfec8323238d505d82d4a40b98d7887f4bd1a56e9ada62c13c1c0e872218c5c5",
+        "seconds": 34.879
+      },
+      {
+        "id": "koralm-grant-fiche",
+        "published": true,
+        "page_count": 2,
+        "passages": 46,
+        "document_id": "d747d902-3868-5f89-b988-c703bf7cc9d8",
+        "failed_pages": [],
+        "text_unavailable_pages": [],
+        "generation_manifest_sha": "4a57578d37708a97d4d19482bc3e1067a776470cc095bada8bb8110739b12ce4",
+        "seconds": 0.726
+      },
+      {
+        "id": "era-safety-2022",
+        "published": true,
+        "page_count": 124,
+        "passages": 4760,
+        "document_id": "a493c7fe-64cc-5c47-99da-59fe5c02b5cd",
+        "failed_pages": [],
+        "text_unavailable_pages": [
+          3,
+          12,
+          64
+        ],
+        "generation_manifest_sha": "d5750306746fe9018566669498474bc64fbbac6569a05c3d2f804b204b38c773",
+        "seconds": 44.985
+      }
+    ],
+    "answer": {
+      "status": "completed",
+      "searched_documents": 6,
+      "stored_documents": 9,
+      "publisher": "Austrian Court of Audit",
+      "document": "2025_14_Koralmbahn.pdf",
+      "page": 17,
+      "page_image_opened": true,
+      "quote_highlight_visible": true,
+      "screenshot_sha256": "b83ca153908f37056ec8181d9d0045be494a6419abc8c3ec20e278180ef5e4ea"
+    }
+  }
+}

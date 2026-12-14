@@ -12652,6 +12652,51 @@
           "expected_manifest_sha": null
         }
       }
+    },
+    {
+      "name": "chart-reconfigure-model-synthetic",
+      "schema": "tools/widget_reconfigure.model.schema.json",
+      "valid": true,
+      "instance": {
+        "widget_id": "00000000-0000-4000-8000-000000000001",
+        "kind": "view",
+        "preset": "bar",
+        "geos": null,
+        "period_from": null,
+        "period_to": null,
+        "handle": null
+      }
+    },
+    {
+      "name": "chart-reconfigure-host-synthetic",
+      "schema": "tools/widget_reconfigure.host.schema.json",
+      "valid": true,
+      "instance": {
+        "arguments": {
+          "widget_id": "00000000-0000-4000-8000-000000000001",
+          "kind": "view",
+          "preset": "bar",
+          "geos": null,
+          "period_from": null,
+          "period_to": null,
+          "handle": null
+        },
+        "context": {
+          "workspace_id": "00000000-0000-4000-8000-000000000001",
+          "user_id": "00000000-0000-4000-8000-000000000002",
+          "conversation_id": "00000000-0000-4000-8000-000000000003",
+          "agent_run_id": "00000000-0000-4000-8000-000000000004",
+          "task_id": "00000000-0000-4000-8000-000000000005",
+          "turn_id": "00000000-0000-4000-8000-000000000005",
+          "tool_call_id": "00000000-0000-4000-8000-000000000006",
+          "idempotency_key": "fixture-call-1",
+          "origin": "chat",
+          "base_version": 1,
+          "task": "trend",
+          "source_asof": "2026-11-15T00:00:00Z",
+          "system_asof": "2026-11-15T00:00:00Z"
+        }
+      }
     }
   ]
 }

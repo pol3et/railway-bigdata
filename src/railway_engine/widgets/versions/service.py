@@ -22,7 +22,7 @@ from .storage import (
     utc,
 )
 
-TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate")
+TOOLS = ("render_widget", "step_rescale", "step_append", "widget_annotate", "widget_reconfigure")
 
 
 class WidgetVersions:
@@ -269,7 +269,7 @@ class WidgetVersions:
             [],
         )
 
-    def _edit(self, tool, args, ctx, request, *, approval_preview=None, approval_context=None):
+    def _edit(self, tool, args, ctx, request, *, approval_preview=None, approval_context=None, preview_scope=True):
         wid = args["widget_id"]
         self._lock(ctx, "widget:" + wid)
         history = self._history(ctx, wid)
@@ -302,6 +302,11 @@ class WidgetVersions:
             summary = edits.annotate(
                 spec, args, ident, previous["render_tables"]["execution"], "agent"
             )
+        elif tool == "widget_reconfigure":
+            from .reconfigure import apply
+            summary, replacement = apply(self, ctx, spec, args, previous["render_tables"]["execution"], approval_context)
+            if replacement is not None:
+                resolved = replacement
         elif tool == "control":
             summary = edits.control(spec, args)
         else:
@@ -334,6 +339,13 @@ class WidgetVersions:
                 resolved["source"].source,
                 spec["view"]["slots"]["y"],
             )
+        if tool == 'widget_reconfigure':
+            # Check the very same renderer used after acceptance before creating
+            # a proposal; an incompatible chart must never be offered to a user.
+            from railway_engine.widgets.presets import compile_view
+            compile_view(spec['view']['preset'], execution, resolved['source'].source,
+                         widget_id=wid, version=before['version'], slots=spec['view']['slots'],
+                         annotations=spec['annotations'], citations=resolved['source'].citations)
         operations = diff(before, spec)
         coupled = [
             p
@@ -344,7 +356,7 @@ class WidgetVersions:
             coupled = []
         from railway_engine.approvals import preview_change, propose
         preview = preview_change(before, spec, execution, summary, previous['render_tables']['execution'],
-                                 self.manifest['manifest_handle'] if self.manifest else None)
+                                 self.manifest['manifest_handle'] if self.manifest else None, include_scope=preview_scope)
         if ctx['origin'] == 'chat':
             return propose(self, ctx, request, preview)
         if approval_preview is not None and preview['sha256'] != approval_preview:

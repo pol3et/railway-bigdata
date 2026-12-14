@@ -1,8 +1,8 @@
 # rail-workspace (TW)
 
-`WorkspaceTools(WidgetVersions(connection))` is the host boundary for exactly four
+`WorkspaceTools(WidgetVersions(connection))` is the host boundary for five
 model tools, in a stable order: `render_widget`, `step_rescale`, `step_append`,
-`widget_annotate`. Discovery uses C's actual closed model schemas. No arbitrary
+`widget_annotate`, `widget_reconfigure`. Discovery uses C's actual closed model schemas. No arbitrary
 SQL, spec/IR patches, evidence reads, Fetch, repair loop or autonomous retry is
 provided. W owns mutation semantics, inverse patches, version storage and
 idempotency; V/S supply execution and persistence unchanged.
@@ -37,7 +37,7 @@ failure cannot commit a widget. An enclosing caller must commit before emitting
 anything. The HTTP provider owns this boundary and returns only after commit;
 commit/connection failures return a generic transport error without driver text.
 Use the existing `rail_step_runner` + `rail_widget_writer` privilege union. No
-canonical-table SELECT or new migration/grant is needed.
+canonical-table SELECT or new grant is needed.
 
 ## Private HTTP
 
@@ -148,3 +148,28 @@ Research, after local contracts/providers: [MCP tools](https://modelcontextproto
 [lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle),
 [Psycopg transactions](https://www.psycopg.org/psycopg3/docs/basic/transactions.html).
 Ref was unavailable because its credits were exhausted. No hosted models were used.
+
+## Approved chart changes
+
+`widget_reconfigure` proposes a chart type (`kind=view`), complete country list
+(`kind=series`) or period range (`kind=period`). View changes reuse the direct
+view control transform and renderer validation. Country/range changes require
+a native `stats_query` result from the current frozen task, with the saved
+measure, binding, definition, unit and frequency. The complete requested grid,
+original citations and value lineage are checked before a proposal is saved.
+The query replaces native sources and their append steps; arithmetic steps
+remain and are re-executed. Missing index bases and row-specific annotations
+refuse the change. No values are estimated or fetched from an unheld source.
+
+The agent receives `APPROVAL_REQUIRED`; the widget stays unchanged. Only the
+local-user decision endpoint can accept the frozen before/after preview.
+Acceptance creates one version; rejection leaves the head unchanged. Repeated
+acceptance is idempotent, stale heads refuse, and inverse patches restore the
+previous sources, view and values. Direct controls remain user-only.
+
+A checked cell, point, row, series or range can identify its saved widget for
+a typed chart operation. Arithmetic and annotations still require a whole-widget
+selection. The model chooses the operation; the host does not parse the question.
+Previews show full country/range summaries beside bounded exact-value samples.
+The additive function migration `0054a_chart_edit_approval.sql` admits the new
+proposal kind without adding a table or granting agents decision rights.

@@ -19,7 +19,8 @@
     "stats_query",
     "step_rescale",
     "step_append",
-    "widget_annotate"
+    "widget_annotate",
+    "widget_reconfigure"
   ],
   "servers": {
     "plan_edit": "harness",
@@ -43,7 +44,8 @@
     "ask_user": "harness",
     "decline": "harness",
     "wrong_skill": "harness",
-    "report_not_held": "harness"
+    "report_not_held": "harness",
+    "widget_reconfigure": "rail-workspace"
   },
   "user_only": [
     "widget_undo",

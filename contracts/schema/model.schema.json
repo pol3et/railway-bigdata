@@ -83,7 +83,8 @@
                   "render_widget",
                   "step_rescale",
                   "step_append",
-                  "widget_annotate"
+                  "widget_annotate",
+                  "widget_reconfigure"
                 ]
               },
               "description": {
@@ -555,6 +556,23 @@
                     "arguments"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "widget_reconfigure",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/widget_reconfigure.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
                 }
               ]
             },
@@ -923,6 +941,23 @@
                     "arguments"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "tool": {
+                      "const": "widget_reconfigure",
+                      "type": "string"
+                    },
+                    "arguments": {
+                      "$ref": "https://railway.invalid/contracts/tools/widget_reconfigure.model.schema.json"
+                    }
+                  },
+                  "required": [
+                    "tool",
+                    "arguments"
+                  ],
+                  "additionalProperties": false
                 }
               ]
             }
@@ -1128,6 +1163,23 @@
             },
             "arguments": {
               "$ref": "https://railway.invalid/contracts/tools/widget_annotate.model.schema.json"
+            }
+          },
+          "required": [
+            "tool",
+            "arguments"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "const": "widget_reconfigure",
+              "type": "string"
+            },
+            "arguments": {
+              "$ref": "https://railway.invalid/contracts/tools/widget_reconfigure.model.schema.json"
             }
           },
           "required": [
