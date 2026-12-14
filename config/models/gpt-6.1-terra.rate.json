@@ -1,0 +1,11 @@
+{
+  "provider_profile": "hosted",
+  "model_id": "gpt-6.1-terra",
+  "version": "openai-standard-short-2026-12-14",
+  "input_micro_usd_per_million": 1000000,
+  "cached_micro_usd_per_million": 50000,
+  "cache_write_micro_usd_per_million": 1250000,
+  "output_micro_usd_per_million": 5000000,
+  "source_note": "https://developers.openai.com/api/docs/pricing ; verified 2026-12-14; Standard short context; USD/1M: input 1.00, cached 0.05, 30m cache write 1.25, output 5.00; no regional uplift, fast tier or 12h cache writes requested",
+  "verified_on": "2026-12-14"
+}
