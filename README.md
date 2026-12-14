@@ -96,3 +96,8 @@ It owns only the `b-demo` stack, using ports 3000 and 55411.
 Preparation uses `scripts/images build --lane b-demo --output output/demo-images.json`
 with `RAIL_RAW_ROOT` and `RAIL_MODEL_CACHE_ROOT` configured on T9. Rebuild after
 changing image inputs. `RAIL_IMAGES_MANIFEST` can select another verified manifest.
+## Contributions
+
+| Contributor | Work and evidence |
+|---|---|
+| Lev | Ported the Eurostat electrification profile ([#2](https://github.com/pol3et/railway-bigdata/pull/2), merged), saved-news and native document parsing ([#3](https://github.com/pol3et/railway-bigdata/pull/3), in review), and isolated legacy Office conversion ([#4](https://github.com/pol3et/railway-bigdata/pull/4), in review). Fixed the QA021 producer-heartbeat and publication race; the full RL suite passed 587/587 at the tested revision. Verified the [clean WSL quickstart](docs/LEV_QUICKSTART_CHECK.md) with an opened Eurostat citation and publication of all nine supported PDFs. The second document question timed out. Completed the 32-question live testing round (5 Fine, 27 findings, no skipped questions) on a locally qualified NVIDIA profile; findings and screenshots recorded separately. Prepared the initial safety and LLMOps review and defense notes; frozen measurement and before/after safety figures remain pending. |
