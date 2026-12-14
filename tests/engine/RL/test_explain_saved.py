@@ -20,8 +20,14 @@ from tests.engine.RL.support import LocalPorts
 
 
 class NoModel:
-    def complete(self, *args, **kwargs):
-        raise AssertionError('The explanation refusal must not call a provider')
+    def complete(self, role, messages, tools, *args, **kwargs):
+        # Scope understanding is scripted; all evidence and calculations remain real.
+        assert kwargs.get('tool_choice') == 'stats_query'
+        assert [t['name'] for t in tools] == ['stats_query']
+        from tests.engine.BE.live_fixture import query_args
+        plan = query_args(['AT']) | dict(metric_id='rail.freight_tonnes',
+            binding_id='eurostat.rail_go_total.ths_t',period_from='2008',period_to='2009')
+        return dict(cost={'settled':0},tool_call=dict(name='stats_query',arguments=plan,call_id='fixture-scope'))
 
 
 def request(boot, text=INCIDENT, selection=None):

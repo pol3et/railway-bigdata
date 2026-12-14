@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "widget-edit",
   "label": "Edit a saved widget",
-  "version": "1.21",
+  "version": "1.22",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -55,7 +55,7 @@
     "notes": {
       "plan_edit": "Interpret every requested edit as typed operations. Use null for irrelevant parameters. view selects preset; series supplies the complete desired country list (including retained countries); filter_period supplies period_from and period_to. Index defaults scale null to 100. EU ambiguity uses append with geo null. A null period endpoint preserves the saved endpoint.",
       "final_answer": "Return only supplied claim templates and value references, copied exactly, with the committed widget reference. Empty verdicts, coverage, limitations and actions.",
-      "catalog_search": "Find accepted railway metrics. Use kind metrics and limit at most 8; follow next_cursor for another page.",
+      "catalog_search": "The edit_scope already pins the metric and native binding. Query them directly; do not rediscover saved identities. Search only for a missing identity.",
       "stats_query": "Read native country series from frozen published observations; use the returned metric and binding IDs. No rollups or publisher substitution.",
       "step_rescale": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
       "step_append": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
@@ -79,7 +79,7 @@
     "tool_calls": 16,
     "output_tokens": 2048,
     "deadline_s": 45,
-    "active_ms": 15000
+    "active_ms": 30000
   },
   "safety": {
     "source_text": "data_only",

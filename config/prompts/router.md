@@ -15,6 +15,11 @@ that changes only that chart's countries/series, periods or type uses widget-edi
 including adding a country for the same years. It needs checked data and human
 approval, not a new statistics chart. Preserve its other parts. A request for a
 new calculation or analysis still uses statistics even with a chart selected.
+For an explanation of a selected chart's change, including requests to distinguish
+the measured change from causes, choose explain-change. Its checked chart context
+supplies the native measure and publisher; the question may choose a different
+displayed country than the clicked cell. Editing a chart and explaining its
+change are separate operations.
 Use second_choice only for one plausible alternative skill; otherwise use null.
 Request catalogue lookups for names needed before planning, using only the
 offered kinds. An empty lookup list is valid. Never pick entities or invent

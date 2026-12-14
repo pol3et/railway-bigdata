@@ -259,3 +259,28 @@ test('unavailable report history never falls back to the separate widget undo sy
   assert.ok(!f.button('Undo answer'),'report tiles must not expose widget-only undo');
   assert.equal(f.button('Undo last report change')!.disabled,true);
 });
+
+for(const status of ['refused','failed','cancelled'] as const)test(`selected chart survives an unchanged board refresh after ${status}`,async t=>{
+ const f=await setup(t);const before=structuredClone(f.store.getState().widgets.w1.current);
+ f.store.getState().select({widgetId:'w1',version:1});
+ await act(async()=>{
+  f.store.getState().applyPart(part('run',{status,finishReason:'TIMEOUT',widgetIds:[],latencyMs:21000,firstWidgetMs:null,spendMicros:null,budget:'reserved'}),'failed-edit');
+  await f.store.getState().loadHistory(true);
+ });
+ assert.deepEqual(f.store.getState().selection,{widgetId:'w1',version:1});
+ assert.deepEqual(f.store.getState().widgets.w1.current,before);
+ assert.equal(f.store.getState().activeRuns['failed-edit'],false);
+ // Explicit history navigation still discards context for a different board.
+ await act(async()=>f.store.getState().previewReport(0));
+ assert.equal(f.store.getState().selection,null);
+});
+
+test('automatic refresh clears a selected version that was replaced or removed',async t=>{
+ const f=await setup(t);
+ f.store.getState().select({widgetId:'w1',version:1});
+ const changed=f.fixture.snapshot();changed.widgets[0].version=2;changed.widgets[0].spec!.version=2;
+ changed.layout[0].widget_version=2;f.fixture.commit(changed,'control','Changed chart','assistant_edit');
+ await act(async()=>f.store.getState().loadHistory(true));assert.equal(f.store.getState().selection,null);
+ f.store.getState().select({widgetId:'w1',version:2});
+ await f.remove();assert.equal(f.store.getState().selection,null);
+});
