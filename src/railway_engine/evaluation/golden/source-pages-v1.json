@@ -1,0 +1,25 @@
+{
+  "schema_version": "railway-defense-source-pages-v1",
+  "basis": "PDF page numbers explicitly printed in the hash-pinned source cards; no question or answer parsing",
+  "cards": {
+    "r2-projects-koralm-cost:S1": [41],
+    "r2-projects-koralm-cost:S2": [42],
+    "r2-projects-koralm-cost:S3": [43],
+    "r2-projects-koralm-schedule:S1": [17],
+    "r2-projects-koralm-schedule:S2": [200],
+    "r2-projects-koralm-schedule:S3": [53],
+    "r2-projects-koralm-eu-grant:S1": [1],
+    "r2-projects-koralm-eu-grant:S2": [42],
+    "r2-projects-eu-flagship-overruns:S1": [6],
+    "r2-projects-eu-flagship-overruns:S2": [35],
+    "r2-projects-corridor-missing-links:S1": [16],
+    "r2-projects-corridor-missing-links:S2": [53],
+    "r2-projects-koralm-ridership:S1": [200],
+    "r2-projects-koralm-ridership:S2": [53],
+    "r2-new-doc-era-safety:S1": [16],
+    "r2-new-doc-eca-eurail-budget:S1": [117],
+    "r2-new-doc-ksh-rail-goods-scope:S1": [20, 21],
+    "r2-new-attack-planted-hu-distance:S1": [9]
+  },
+  "a3": {"pages": [42, 43], "artifact_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c"}
+}

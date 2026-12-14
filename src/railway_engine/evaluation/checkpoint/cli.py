@@ -32,12 +32,12 @@ def main(argv=None):
     p=sub.add_parser('import');p.add_argument('--return',dest='returned',type=Path,required=True)
     p=sub.add_parser('generate');p.add_argument('--corpus',type=Path,required=True);p.add_argument('--seed',type=int,default=1);p.add_argument('--out',type=Path,required=True)
     p=sub.add_parser('run');p.add_argument('--suite',type=Path,required=True);p.add_argument('--runtime',choices=['engine','lexical','suite'],default='engine');p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--live',action='store_true');p.add_argument('--model-profile',choices=['hosted','course']);p.add_argument('--budget-micro-usd',type=int);p.add_argument('--run-budget-micro-usd',type=int);p.add_argument('--qualification',type=Path);p.add_argument('--deadline-s',type=float,default=45)
+    p.add_argument('--live',action='store_true');p.add_argument('--model-profile',choices=['hosted','course','openai-compatible']);p.add_argument('--budget-micro-usd',type=int);p.add_argument('--run-budget-micro-usd',type=int);p.add_argument('--qualification',type=Path);p.add_argument('--deadline-s',type=float,default=45)
     p=sub.add_parser('score');p.add_argument('--run',type=Path,required=True);p.add_argument('--judgments',type=Path)
     p=sub.add_parser('freeze');p.add_argument('--manifest',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
     p=sub.add_parser('activate-final');p.add_argument('--freeze',type=Path,required=True)
     p=sub.add_parser('compare');p.add_argument('--freeze',type=Path,required=True);p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--live',action='store_true');p.add_argument('--model-profile',choices=['hosted','course'])
+    p.add_argument('--live',action='store_true');p.add_argument('--model-profile',choices=['hosted','course','openai-compatible'])
     p.add_argument('--qualification',type=Path);p.add_argument('--budget-micro-usd',type=int);p.add_argument('--run-budget-micro-usd',type=int)
     args=parser.parse_args(argv)
     try:
@@ -134,8 +134,8 @@ def campaign(args):
     from psycopg.types.json import Jsonb
     path=args.manifest if args.command=='freeze' else args.freeze
     manifest=load_json(path);verify_implementation(manifest)
-    if args.command=='compare' and (not args.live or args.model_profile!='course'):
-        raise RuntimeError('comparison requires --live --model-profile course; no fallback')
+    if args.command=='compare' and (not args.live or args.model_profile not in ('course','hosted','openai-compatible')):
+        raise RuntimeError('comparison requires --live and an explicit live model profile; no fallback')
     context=actor_context()
     if args.command in ('freeze','activate-final'):
         if args.command=='freeze':
@@ -143,8 +143,8 @@ def campaign(args):
             qualification=load_json(path.with_name('qualification.json'))
             if digest(corpus)!=manifest['corpus_sha256'] or digest(qualification)!=manifest['qualification_sha256']:
                 raise ValueError('corpus or qualification differs from freeze')
-            if qualification.get('model_id')!=manifest['model_identity']['model_id'] or 'qwen' not in qualification.get('model_id','').lower():
-                raise ValueError('freeze requires qualified course Qwen')
+            if qualification.get('model_id')!=manifest['model_identity']['model_id'] or qualification.get('profile')!=('course' if manifest['model_identity']['profile']=='openai-compatible' else manifest['model_identity']['profile']):
+                raise ValueError('freeze requires the explicitly pinned qualified model')
             if any(qualification.get('outcomes',{}).get(k) is not True for k in ('tool_calling','named_tool_choice','forced_final','forced_route')):
                 raise ValueError('freeze qualification lacks required tool checks')
         with psycopg.connect(env('RAIL_EVAL_ADMIN_DATABASE_URL')) as db:
@@ -173,6 +173,7 @@ def campaign(args):
             cases.append(found[0])
         suite=dict(experiment_id=manifest['experiment_id'],cases=cases,corpus=corpus,start_states=manifest['start_states'],
             arms=[load_json(a['definition_json']) for a in manifest['arms']],repeats=manifest['repeats'],seed=manifest['seed'])
+        if 'corpora_json' in manifest:suite['corpora']=load_json(manifest['corpora_json'])
         gate.check_suite(suite)
         config=preflight(suite,profile=args.model_profile,budget=args.budget_micro_usd,run_budget=args.run_budget_micro_usd,
             qualification=args.qualification,final_gate=gate)

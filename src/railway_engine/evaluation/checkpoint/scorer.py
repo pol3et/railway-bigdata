@@ -44,11 +44,14 @@ def effects_match(expected, actual):
             return False
     return True
 
-def score_case(truth, outcome, *, resolver, judgments, final_gate=None):
+def score_case(truth, outcome, *, resolver, judgments, final_gate=None, development=False):
     validate('golden-case-v2',truth)
-    if truth['set_role']=='sealed_final':
+    if truth['set_role']=='sealed_final' and not development:
         from .freeze import require_gate
         require_gate(final_gate).check_case(truth,outcome)
+    if truth['schema_version']=='railway-defense-case-v1':
+        from .measurement import score_option_case
+        return score_option_case(truth,outcome,judgments=judgments)
     usable=outcome.get('outcome')=='completed' and not outcome.get('reused',False)
     answer=outcome.get('answer') or {}
     schema=False
