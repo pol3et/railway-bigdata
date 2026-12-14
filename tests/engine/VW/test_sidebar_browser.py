@@ -56,6 +56,11 @@ def test_sidebar_report_lifecycle_resize_and_mobile(db, monkeypatch):
         executable = os.environ.get('RAIL_TEST_BROWSER_EXECUTABLE') or (str(installed[-1]) if installed else p.chromium.executable_path)
         browser = p.chromium.launch(headless=True, executable_path=executable)
         page = browser.new_page(viewport={'width': 1280, 'height': 800}, reduced_motion='reduce')
+        dialogs = []
+        def confirm_trash(dialog):
+            dialogs.append(dialog.message)
+            dialog.accept()
+        page.on('dialog', confirm_trash)
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
 
@@ -170,6 +175,7 @@ def test_sidebar_report_lifecycle_resize_and_mobile(db, monkeypatch):
         assert errors == [], errors
         assert len([r for r in requests if r[0] == 'PATCH']) == 2
         assert len([r for r in requests if r[1].endswith('/trash')]) == 2
+        assert len(dialogs) == 2 and all('trash' in message for message in dialogs)
         assert len([r for r in requests if r[1].endswith('/restore-from-trash')]) == 2
         print(json.dumps({'screenshots': str(SHOTS), 'real_api_mutations': 6, 'scripted_events': len(events), 'console_errors': errors}))
         browser.close()

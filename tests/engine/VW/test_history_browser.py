@@ -73,6 +73,11 @@ def test_history_add_resize_remove_back_forward_reload(db):
         executable = os.environ.get('RAIL_TEST_BROWSER_EXECUTABLE') or (str(installed[-1]) if installed else playwright.chromium.executable_path)
         browser = playwright.chromium.launch(headless=True, executable_path=executable)
         page = browser.new_page(viewport={'width': 1280, 'height': 800})
+        dialogs = []
+        def confirm_removal(dialog):
+            dialogs.append(dialog.message)
+            dialog.accept()
+        page.on('dialog', confirm_removal)
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.on('console', lambda message: errors.append(message.text) if message.type in ('error', 'warning') else None)
@@ -121,6 +126,7 @@ def test_history_add_resize_remove_back_forward_reload(db):
         first.get_by_role('button', name='Widget menu', exact=True).click()
         first.get_by_role('button', name='Remove from report', exact=True).click()
         wait_head(5)
+        assert len(dialogs) == 1 and 'Remove' in dialogs[0]
         expect(page.locator('.react-grid-item[data-widget-id]')).to_have_count(2)
         expect(page.locator('.history-toast')).to_contain_text('Removed')
         assert {'moment':'tile-exit','animation':'tile-exit'} in page.evaluate('window.historyMotions')

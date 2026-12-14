@@ -114,8 +114,12 @@ def document_db(database_url,tmp_path,request):
         def cite_widget(*,version=1,quote=text,source_handle=handle):
             wid=db.execute("INSERT INTO serve.widget(workspace_id,created_by,title,origin_conversation_id) VALUES(%s,%s,'Synthetic passage',%s) RETURNING id",(context['workspace_id'],context['user_id'],context['conversation_id'])).fetchone()[0]
             spec=dict(sources=[dict(handle=source_handle)],view=dict(preset='table'))
-            db.execute("""INSERT INTO serve.widget_version(widget_id,version,workspace_id,edit_id,agent_run_id,actor,origin,summary,spec,schema_version,spec_hash,data_hash,metadata_hash)
-                VALUES(%s,1,%s,%s,%s,'agent','chat','Synthetic passage',%s,2,%s,%s,%s)""",(wid,context['workspace_id'],uuid4(),context['agent_run_id'],Jsonb(spec),'0'*64,'1'*64,'2'*64))
+            first_version=db.execute("""INSERT INTO serve.widget_version(widget_id,version,workspace_id,edit_id,agent_run_id,actor,origin,summary,spec,schema_version,spec_hash,data_hash,metadata_hash)
+                VALUES(%s,1,%s,%s,%s,'agent','chat','Synthetic passage',%s,2,%s,%s,%s) RETURNING widget_version_id""",(wid,context['workspace_id'],uuid4(),context['agent_run_id'],Jsonb(spec),'0'*64,'1'*64,'2'*64)).fetchone()[0]
+            if version == 2:
+                other_spec = dict(sources=[dict(handle='h_'+'0'*32)], view=dict(preset='table'))
+                db.execute("""INSERT INTO serve.widget_version(widget_id,version,workspace_id,parent_version,parent_version_id,edit_id,agent_run_id,actor,origin,summary,spec,schema_version,spec_hash,data_hash,metadata_hash)
+                    VALUES(%s,2,%s,1,%s,%s,%s,'agent','chat','Different source',%s,2,%s,%s,%s)""",(wid,context['workspace_id'],first_version,uuid4(),context['agent_run_id'],Jsonb(other_spec),'3'*64,'4'*64,'5'*64))
             row=dict(row_id=f'{passage}:0:{len(text)}',values=dict(quote=quote,page=3),cells={},evidence_ids=[evidence])
             call('stream_append',context,dict(seq=1,part_id='w:'+str(wid),type='data-widget',data=dict(widget_id=str(wid),version=version,render_tables=dict(main=[row]))),None)
         yield SimpleNamespace(db=db,call=call,scope=scope,context=context,target=target,window=window,original=original,image=image,cite=cite,cite_widget=cite_widget,raw=raw,marker=marker)

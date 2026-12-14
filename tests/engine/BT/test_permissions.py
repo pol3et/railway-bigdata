@@ -126,7 +126,7 @@ def test_concurrent_scopes_remain_independent(db, ctx):
         question=QUESTION.replace("2023","2014")
         return await asyncio.gather(run_one(question,Scripted()),run_one(question.replace(" and Austria",""),OneCountry()))
     results=asyncio.run(both())
-    for result, geos in zip(results, ({"AT","HU"},{"HU"})):
+    for result, geos in zip(results, ({"Austria","Hungary"},{"Hungary"})):
         assert result["events"][-1]["data"]["status"] == "completed"
         answer=next(e["data"] for e in result["events"] if e["type"] == "data-answer")
         assert {c['text'].split(':',1)[0] for c in answer['claims']} == geos
