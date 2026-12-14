@@ -4,7 +4,7 @@
 
 | Term | Meaning |
 |---|---|
-| Golden set | A fixed list of questions with reference answers written by people. It is never used in prompts, so it tests the system fairly. |
+| Golden set | A pinned set of human-confirmed reference cases. Assisted labels and prior exposures are disclosed in the golden-set protocol; unseen status needs an audit. |
 | Baseline | The simplest system that could answer, measured on the same golden set. Ours is `lexical`: keyword search and one model call. |
 | Arm | One of the systems we compare in a run. We have three: `lexical`, `bounded`, `engine`. |
 | Judge | The thing that scores an answer. Code scores numbers and ids. A model may help score wording and support. |
@@ -33,4 +33,4 @@
 | Derivation | A number computed by our code from stored cells, for example a percent change. It lists its inputs. |
 | Clean-environment run | Starting the system on a fresh machine by following the README only. Lev tests this. |
 | Freeze | After 15 Dec the repository is closed. Later commits are not graded. |
-| Human approval | A person must confirm an action with consequences, such as exporting or publishing a report, before it happens. |
+| Human approval | A person accepts or rejects a preview before saved-work edits apply. Export and public publishing do not exist in this version. |

@@ -41,3 +41,37 @@ The agent's tool surface cannot impersonate that local user's decision endpoint.
 Any future export or public publishing feature must require the same explicit
 human review before execution: it can disclose or distribute work outside the
 current report. Neither feature exists in this version.
+
+## Tools on the defense demonstration path
+
+Count model-visible names for the statistics → selected-chart edit → document
+question path, not files in `contracts/tools/`. The registry is
+[profiles.json](../contracts/tools/profiles.json); active skill manifests and
+phase-specific lists further restrict it.
+
+| Phase | Model-visible tools | Count |
+|---|---|---:|
+| Route selection | `route_decision` | 1 |
+| Statistics planning | `submit_plan`, `ask_user`, `decline`, `report_not_held`, `catalogue_search`, `catalogue_coverage`; `wrong_skill` only when a second skill is offered | 6, or 7 with that choice |
+| Statistics narration after checked execution | `summary_draft` | 1 |
+| Selected-chart edit interpretation | `plan_edit` | 1 |
+| Selected-chart edit execution | `final_answer`, `catalog_search`, `stats_query`, `step_rescale`, `step_append`, `widget_annotate`, `widget_reconfigure` | 7 |
+| Document question | `docs_search`, `docs_read`, `render_widget`, `final_answer` | 4 |
+
+This is a union of 20 possible distinct names across these routes, including
+routing and control/narration functions. It is not 20 tools offered at once or
+20 tools observed in a run. Lookup can offer only `catalogue_search`; repair
+omits `wrong_skill`; edit execution can temporarily omit `widget_reconfigure`.
+The per-run trace must show which names were actually offered and called:
+<<RUN1:demonstrated_tools>>. Host computation and automatic rendering are not
+additional model choices. `widget_undo`, `widget_view` and `control_patch` are
+user-only controls. The web-search skill is separate and is not counted here.
+
+PR [#7](https://github.com/pol3et/railway-bigdata/pull/7) introduced saved-work
+approval. PR [#20](https://github.com/pol3et/railway-bigdata/pull/20) extended it
+to chart type, the complete country series and period changes. Before/after
+previews include the series and period scope; the digest binds the full result,
+not just the visible row sample. Run finish reason `approval_required` records
+the waiting boundary; it is not a named guard receipt. A proposal is an outcome awaiting a person, not an applied edit.
+The agent has no approval-decision tool. These permissions protect saved work;
+they do not prove that a proposal is a sensible analytical choice.
