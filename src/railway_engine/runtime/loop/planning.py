@@ -94,11 +94,12 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     selected = {key: deepcopy(base[key]) for key in ('stored_ask_ref', 'ask')} if base else None
     from railway_engine.runtime.routing.service import selection_metadata
     selected_charts = selection_metadata(base.get('selected_charts', [])) if base else []
+    # Keep all metadata and examples while reserving space for bounded repairs.
     messages = [dict(role='system', content=skill_run.instructions), dict(role='user', content=question),
         dict(role='system', content=json.dumps(dict(catalogue=metadata(catalogue.catalogue),
             lookup_sha256=catalogue.lookup_sha256, trusted_context=trusted_context,
             selected_ask=selected, selected_charts=selected_charts, references=getattr(ports,'conversation_references',()),
-            recipes=list(getattr(skill_run.skill, 'recipes', ()))), default=str))]
+            recipes=list(getattr(skill_run.skill, 'recipes', ()))), default=str, separators=(',', ':')))]
     if selected_charts:
         messages.append(dict(role='system', content=
             'selected_charts describes the current approved chart; selected_ask can predate its edits. '
@@ -129,7 +130,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     if route_lookups:
         messages.append(dict(role='system', content=json.dumps(dict(route_lookups=route_lookups,
             alternative_context={'catalogue.alternative':alternative_ids},
-            instruction='Alternative context is only for explicit ask_user or decline alternatives; never silently substitute a submitted plan.'), default=str)))
+            instruction='Alternative context is only for explicit ask_user or decline alternatives; never silently substitute a submitted plan.'), default=str, separators=(',', ':'))))
     first = True
     phase = 'plan'
     proposal_repairs = 0

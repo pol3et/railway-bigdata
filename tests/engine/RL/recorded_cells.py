@@ -1,5 +1,4 @@
 """Republish captured public input cells into a disposable test database."""
-from datetime import UTC, datetime
 from hashlib import sha256
 import json
 
@@ -23,7 +22,9 @@ def publish_recorded_cells(db, case):
                 (factory.dataset,Jsonb(dimensions),frequency)).fetchone()
             series[geo]=found[0] if found else db.execute('INSERT INTO stats.series(dataset_id,series_key,dimensions,unit_code) VALUES(%s,%s,%s,%s) RETURNING id',
                 (factory.dataset,'QA.REPLAY.'+geo+'.'+frequency+'.'+unit,Jsonb(dimensions),unit)).fetchone()[0]
-        capture=factory.capture(datetime.now(UTC).isoformat())
+        # Stream admission freezes the database clock. A faster host clock can
+        # otherwise put these recorded cells beyond that cut and hide them.
+        capture=factory.capture(db.execute('SELECT clock_timestamp()').fetchone()[0].isoformat())
         edition,evidence,_=factory.edition(capture=capture)
         reading=factory.reading(edition)
         observations=[]
