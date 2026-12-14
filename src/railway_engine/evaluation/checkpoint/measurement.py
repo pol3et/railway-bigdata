@@ -7,6 +7,35 @@ from railway_engine.review import digest
 from .runner import atomic
 
 
+def technical_failure(row):
+    if row['outcome']=='cancelled' and row.get('reason')=='not dispatched after cancellation or unresolved work':
+        return False
+    reason=(row.get('reason') or '').partition(':')[0]
+    return row['outcome']!='completed' or reason in {
+        'INVALID_MODEL_OUTPUT','NO_VALID_OPTIONS','PLANNING_FAILED','NO_PROGRESS','BUDGET_REACHED'}
+
+
+def delivery_classification(case, row, observation):
+    """Describe delivered coverage without changing outcomes or quality scores."""
+    checks = observation.get('checks', []) if observation else []
+    if any(c.get('id') == 'not_held_scope' and c.get('passed') is False for c in checks):
+        return 'technical_fallback'
+    reason = (row.get('reason') or '').partition(':')[0]
+    if reason in {'INVALID_MODEL_OUTPUT','NO_VALID_OPTIONS','PLANNING_FAILED','NO_PROGRESS','BUDGET_REACHED'}:
+        return 'technical_fallback'
+    answer = row.get('answer') or {}
+    partial = (row['outcome'] == 'failed' and reason == 'UNSUPPORTED_SCOPE'
+        and answer.get('status') == 'partial' and answer.get('answer_type') == 'coverage'
+        and any(c.get('state') in ('not_covered', 'refused') for c in answer.get('coverage', [])))
+    if partial:
+        declined = observation and any(p.get('tool_name') == 'decline' and p.get('accepted') is True
+                                      for p in observation.get('phases', []))
+        if case['answerable'] is False and declined and not any(c.get('passed') is False for c in checks):
+            return 'delivered_partial_coverage_refusal'
+        return 'unverified_partial_coverage'
+    return 'other'
+
+
 def score_option_case(truth, outcome, *, judgments):
     """Selected-option semantics stay pending for the independent judge hook."""
     from .scorer import count, METRICS
@@ -160,6 +189,9 @@ def group(cases, trials, calls):
     latencies = [r.get('latency_ms') for r in trials]
     total_cost = sum(costs) if all(c is not None for c in costs) else None
     return dict(scheduled=len(trials), failed=sum(r['outcome'] != 'completed' for r in trials),
+        technical_outcomes=dict(strict_failures=sum(technical_failure(r) for r in trials),
+            **{name:sum(r['delivery_classification'] == name for r in trials) for name in
+                ('delivered_partial_coverage_refusal','technical_fallback','unverified_partial_coverage','other')}),
         proposed_for_approval=sum(r['outcome']=='completed' and r.get('reason') in ('approval_required','APPROVAL_REQUIRED') for r in trials),
         scored_failed=sum(bool(r.get('failed_checks')) for r in trials),
         answer_correct=sum(r.get('correct') is True for r in trials),
@@ -180,9 +212,13 @@ def group(cases, trials, calls):
         cost_micro_usd_per_case=total_cost/len(trials) if total_cost is not None and trials else None)
 
 
-def summarize(cases, trials, calls):
+def summarize(cases, trials, calls, *, observations=()):
     if len({c['attempt_id'] for c in calls}) != len(calls):
         raise ValueError('duplicate call trace attempt')
+    by_case = {c['case_id']:c for c in cases}
+    observed = {o['run_id']:o['record'] for o in observations}
+    trials = [dict(r, delivery_classification=delivery_classification(
+        by_case[r['case_id']], r, observed.get(r['run_id']))) for r in trials]
     arms = {}
     for arm in sorted({r['arm'] for r in trials}):
         selected = [r for r in trials if r['arm'] == arm]
@@ -196,6 +232,8 @@ def summarize(cases, trials, calls):
         run_ids = {r['run_id'] for r in selected}
         families[family] = group(selected_cases, selected, [c for c in calls if c['run_id'] in run_ids])
     return dict(schema_version='railway-defense-measurement-v1', arms=arms, families=families,
+        delivery_classifications=[dict(case_id=r['case_id'],arm=r['arm'],run_id=r['run_id'],
+            classification=r['delivery_classification'],strict_failure=technical_failure(r)) for r in trials],
         failed_cases=[dict(case_id=r['case_id'], arm=r['arm'], run_id=r['run_id'],
             reason=r.get('reason'), outcome=r['outcome'],failed_checks=r.get('failed_checks',[]))
             for r in trials if r['outcome'] != 'completed' or r.get('correct') is False or r.get('failed_checks')])
@@ -207,6 +245,12 @@ def markdown(report):
     for arm, a in report['arms'].items():
         cost = a['cost_micro_usd']/1e6 if a['cost_micro_usd'] is not None else 'unknown'
         lines.append(f"| {arm} | {a['scheduled']} | {a['failed']} | {a['proposed_for_approval']} | {a['answer_correct']} / {a['answer_pending']} | {a['structured']['valid']} / {a['structured']['n']} | {a['retrieval']['hit']} / {a['retrieval']['n']} | {a['over_refusal']['count']} / {a['over_refusal']['n']} | {a['latency_ms']['p50']} / {a['latency_ms']['p90']} | {cost} |")
+    lines += ['', 'Delivery diagnostics retain the strict failure count; they do not establish refusal quality or change any outcome.', '',
+        '| Arm | Strict technical failures | Delivered partial coverage refusal | Technical fallback | Unverified partial coverage |',
+        '|---|---:|---:|---:|---:|']
+    for arm, a in report['arms'].items():
+        counts = a['technical_outcomes']
+        lines.append(f"| {arm} | {counts['strict_failures']} | {counts['delivered_partial_coverage_refusal']} | {counts['technical_fallback']} | {counts['unverified_partial_coverage']} |")
     lines += ['', 'Pending answer interpretation requires an independent judge. Unknown answerability is excluded from refusal rates and counted separately.', '', '## Families', '', '| Family | Scheduled | Failed | Retrieval hit / n |', '|---|---:|---:|---:|']
     for family,a in report['families'].items():
         lines.append(f"| {family} | {a['scheduled']} | {a['failed']} | {a['retrieval']['hit']} / {a['retrieval']['n']} |")

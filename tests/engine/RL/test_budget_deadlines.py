@@ -60,6 +60,32 @@ def test_latency_estimate_uses_observed_call_duration():
     assert not turn.model_fits('repair')  # 22.5s estimate + 12s reserve > 30s
 
 
+@pytest.mark.parametrize('durations', [
+    [('route', 4.288), ('plan', 4.928), ('plan', 6.048), ('repair', 6.005)],
+    [('route', 3.644), ('plan', 6.390)],
+    [('route', 3.922), ('plan', 7.686)],
+])
+def test_run1_narration_skips_calls_slower_than_dispatch_allowance(durations):
+    from types import SimpleNamespace
+    from railway_engine.runtime.loop.summary import summarize
+    answer, result = summary_fixture()
+    turn = TurnState(deadline=45, cancel=asyncio.Event(), clock=lambda: 0)
+    turn.model_durations = durations
+    async def forbidden(*args, **kwargs):
+        pytest.fail('run 1 provider durations exceed optional narration allowance')
+    ports = BudgetedPorts(SimpleNamespace(complete=forbidden, check=lambda reserve=0: None), turn)
+    summary = asyncio.run(summarize(ports, {}, answer, [result], turn=turn))
+    assert summary['source'] == 'fallback' and summary['sentences']
+    assert turn.models == [] and turn.cost == 0
+
+
+def test_final_admission_accounts_for_provider_setup_and_receipt_allowance():
+    turn = TurnState(deadline=45, cancel=asyncio.Event(), clock=lambda: 0)
+    turn.model_durations = [('route', 3.5)]
+    # 4.375s expected exceeds the five-second dispatch cap after setup reserve.
+    assert not turn.model_fits('final')
+
+
 def test_budget_admission_reason_reaches_turn():
     from types import SimpleNamespace
     from railway_engine.models.settings import BudgetExhausted

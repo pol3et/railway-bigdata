@@ -22,7 +22,7 @@ from .development import CorpusStore, DevelopmentStore, DevelopmentOptions, synt
 from .live import LiveConfiguration, preflight
 from .runtime_adapter import make_live_factory, log_report
 from .comparison_scope import declare_scope
-from .measurement import summarize, markdown, blinded_bundle, paired_attacks, paired_attack_cases, reconcile_trial_costs
+from .measurement import summarize, markdown, blinded_bundle, paired_attacks, paired_attack_cases, reconcile_trial_costs, technical_failure
 
 
 def required(name):
@@ -64,14 +64,6 @@ def selected_rows(bank, limit, *, seed=20261216):
     mapping={r['case_id']:dict(arm='sample',case_id=r['case_id']) for r in rows}
     cases={r['case_id']:r for r in rows}
     return [cases[i['id']] for i in sample_items(items,mapping,cases,count=limit,seed=seed)]
-
-
-def technical_failure(row):
-    if row['outcome']=='cancelled' and row.get('reason')=='not dispatched after cancellation or unresolved work':
-        return False
-    reason=(row.get('reason') or '').partition(':')[0]
-    return row['outcome']!='completed' or reason in {
-        'INVALID_MODEL_OUTPUT','NO_VALID_OPTIONS','PLANNING_FAILED','NO_PROGRESS','BUDGET_REACHED'}
 
 
 def execution_stop_reason(row):
@@ -313,14 +305,14 @@ def retrieved(admin, row):
     return ids
 
 
-def write_results(directory, bank, rows, trials, calls, bindings, *, development, reconciliation):
+def write_results(directory, bank, rows, trials, calls, bindings, *, development, reconciliation, observations=()):
     adjusted=[]
     for row in rows:
         copied=deepcopy(row)
         if row['source']=='A2':
             copied['gold_sources']=list(row['gold_sources'])
         adjusted.append(copied)
-    scores=summarize(adjusted,trials,[c for c in calls if c['arm']!='qualification'])
+    scores=summarize(adjusted,trials,[c for c in calls if c['arm']!='qualification'], observations=observations)
     scores.update(set_version=bank['version'],profile='scripted' if development else 'live',
         quality_evidence=not development, exclusions=[dict(case_id=r['case_id'],reasons=r['excluded'])
             for r in bank['cases'] if r['excluded']], source_binding_missing=bindings['missing_sources'],
@@ -500,7 +492,10 @@ def main(argv=None):
             calls,reconciliation=collect_trace(admin,required('RAIL_RAW_ROOT'),trials,directory,qualification_run=qualification_run)
             reconciliation['runtime_cost_differences']=reconcile_trial_costs(trials,calls)
             atomic(directory/'trace-reconciliation.json',reconciliation)
-            scores=write_results(directory,bank,rows,trials,calls,bindings,development=development,reconciliation=reconciliation)
+            observation_path = store.directory/'observations.jsonl'
+            observations = [load_json(line) for line in observation_path.read_text().splitlines()] if observation_path.exists() else []
+            scores=write_results(directory,bank,rows,trials,calls,bindings,development=development,
+                reconciliation=reconciliation,observations=observations)
             if metadata['diagnostic']:
                 scores.update(quality_evidence=False,diagnostic=True,execution_arms=arms)
                 atomic(directory/'results.json',scores)

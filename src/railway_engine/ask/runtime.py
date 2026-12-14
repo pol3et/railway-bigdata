@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from psycopg.errors import SerializationFailure
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
@@ -253,9 +254,23 @@ def preview_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: 
 def compile_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: SkillPolicy,
                        expires_at, cancel=None):
     validate_proposal(ask)
+    # A lifecycle heartbeat can update run_control after our repeatable-read
+    # cut. Only a fresh transaction can acquire the write fence in that case.
+    for attempt in range(3):
+        try:
+            return _compile_statistics_once(db, ctx, turn, ask, question=question,
+                trusted_context=trusted_context, skill=skill, expires_at=expires_at, cancel=cancel)
+        except SerializationFailure:
+            if attempt == 2:
+                raise
+
+
+def _compile_statistics_once(db, ctx, turn, ask, *, question, trusted_context, skill,
+                             expires_at, cancel):
     _idle(db)
     with db.transaction():
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
+        _guard(db, ctx, expires_at, cancel)
         final, cat, read = _prepare_statistics(db, ctx, turn, ask, question=question,
             trusted_context=trusted_context, skill=skill, expires_at=expires_at, cancel=cancel)
         manifest = _manifest(ctx, cat, read['observations'])
