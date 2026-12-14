@@ -1,21 +1,22 @@
 {
   "_about": [
-    "Team board data, schema team-board/v2. docs/index.html renders it at load; the HTML also holds a baked copy for readers without JavaScript.",
+    "Team board data, schema team-board/v3. docs/index.html renders it at load; the HTML also holds a baked copy for readers without JavaScript.",
     "After editing this file run: python3 docs/board/bake.py   (regenerates the baked HTML; --check only verifies it is current).",
     "Times: ISO 8601 with offset for anything counted down or formatted (countdowns[].at, criteria[].items[].due). Free-text 'when'/'due' strings are shown as written (local time, +04:00).",
-    "updated: ISO time of this snapshot. phase: {label, summary, stations[{label, when, state: done|now|next}]}. countdowns[]: {label, at, detail}.",
-    "now[]: {text, owner, state, tasks[]}. next[]: {text, owner, when, tasks[]} in time order (the overview shows the first 'next_shown'). blocked[]: {text, owner, waits_on, tasks[]} = needs a person.",
+    "updated: ISO time of this snapshot. phase: {label, summary, stations[{label, when, state: done|now|next, detail, workstreams[plan ids]}]}. countdowns[]: {label, at, detail, phases[station labels], workstreams[plan ids]} = what must land before that moment.",
+    "now[]: {text, owner, state, tasks[]}. next[]: {text, owner, when, tasks[]} in time order (the overview shows the first 'next_shown'). blocked[]: {text, owner, waits_on, tasks[]} = needs a person. All three also take phase (a station label), closes[] (checklist refs) and an optional detail.",
     "done[]: {text, group, pr?} (pr = pull request number). per_person{name: [{text, when?, tasks[]}]}; per_person_note: one line under the lists.",
     "goals[]: {name, detail, criteria[ids]} groups the criteria. readiness: {top_mark, note, assessed}. focus[]: {label, criteria[ids], due?, steps[]} = closures that move the score most.",
     "criteria[]: {id, title, checks, score_now, score_now_reason, score_target, score_target_reason, five_needs, tasks[], items[]}. items[]: {id, label, state: done|partial|missing, evidence, note?, due?, steps[{text, owner, task?}]}.",
     "Percent per criterion is computed, never stored: round half up of 100 * (done + 0.5 * partial) / items. It is readiness of evidence, not awarded points. Evidence is '; '-separated: 'PR #12', repo paths (optionally ':line') become links; other text stays plain.",
     "owner values: Nikita, Andrey, Lev, Team, agent (shown as Agents). task values are keys of tasks{}.",
     "tasks{id}: {title (short chip label), owner, file (repo path), summary (<= 25 words), status: done|in_progress|todo|dropped|unknown|later, status_note, due, criteria[], steps[{text, anchor?, file?}]}. A step links to file (or the task file) plus anchor; '#L12' anchors on Markdown files open the plain view.",
-    "limits[]: {id, rank, title, state: build-now|after-freeze|stated|pending, recommendation, today, effort, plan[], tasks[], links[{text, href}]}.",
+    "limits[]: {id, rank, title, state: build-now|deciding|after-freeze|stated|pending|dropped, recommendation, today, effort, plan[], tasks[], links[{text, href}]}.",
+    "A checklist ref is {criterion: id, label}: the label must equal that criterion's item label exactly; bake.py --check fails otherwise. plan[]: {id, title, owner (as written), people[owner values], when, detail?, items[{criterion, label, who?[owner values], note?}]} = the path to 100%; plan_note: the honest limits of 100%, one or two lines.",
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
-  "schema": "team-board/v2",
-  "updated": "2026-12-14T17:25:00Z",
+  "schema": "team-board/v3",
+  "updated": "2026-12-14T18:11:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
@@ -24,27 +25,46 @@
       {
         "label": "Build",
         "when": "7 to 14 Dec",
-        "state": "done"
+        "state": "done",
+        "detail": "Features built, reviewed and merged.",
+        "workstreams": []
       },
       {
         "label": "Live checks",
         "when": "now",
-        "state": "now"
+        "state": "now",
+        "detail": "Re-test every demo journey live on main, land Lev's parsers and decide promised versus actual.",
+        "workstreams": [
+          "W3",
+          "W4"
+        ]
       },
       {
         "label": "Measure",
         "when": "Mon night, Tue",
-        "state": "next"
+        "state": "next",
+        "detail": "Measured runs of the baseline, the agent and the guarded agent, then a human check of the grader. Settings freeze Tue 10:00, before the final run.",
+        "workstreams": [
+          "W1",
+          "W2"
+        ]
       },
       {
         "label": "Freeze",
         "when": "Tue 20:00",
-        "state": "next"
+        "state": "next",
+        "detail": "Write the case with the final numbers, finish the slides and the backup recording, rehearse, then tag main at 20:00.",
+        "workstreams": [
+          "W5",
+          "W6"
+        ]
       },
       {
         "label": "Defend",
         "when": "Wed 20:25",
-        "state": "next"
+        "state": "next",
+        "detail": "Talk-only run-through, tech check 19:45, then the 15-minute online talk at 20:25.",
+        "workstreams": []
       }
     ]
   },
@@ -52,12 +72,29 @@
     {
       "label": "Freeze",
       "at": "2026-12-15T20:00:00+04:00",
-      "detail": "Tag on main; settings freeze at 10:00"
+      "detail": "Tag on main; settings freeze at 10:00",
+      "phases": [
+        "Live checks",
+        "Measure",
+        "Freeze"
+      ],
+      "workstreams": [
+        "W1",
+        "W2",
+        "W3",
+        "W4",
+        "W5",
+        "W6"
+      ]
     },
     {
       "label": "Defense",
       "at": "2026-12-16T20:25:00+04:00",
-      "detail": "Online, 15-minute talk; tech check 19:45"
+      "detail": "Online, 15-minute talk; tech check 19:45",
+      "phases": [
+        "Defend"
+      ],
+      "workstreams": []
     }
   ],
   "readiness": {
@@ -72,13 +109,23 @@
       "state": "integrating; news publishing follows",
       "tasks": [
         "L1"
+      ],
+      "phase": "Live checks",
+      "closes": [
+        {
+          "criterion": 3,
+          "label": "Rerun parsing after the reviewed readers land"
+        }
       ]
     },
     {
       "text": "Promised versus actual: shortest reliable design and real claims matched to our statistics",
       "owner": "agent",
       "state": "go / no-go tonight",
-      "tasks": []
+      "tasks": [],
+      "phase": "Live checks",
+      "closes": [],
+      "detail": "Not on the checklist but in scope: real claims in the stored documents matched to the statistics we hold. Build lanes run beside the measured run if the design is reliable."
     }
   ],
   "next_shown": 5,
@@ -87,14 +134,33 @@
       "text": "Live check of every demo journey on main",
       "owner": "agent",
       "when": "Mon night",
-      "tasks": []
+      "tasks": [],
+      "phase": "Live checks",
+      "closes": [
+        {
+          "criterion": 5,
+          "label": "Finish and demonstrate broad approved chart edits"
+        },
+        {
+          "criterion": 7,
+          "label": "Demonstrate named guards on live attack traces"
+        }
+      ],
+      "detail": "Round-2 live replay of every demo journey on current main; fixes run overnight."
     },
     {
       "text": "Rebuild the shared demo and open access for Andrey",
       "owner": "Nikita",
-      "when": "Mon evening",
+      "when": "after the live check, time to confirm",
       "tasks": [
         "N5"
+      ],
+      "phase": "Live checks",
+      "closes": [
+        {
+          "criterion": 8,
+          "label": "Pass the integrated live demo from a second device"
+        }
       ]
     },
     {
@@ -103,6 +169,57 @@
       "when": "after the live check",
       "tasks": [
         "I7"
+      ],
+      "phase": "Measure",
+      "closes": [
+        {
+          "criterion": 1,
+          "label": "Measure validity with every attempted response counted"
+        },
+        {
+          "criterion": 1,
+          "label": "Report first-try validity and repair outcomes"
+        },
+        {
+          "criterion": 2,
+          "label": "Complete the real baseline and two-version comparison"
+        },
+        {
+          "criterion": 2,
+          "label": "Explain failures using actual measured answers"
+        },
+        {
+          "criterion": 2,
+          "label": "Report family counts and uncertainty honestly"
+        },
+        {
+          "criterion": 4,
+          "label": "Measure retrieval separately from answer accuracy"
+        },
+        {
+          "criterion": 4,
+          "label": "Measure honest refusals on unavailable evidence"
+        },
+        {
+          "criterion": 4,
+          "label": "Measure over-refusal on answerable cases"
+        },
+        {
+          "criterion": 4,
+          "label": "Publish intervals and all relevant denominators"
+        },
+        {
+          "criterion": 6,
+          "label": "Reconcile every model attempt including failures and retries"
+        },
+        {
+          "criterion": 6,
+          "label": "Publish cost and latency beside quality for each arm"
+        },
+        {
+          "criterion": 7,
+          "label": "Measure guarded versus unguarded attacks and clean twins"
+        }
       ]
     },
     {
@@ -111,6 +228,13 @@
       "when": "after run 1",
       "tasks": [
         "I12"
+      ],
+      "phase": "Measure",
+      "closes": [
+        {
+          "criterion": 2,
+          "label": "Measure agreement with the human grader"
+        }
       ]
     },
     {
@@ -119,6 +243,13 @@
       "when": "Tue 08:00 to 11:00",
       "tasks": [
         "A5"
+      ],
+      "phase": "Measure",
+      "closes": [
+        {
+          "criterion": 2,
+          "label": "Measure agreement with the human grader"
+        }
       ]
     },
     {
@@ -127,6 +258,17 @@
       "when": "Tue 10:00",
       "tasks": [
         "I18"
+      ],
+      "phase": "Measure",
+      "closes": [
+        {
+          "criterion": 6,
+          "label": "Reconcile every model attempt including failures and retries"
+        },
+        {
+          "criterion": 6,
+          "label": "Commit privacy-checked final traces and configuration"
+        }
       ]
     },
     {
@@ -135,6 +277,13 @@
       "when": "Tue 10:00",
       "tasks": [
         "L5"
+      ],
+      "phase": "Freeze",
+      "closes": [
+        {
+          "criterion": 7,
+          "label": "Review safety limits and disclosure coverage independently"
+        }
       ]
     },
     {
@@ -143,7 +292,9 @@
       "when": "Tue 12:00",
       "tasks": [
         "L4"
-      ]
+      ],
+      "phase": "Measure",
+      "closes": []
     },
     {
       "text": "Report, README rows, slides, backup recording",
@@ -154,6 +305,29 @@
         "T3",
         "N7",
         "N8"
+      ],
+      "phase": "Freeze",
+      "closes": [
+        {
+          "criterion": 8,
+          "label": "Update the defense story to what actually shipped"
+        },
+        {
+          "criterion": 8,
+          "label": "Source every reported number to final evidence"
+        },
+        {
+          "criterion": 8,
+          "label": "Finish slides with sourced results and clear limits"
+        },
+        {
+          "criterion": 8,
+          "label": "Record and test an offline backup demonstration"
+        },
+        {
+          "criterion": 8,
+          "label": "Publish contributions, artifact links and the freeze tag"
+        }
       ]
     },
     {
@@ -162,6 +336,13 @@
       "when": "Tue 17:00",
       "tasks": [
         "T4"
+      ],
+      "phase": "Freeze",
+      "closes": [
+        {
+          "criterion": 8,
+          "label": "Rehearse and cross-question every team member"
+        }
       ]
     },
     {
@@ -171,6 +352,13 @@
       "tasks": [
         "N9",
         "T5"
+      ],
+      "phase": "Freeze",
+      "closes": [
+        {
+          "criterion": 8,
+          "label": "Publish contributions, artifact links and the freeze tag"
+        }
       ]
     },
     {
@@ -179,7 +367,9 @@
       "when": "Wed 18:00",
       "tasks": [
         "T5"
-      ]
+      ],
+      "phase": "Defend",
+      "closes": []
     },
     {
       "text": "Defense: tech check 19:45, talk 20:25",
@@ -187,17 +377,26 @@
       "when": "Wed 20:25",
       "tasks": [
         "T6"
-      ]
+      ],
+      "phase": "Defend",
+      "closes": []
     }
   ],
   "blocked": [
     {
       "text": "Test the shared demo",
       "owner": "Andrey",
-      "waits_on": "Nikita opening it, Mon evening",
+      "waits_on": "the live check and a time with Nikita (moved from Mon evening)",
       "tasks": [
         "A4",
         "N5"
+      ],
+      "phase": "Live checks",
+      "closes": [
+        {
+          "criterion": 8,
+          "label": "Pass the integrated live demo from a second device"
+        }
       ]
     },
     {
@@ -206,6 +405,13 @@
       "waits_on": "Lev's receipt, by Tue 12:00",
       "tasks": [
         "L2"
+      ],
+      "phase": "Freeze",
+      "closes": [
+        {
+          "criterion": 6,
+          "label": "Obtain the teammate's precise clean-install receipt"
+        }
       ]
     },
     {
@@ -214,6 +420,13 @@
       "waits_on": "the first measured run",
       "tasks": [
         "A5"
+      ],
+      "phase": "Measure",
+      "closes": [
+        {
+          "criterion": 2,
+          "label": "Measure agreement with the human grader"
+        }
       ]
     },
     {
@@ -222,6 +435,13 @@
       "waits_on": "the threat model on main",
       "tasks": [
         "L5"
+      ],
+      "phase": "Freeze",
+      "closes": [
+        {
+          "criterion": 7,
+          "label": "Review safety limits and disclosure coverage independently"
+        }
       ]
     },
     {
@@ -230,6 +450,13 @@
       "waits_on": "each person, by Tue 13:00",
       "tasks": [
         "T3"
+      ],
+      "phase": "Freeze",
+      "closes": [
+        {
+          "criterion": 8,
+          "label": "Publish contributions, artifact links and the freeze tag"
+        }
       ]
     }
   ],
@@ -323,7 +550,7 @@
     "Nikita": [
       {
         "text": "Rebuild the shared demo, open it for Andrey",
-        "when": "Mon evening",
+        "when": "after the live check, time to confirm",
         "tasks": [
           "N5"
         ]
@@ -361,7 +588,7 @@
     "Andrey": [
       {
         "text": "Test the shared demo when it opens",
-        "when": "Mon evening",
+        "when": "after the live check, time to confirm",
         "tasks": [
           "A4"
         ]
@@ -426,7 +653,7 @@
       },
       {
         "text": "Short testing round (optional)",
-        "when": "Mon evening",
+        "when": "after the live check, time to confirm",
         "tasks": [
           "L3"
         ]
@@ -1856,7 +2083,7 @@
       "file": "tasks/andrey/A4-testing-round.md",
       "summary": "Use the shared demo like a researcher: ask the scripted questions, tick fine or broken, and report each problem with a screenshot.",
       "status": "todo",
-      "status_note": "Waits for the rebuilt shared demo (Mon evening).",
+      "status_note": "Waits for the rebuilt shared demo (after the live check; time to confirm).",
       "due": "Mon 14 Dec, evening (about 1 h)",
       "criteria": [
         2,
@@ -3019,6 +3246,264 @@
         {
           "text": "PR #2",
           "href": "https://github.com/pol3et/railway-bigdata/pull/2"
+        }
+      ]
+    }
+  ],
+  "plan_note": "100% means every evidence item exists, not 40/40: the measured numbers decide the points. About 26 of the 35 open items are agent work and 9 need a person; the biggest risk is the measured run itself (W1).",
+  "plan": [
+    {
+      "id": "W1",
+      "title": "Measured run and metrics",
+      "owner": "agents",
+      "people": [
+        "agent"
+      ],
+      "when": "sample now, full run tonight, final run after the settings freeze (Tue 10:00)",
+      "detail": "On 14 Dec a 20-case sample still had 17 of 20 cases not completing normally. The sample reruns first; if failures stay above 50%, a fix lane runs before the full run.",
+      "items": [
+        {
+          "criterion": 1,
+          "label": "Measure validity with every attempted response counted"
+        },
+        {
+          "criterion": 1,
+          "label": "Report first-try validity and repair outcomes"
+        },
+        {
+          "criterion": 2,
+          "label": "Complete the real baseline and two-version comparison"
+        },
+        {
+          "criterion": 2,
+          "label": "Explain failures using actual measured answers"
+        },
+        {
+          "criterion": 2,
+          "label": "Report family counts and uncertainty honestly"
+        },
+        {
+          "criterion": 4,
+          "label": "Measure retrieval separately from answer accuracy"
+        },
+        {
+          "criterion": 4,
+          "label": "Measure honest refusals on unavailable evidence"
+        },
+        {
+          "criterion": 4,
+          "label": "Measure over-refusal on answerable cases"
+        },
+        {
+          "criterion": 4,
+          "label": "Publish intervals and all relevant denominators"
+        },
+        {
+          "criterion": 6,
+          "label": "Reconcile every model attempt including failures and retries"
+        },
+        {
+          "criterion": 6,
+          "label": "Publish cost and latency beside quality for each arm"
+        },
+        {
+          "criterion": 6,
+          "label": "Commit privacy-checked final traces and configuration"
+        },
+        {
+          "criterion": 7,
+          "label": "Measure guarded versus unguarded attacks and clean twins"
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "title": "Human-checked grader",
+      "owner": "agents, then Andrey",
+      "people": [
+        "agent",
+        "Andrey"
+      ],
+      "when": "bundle tonight; Andrey grades Tue 08:00 to 11:00; agreement by Tue 12:00",
+      "items": [
+        {
+          "criterion": 2,
+          "label": "Prove held-out status and label provenance",
+          "who": [
+            "agent"
+          ]
+        },
+        {
+          "criterion": 2,
+          "label": "Measure agreement with the human grader",
+          "who": [
+            "agent",
+            "Andrey"
+          ],
+          "note": "Andrey grades blind, Tue 08:00 to 11:00"
+        }
+      ]
+    },
+    {
+      "id": "W3",
+      "title": "Documents and parsing",
+      "owner": "agents",
+      "people": [
+        "agent"
+      ],
+      "when": "after Lev's parsers merge, tonight",
+      "detail": "News publishing follows as the tail of this stream; it is not a checklist item.",
+      "items": [
+        {
+          "criterion": 3,
+          "label": "Publish the human-labelled parsing sample"
+        },
+        {
+          "criterion": 3,
+          "label": "Publish measured extraction scores and their limits"
+        },
+        {
+          "criterion": 3,
+          "label": "Rerun parsing after the reviewed readers land"
+        },
+        {
+          "criterion": 3,
+          "label": "Score document relevance and live page answers"
+        },
+        {
+          "criterion": 4,
+          "label": "Open document citations on the correct page"
+        }
+      ]
+    },
+    {
+      "id": "W4",
+      "title": "Live demo and product",
+      "owner": "agents, then Andrey",
+      "people": [
+        "agent",
+        "Andrey"
+      ],
+      "when": "round-2 live check tonight; fixes overnight; second-device run Tue morning",
+      "items": [
+        {
+          "criterion": 5,
+          "label": "Finish and demonstrate broad approved chart edits",
+          "who": [
+            "agent"
+          ]
+        },
+        {
+          "criterion": 7,
+          "label": "Demonstrate named guards on live attack traces",
+          "who": [
+            "agent"
+          ]
+        },
+        {
+          "criterion": 8,
+          "label": "Pass the integrated live demo from a second device",
+          "who": [
+            "Andrey"
+          ],
+          "note": "second device, Tue morning"
+        }
+      ]
+    },
+    {
+      "id": "W5",
+      "title": "Written case",
+      "owner": "agents draft, Nikita reviews",
+      "people": [
+        "agent",
+        "Nikita"
+      ],
+      "when": "drafts tonight; Nikita reviews Tue 09:00 to 12:00; numbers after the final run",
+      "items": [
+        {
+          "criterion": 1,
+          "label": "Explain why simpler methods are insufficient"
+        },
+        {
+          "criterion": 1,
+          "label": "Publish the rationale with measured examples"
+        },
+        {
+          "criterion": 5,
+          "label": "Count only tools exposed in the demonstrated path"
+        },
+        {
+          "criterion": 7,
+          "label": "Publish the threat model with guards and gaps"
+        },
+        {
+          "criterion": 8,
+          "label": "Update the defense story to what actually shipped"
+        },
+        {
+          "criterion": 8,
+          "label": "Source every reported number to final evidence"
+        },
+        {
+          "criterion": 8,
+          "label": "Publish contributions, artifact links and the freeze tag"
+        }
+      ]
+    },
+    {
+      "id": "W6",
+      "title": "Team and show",
+      "owner": "Lev, Andrey, Nikita; agents prepare",
+      "people": [
+        "Lev",
+        "Andrey",
+        "Nikita",
+        "Team",
+        "agent"
+      ],
+      "when": "Tue",
+      "items": [
+        {
+          "criterion": 6,
+          "label": "Obtain the teammate's precise clean-install receipt",
+          "who": [
+            "Lev"
+          ],
+          "note": "by Tue 12:00"
+        },
+        {
+          "criterion": 7,
+          "label": "Review safety limits and disclosure coverage independently",
+          "who": [
+            "Lev",
+            "Andrey"
+          ]
+        },
+        {
+          "criterion": 8,
+          "label": "Finish slides with sourced results and clear limits",
+          "who": [
+            "agent",
+            "Nikita"
+          ],
+          "note": "agents draft, Nikita finalises"
+        },
+        {
+          "criterion": 8,
+          "label": "Record and test an offline backup demonstration",
+          "who": [
+            "agent",
+            "Nikita"
+          ],
+          "note": "agents record a browser video, Nikita checks it"
+        },
+        {
+          "criterion": 8,
+          "label": "Rehearse and cross-question every team member",
+          "who": [
+            "Team"
+          ],
+          "note": "Tue 17:00"
         }
       ]
     }
