@@ -67,3 +67,19 @@ def test_later_aggregate_does_not_publish_each_countrys_percentage_change():
     pipeline.step_shapes += (deepcopy(pipeline.step_shapes[0]),)
     with pytest.raises(CompileError, match='REQUEST_COVERAGE'):
         check_requested(value, pipeline=pipeline)
+
+
+def test_active_endpoint_recipe_uses_a_native_branch_and_checked_output_units():
+    from railway_engine.skills.registry import load_registry
+    from railway_engine.ask.requirements import check_declaration
+    from tests.engine.AP.test_arithmetic_compile import compile_steps
+
+    cards = load_registry().skills['statistics'].recipes
+    card = next(card for card in cards if card['id'] == 'wire-origins')
+    example = card['endpoint_changes']
+    value = ask() | {key: deepcopy(example[key]) for key in ('steps', 'outputs', 'requested')}
+    assert len(value['steps']) == 1
+    assert value['steps'][0]['input'] == {'kind': 'native', 'index': 0}
+    check_declaration(value, {'THS_PAS', 'percent'})
+    pipeline = compile_steps(value['steps'], a=value)
+    assert check_requested(value, pipeline=pipeline)
