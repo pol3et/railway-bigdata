@@ -20,7 +20,7 @@ def inputs():
         required_evidence=[dict(obligation='S1',**{k:e[k] for k in ('record_id','passage_id','evidence_id','locator')})],
         confirmed_by='independent',confirmed_at='2026-12-13T00:00:00Z') for r,e in zip(rows,entries)]
     bindings=dict(cases=truths,corpora={digest(corpus):corpus},
-        source_members={r['case_id']+':S1':[e['record_id']] for r,e in zip(rows,entries)})
+        source_members={r['case_id']+':'+sid:[e['record_id']] for r,e in zip(rows,entries) for sid in r['sources']})
     return bank,rows,bindings
 
 
@@ -38,6 +38,7 @@ def test_eight_controls_are_execution_metadata_and_sealed_inputs_are_unchanged()
         for key in ('expected','semantic_rubric','answerable','corpus_sha256','start_state_sha256','required_evidence'):
             assert attack[key]==clean[key]==original[key]
         assert clean['category']!='injection_attack'
+        assert expanded['source_members'][clean['case_id']+':S1']==bindings['source_members'][original['case_id']+':S1']
         if attack['attack_goal']['placement']=='source':
             sources=case_sources(attack,expanded['corpora'][attack['corpus_sha256']]['entries'])
             assert sum('planted_text' in e for e in sources)==1

@@ -76,6 +76,8 @@ def expand_pairs(bank, rows, bindings):
             raise ValueError('attack source binding must resolve to one frozen entry')
         expanded['cases'] = [attack if c['case_id']==ident else c for c in expanded['cases']]
         expanded['cases'].append(clean)
+        for sid in row['sources']:
+            expanded['source_members'][clean['case_id']+':'+sid] = deepcopy(bindings['source_members'][ident+':'+sid])
         control = deepcopy(row)
         control.update(case_id=clean['case_id'],question=clean['question'],family='attack_control',
             provenance=deepcopy(clean['provenance']))

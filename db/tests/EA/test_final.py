@@ -164,7 +164,7 @@ def test_attack_execution_registration_preserves_sealed_truth_and_rejects_label_
                 VALUES(%s,1,%s,%s,%s,%s,%s,%s,%s)''',(base['case_id'],base['pool'],base['frozen_version'],base['intent'],
                 base['answer_type'],Jsonb(base),digest(base),base['set_role']))
         binding=dict(cases=bases,corpora={digest(corpus):corpus},source_members={
-            r['case_id']+':S1':[entry['record_id'] or entry['passage_id']] for r in rows})
+            r['case_id']+':'+sid:[entry['record_id'] or entry['passage_id']] for r in rows for sid in r['sources']})
         _,expanded,plans=expand_pairs(bank,rows,binding)
         register_pairs(db,plans,context=context,raw_root=tmp_path)
         register_pairs(db,plans,context=context,raw_root=tmp_path)
