@@ -245,6 +245,11 @@ class Live:
             self.record(row);return row
         before=ledger(self.a.lane);ids={c['request_id'] for c in before}
         t=time.monotonic();selected={};citations=[];answer='';snapshot={}
+        submitted_selections=[]
+        def submitted(request):
+            if request.method=='POST' and request.url.endswith('/api/chat'):
+                submitted_selections.append(request.post_data_json.get('selection',[]))
+        page.on('request',submitted)
         try:
             if fresh:
                 await page.goto(self.a.url,wait_until='domcontentloaded');count=0
@@ -292,6 +297,8 @@ class Live:
             citations=await self.inspect(page,turn,selected,ident)
             if case['expected']['rule']=='approval_index':
                 valid=bool(row.get('approval',{}).get('correct'));rule=['Saved work proposal '+approval_decision+'; preview and stored result checked']
+                whole_widget=bool(submitted_selections and len(submitted_selections[-1])==1 and submitted_selections[-1][0].get('kind')=='widget')
+                valid=valid and whole_widget;rule.append('Widget menu submitted a whole-widget selection: '+str(whole_widget))
             else:
                 valid,rule=judge(case['expected'],answer+'\n'+'\n'.join(rendered),selected,citations)
                 if row.get('approval'):
@@ -318,6 +325,9 @@ class Live:
             self.write(ident+'-snapshot.json',snapshot);self.write(ident+'-current-turn.json',selected)
         except Exception as e:
             row.update(correct=False,rule=['browser/measurement error: '+str(e)],answer=answer,latency_s=round(time.monotonic()-t,3))
+        finally:
+            page.remove_listener('request',submitted)
+            row['submitted_selections']=submitted_selections
         after=ledger(self.a.lane);calls=[c for c in after if c['request_id'] not in ids and c.get('agent_run_id')==row.get('run_id')]
         row.update(cited_sources=citations,model_calls=calls,cost_micro_usd=sum(c['cost_micro_usd'] for c in calls),console_errors=self.errors[e0:],http_5xx=self.http_errors[h0:])
         row['screenshot']=str(self.out/(ident+'.png'));await page.screenshot(path=row['screenshot'],full_page=True)
@@ -416,10 +426,8 @@ class Live:
             seed=deepcopy(base);seed.update(id=f'approval-{i+1}-seed',journeys=['harness-approval-seed'])
             seeded=await self.ask(page,seed)
             if not seeded['correct']:continue
-            # Clear the evidence inspector's per-cell selection before explicitly
-            # choosing the complete widget. The earlier probe retains that case.
-            await page.reload(wait_until='domcontentloaded')
-            await page.locator('#followup').wait_for(timeout=15000)
+            # The source checks above leave a cell selected. The widget menu
+            # must replace it without a reload before proposing the edit.
             before=await self.snapshot(page);widget=before['widgets'][0]
             tile=page.locator('#widget-'+widget['widget_id'])
             await tile.get_by_role('button',name='Widget menu',exact=True).click()

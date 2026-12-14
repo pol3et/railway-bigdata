@@ -31,7 +31,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
   const fetchAttempts=new Map<string,string>();
   const admissionLocks=new Set<string>();
   const inputs=new Map<string,{action:WireChipAction|null;text:string;answerTo:string|null}>();
-  const displays=new Map<string,Display>();const widgets=new Map<string,{widget:WidgetPart;run:string}>();
+  const displays=new Map<string,Display>();const widgets=new Map<string,{widget:WidgetPart;run?:string}>();
   const answerWidgets=new Map<string,{widgetId:string;version:number}[]>();
   const sourceRuns=new Map<string,string>();
   const sinks=new Map<string,{part:(p:ShellPart,r:string)=>void;user:(u:UserMessage)=>void;start:(run:string)=>void}>();
@@ -61,12 +61,18 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     if(widgetId&&typeof document!=='undefined')document.getElementById(`widget-${widgetId}`)?.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'instant'});
   }
   function closeEvidence(){++inspectionRequest;inspectionAbort?.abort();showMarks([]);}
-  async function open(ids:string[],run:string,calculation?:unknown,marks=evidenceMarks(ids,run),opener=typeof document==='undefined'?null:document.activeElement as HTMLElement){
+  async function open(ids:string[],run:string|undefined,calculation?:unknown,marks=run?evidenceMarks(ids,run):[],opener=typeof document==='undefined'?null:document.activeElement as HTMLElement){
     const request=++inspectionRequest;inspectionAbort?.abort();const controller=new AbortController();inspectionAbort=controller;
     showMarks(marks);
     const retry=()=>{void open(ids,run,calculation,marks,opener);};
     inspect({captures:[],loading:true,opener});
-    const values=await Promise.allSettled(ids.map(id=>json(`/api/evidence/${id}?run_id=${run}`,undefined,controller.signal)));
+    const values=await Promise.allSettled(ids.map(async id=>{
+      // Accepted additions exist in the report snapshot without a widget event.
+      // Their source events still carry the run that can inspect each citation.
+      const sourceRun=run??sourceRuns.get(id);
+      if(!sourceRun)throw new Error('Source run unavailable');
+      return json(`/api/evidence/${id}?run_id=${sourceRun}`,undefined,controller.signal);
+    }));
     if(request!==inspectionRequest||controller.signal.aborted)return;
     inspect({captures:values.flatMap(v=>v.status==='fulfilled'?v.value.captures:[]),calculation,opener,retry,
       documents:values.flatMap(v=>v.status==='fulfilled'?(v.value.documents??[]):[]),
@@ -136,7 +142,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
     const cells=Object.entries(row.values).filter(([key,index])=>key.startsWith('_vw_cell_')&&typeof index==='number'&&(!mark.column||key==='_vw_cell_'+mark.column));
     const citations=cells.flatMap(([,index])=>hit.widget.cells[Number(index)]?.citations.map(c=>c.evidence_id)??[]);
     const ids=[...new Set(citations.length?citations:row.evidence_ids)];
-    if(ids.length)void open(ids,hit.run);
+    if(ids.length)void open(ids,hit.run,undefined,[mark]);
   }
   async function change(action:{widget_id:string;base_version:number;kind?:'view'|'base_period';preset?:any;base_period?:string|null;scope?:'turn'|'call'}){
     if(!board)throw new Error('Report unavailable');const reportId=board.getState().reportId,report=reports.get(reportId)!;
@@ -178,7 +184,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       const report=reports.get(body.report_id);if(report)report.feedback=fresh.feedback;
       return newer(reply,fresh.feedback?.find(f=>f.run_id===body.run_id)??reply);
     },
-    rendererHost:{...renderer,attach:store=>{board=store;for(const w of reports.get(store.getState().reportId)?.widgets??[])store.getState().applyWidget(clientWidget(w));return ()=>{if(board===store){closeEvidence();board=undefined;}};},render:(widget,size)=>renderer.render(widget,{width:Math.max(180,size.width-24),height:Math.max(140,Math.min(220,size.height-170))})},
+    rendererHost:{...renderer,selectWidget:widget=>{selections.delete(widget.widgetId);},attach:store=>{board=store;for(const w of reports.get(store.getState().reportId)?.widgets??[])store.getState().applyWidget(clientWidget(w));return ()=>{if(board===store){closeEvidence();board=undefined;}};},render:(widget,size)=>renderer.render(widget,{width:Math.max(180,size.width-24),height:Math.max(140,Math.min(220,size.height-170))})},
     layoutRepository:layoutRepository(),
     async loadReport(reportId){const report:Snapshot=await json(`/api/reports/${reportId}`);reports.set(reportId,report);
       // Older snapshots contain display text only, which may be a chip's label.
@@ -186,7 +192,7 @@ export function createServices(inspect:(data:Inspection)=>void):WorkspaceService
       for(const message of report.user_messages)if(Object.hasOwn(message,'action')&&Object.hasOwn(message,'answer_to'))
         inputs.set(message.run_id,{action:message.action??null,text:message.text,answerTo:message.answer_to??null});
       for(const p of report.parts){remember(p.part,p.run_id);if(p.display)displays.set(p.run_id,p.display);}
-      for(const w of report.widgets??[]){const previous=widgets.get(w.widget_id);if(previous&&w.version>=previous.widget.version)widgets.set(w.widget_id,{...previous,widget:clientWidget(w)});}
+      for(const w of report.widgets??[]){const previous=widgets.get(w.widget_id);if(!previous||w.version>=previous.widget.version)widgets.set(w.widget_id,{run:previous?.run,widget:clientWidget(w)});}
       return {title:report.title,parts:report.parts.map(p=>({part:{...p.part,seq:p.seq},runId:p.run_id})),userMessages:report.user_messages.map(m=>({id:m.id,text:m.text,runId:m.run_id})),cursors:report.cursors};},
     async startReport(question){const start=starts.get(question)??{requestId:crypto.randomUUID()};starts.set(question,start);
       const boot=start.boot??await json('/api/conversations',{client_request_id:start.requestId,title:question.slice(0,120)});start.boot=boot;
