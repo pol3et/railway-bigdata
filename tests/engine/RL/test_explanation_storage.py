@@ -72,8 +72,13 @@ class HeldPorts(LocalPorts):
         result = tools.call(name,args,ctx)
         return result, tools.metadata(ctx,result) if result['ok'] and name=='docs_read' else {}
 
-    async def complete(self, messages, tools, ctx, step):
+    async def complete(self, messages, tools, ctx, step, **kwargs):
         self.model_calls += 1
+        if kwargs.get('tool_choice') == 'stats_query':
+            from tests.engine.BE.live_fixture import query_args
+            args = query_args(['AT']) | dict(metric_id='rail.freight_tonnes',
+                binding_id='eurostat.rail_go_total.ths_t',period_from='2008',period_to='2009')
+            return dict(cost={'settled':0},tool_call=dict(name='stats_query',arguments=args,call_id='fixture-scope'))
         args = json.loads(messages[-1]['content'].split('data. ',1)[1])
         return dict(cost=dict(settled=0),tool_call=dict(name='final_answer',arguments=args,call_id='fixture-copy'))
 

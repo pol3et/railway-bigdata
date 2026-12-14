@@ -5,6 +5,7 @@ import {createServices} from './services';
 import {createBoardStore} from '../board/store';
 import type {StreamWidget} from '../generated/contracts';
 import type {WidgetPart} from '../board/types';
+import {historyFixture} from '../board/__tests__/history-fixture';
 
 function wire(widget:WidgetPart):StreamWidget {
  const h=widget.layoutHints;
@@ -13,6 +14,37 @@ function wire(widget:WidgetPart):StreamWidget {
   layout_hints:{min_cols:h.minCols,min_rows:h.minRows,pref_cols:h.prefCols,pref_rows:h.prefRows,
    aspect:h.aspect,compact_preset:h.compactPreset,compact_below_cols:h.compactBelowCols}};
 }
+
+test('a timed-out edit keeps the checked chart selection in the next chat request',async()=>{
+ const f=chatFixture(),oldFetch=globalThis.fetch,posts:any[]=[],history=historyFixture(0);
+ const saved=history.snapshot();saved.widgets=[wire(f.widget)];
+ saved.layout=[{item_id:'w1',widget_version:1,col:0,row:0,width:6,height:4,breakpoint:'desktop'}];
+ history.commit(saved,'chat','Added chart','assistant_edit');
+ const snapshot={...history.snapshot(),parts:f.parts.map((part,i)=>({run_id:'original',seq:i+1,part,display:null})),
+  conversation_id:'chat',cursors:{original:99},active_run_ids:[]};
+ globalThis.fetch=async(url,init)=>{
+  if(String(url)==='/api/reports/chat')return Response.json(snapshot);
+  if(String(url).startsWith('/api/evidence/'))return Response.json({captures:[]});
+  assert.equal(url,'/api/chat');posts.push(JSON.parse(String(init?.body)));
+  return new Response('',{headers:{'x-run-id':'next-edit'}});
+ };
+ const services=createServices(()=>{}),store=createBoardStore({reportId:'chat',historyRepository:history.history});
+ try{
+  await services.loadReport('chat');const detach=services.rendererHost.attach!(store);
+  try{
+   services.rendererHost.sourceAction!(f.widget,'ev-AT-2010')!();
+   store.getState().applyPart({type:'data-run',id:'timeout',data:{status:'refused',finishReason:'TIMEOUT',
+    widgetIds:[],latencyMs:21000,firstWidgetMs:null,spendMicros:null,budget:'reserved'}},'failed-edit');
+   await store.getState().loadHistory(true);
+   const selection=store.getState().selection;assert.ok(selection);
+   await services.onSend!({reportId:'chat',text:'Return to a line chart.',selection:[selection]});
+   assert.equal(posts[0].selection[0].widget_id,'w1');
+   assert.equal(posts[0].selection[0].version,1);
+   assert.deepEqual(posts[0].selection[0].row_ids,['AT:2010']);
+   assert.equal(posts[0].selection[0].render_hash,'a'.repeat(64));
+  }finally{detach();}
+ }finally{globalThis.fetch=oldFetch;store.dispose();}
+});
 
 test('accepted snapshot addition opens each citation using its journal source run without a widget event',async()=>{
  const f=chatFixture(),oldFetch=globalThis.fetch,requests:string[]=[],opened:any[]=[];

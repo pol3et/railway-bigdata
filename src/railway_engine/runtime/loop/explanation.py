@@ -16,11 +16,17 @@ from .ports import TurnFailure
 
 async def run(ports, request, context, cancel, deadline, skill_run, event, start):
     catalogue = await ports.catalogue(context)
-    subject = await skill_run.binder(ports, request, context, request['message']['text'], catalogue)
+    from .explanation_plan import selected_change
+    planned = await selected_change(ports, request, context, catalogue, skill_run)
+    subject = planned[0] if planned else await skill_run.binder(ports, request, context, request['message']['text'], catalogue)
     metric_label = next((m['label'] for m in catalogue['metrics'] if m['metric_key'] == subject.metric_id), 'the selected series')
     country = GEO_LABELS.get(subject.geo, subject.geo)
-    baseline, target, assumption = change_periods(request['message']['text'], subject.frequency,
-        (subject.series_ref or {}).get('selected_periods', []))
+    if planned:
+        baseline, target = subject.series_ref['comparison_periods']
+        assumption = None
+    else:
+        baseline, target, assumption = change_periods(request['message']['text'], subject.frequency,
+            (subject.series_ref or {}).get('selected_periods', []))
     subject = replace(subject, period_from=baseline, period_to=target)
     # Construct the public envelope before any documentary content is read.
     # Failure to form an optional offer cannot prevent the held-evidence answer.
@@ -29,8 +35,9 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
         web_query = public_query(country, metric_label, baseline, target)
     except (OSError, ValueError, KeyError, TypeError):
         web_query = None
-    rid = context['agent_run_id']; seq = 0; cost = 0; known = True
-    claims = []; notes = [assumption] if assumption else []; passages = []; widgets = []; first_widget = None
+    rid = context['agent_run_id']; seq = 0; cost = planned[1] if planned else 0; known = True
+    widgets = [{k:subject.series_ref[k] for k in ('widget_id','version')}] if planned else []
+    claims = []; notes = [assumption] if assumption else []; passages = []; first_widget = None
     state = 'source_failed'; direction = 'unchanged'; reason = 'answered'
     scope = f'Scope: {subject.geo}, {subject.metric_id}, {subject.binding_id}, {subject.unit}, {subject.frequency}; {baseline}→{target}.'
     answer = dict(status='partial', reason=None, answer_type='passage', claims=claims, verdicts=[], coverage=[],

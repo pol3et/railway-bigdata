@@ -124,9 +124,9 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 pinned = {k: selected[0][k] for k in ('widget_id','version','render_hash')}
             else:
                 pinned = selected_edit(selected, allow_chart_context=True)
-        # Task state budgets 15s of active work. Ports.complete reserves another
-        # six seconds for finishing; including it inside 15s accidentally left
-        # only 9s for snapshot + admission + hosted generation + mutation.
+        # The skill budgets active work separately from the finishing reserve.
+        # A country/period edit needs planning, a checked query and a proposal;
+        # all remain bounded by the original absolute turn deadline.
         ports.deadline = min(deadline, start + max(0, (active_ms - used_ms) / 1000) + FINISH_RESERVE)
         ports.expires_at = (datetime.now(UTC) + timedelta(seconds=max(0,ports.deadline-time.monotonic()))).isoformat()
         full = await ports.widget(ctx, pinned['widget_id'], None)

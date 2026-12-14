@@ -1,4 +1,5 @@
 """Country and period edits retain an approved bar chart and exact replay."""
+import pytest
 from railway_engine.runtime.routing.service import selected_chart
 from railway_engine.widgets.versions import apply_patches, spec_hash
 from tests.engine.TE.conftest import db, ctx
@@ -18,3 +19,33 @@ def test_bar_country_addition_then_period_filter_preserves_presentation_and_valu
     for old,new in ((before,added),(added,filtered)):
         assert spec_hash(apply_patches(old['spec'],new['version']['operations']))==new['version']['spec_hash']
         assert spec_hash(apply_patches(new['spec'],new['version']['inverse_operations']))==old['version']['spec_hash']
+
+
+@pytest.mark.parametrize('query_seconds,expected',[(16,'awaiting_approval'),(31,'refused')])
+def test_chart_edit_has_time_to_propose_but_keeps_a_finite_active_budget(db,ctx,monkeypatch,query_seconds,expected):
+    from types import SimpleNamespace
+    from railway_engine.runtime.loop import edit
+    from tests.engine.ES.fixtures import exercise, selection, terminal, head, accept_proposal
+    from tests.engine.ES.plans import PLANS, op
+    from tests.engine.BE.live_fixture import query_args
+    from tests.engine.PA.test_chart_changes import arguments
+    _,_,live,before,_=saved_bar(db,ctx)
+    real_time=edit.time
+    elapsed=0
+    monkeypatch.setattr(edit,'time',SimpleNamespace(monotonic=lambda:real_time.monotonic()+elapsed))
+    text='Add Germany for those same years.'
+    monkeypatch.setitem(PLANS,text,[op('series',geos=['CZ','DE'])])
+    query=query_args(['CZ','DE'])|dict(period_from='2016',period_to='2020')
+    args=arguments(before['spec']['id'],'series',handle='$append',geos=['CZ','DE'])
+    def query_latency(name,*_):
+        nonlocal elapsed
+        if name=='stats_query': elapsed=query_seconds
+    result=exercise(db,live,text,selection(before),[('stats_query',query),('widget_reconfigure',args)],hook=query_latency)
+    assert terminal(result)['status']==expected,result['events']
+    assert head(db,live,before['spec']['id'])['spec']==before['spec']
+    if expected=='refused':
+        assert terminal(result)['finish_reason']=='TIMEOUT'
+        assert not db.execute("SELECT 1 FROM serve.approval WHERE request->'context'->>'agent_run_id'=%s",(result['ctx']['agent_run_id'],)).fetchone()
+        return
+    accept_proposal(db,result)
+    assert selected_chart(head(db,live,before['spec']['id']))['countries']==['CZ','DE']

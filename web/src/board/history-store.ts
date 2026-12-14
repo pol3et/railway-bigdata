@@ -53,9 +53,11 @@ export function createHistoryState(port: {
     for(const item of changeVersions(history))if(signature(await snapshot(item.version))===signature(board))return item.version;
     return 0;
   };
-  const apply=(board:ReportHistorySnapshot)=>{
+  const apply=(board:ReportHistorySnapshot,preserveSelection=false)=>{
     const widgets=Object.fromEntries(board.widgets.map(w=>[w.widget_id,{current:clientWidget(w)}]));
-    set({widgets,layout:board.layout.map(i=>({...i})),displayed:{},selection:null,historyQuietWidgets:Object.keys(widgets)});
+    const pin=get().selection;
+    const selection=preserveSelection&&pin&&widgets[pin.widgetId]?.current.version===pin.version?pin:null;
+    set({widgets,layout:board.layout.map(i=>({...i})),displayed:{},selection,historyQuietWidgets:Object.keys(widgets)});
   };
   const delay=(ms:number)=>new Promise<void>(resolve=>{
     const timer=setTimeout(()=>{delays.delete(timer);resolve();},ms);delays.set(timer,resolve);
@@ -125,7 +127,7 @@ export function createHistoryState(port: {
         const current=head?await selected(head,history):get().historySelected;
         if(port.disposed()||request!==generation||read!==reading||history.head<get().reportVersion)return;
         set({history,reportVersion:history.head,historyError:''});
-        if(head&&get().historyPreview===null){apply(head);
+        if(head&&get().historyPreview===null){apply(head,true);
           // Board versions are cached; run activity is not immutable. A failed
           // turn may keep the same board version. Never revive a run whose live
           // terminal/question receipt has already made it idle.

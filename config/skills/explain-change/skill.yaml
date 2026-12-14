@@ -2,15 +2,15 @@
   "schema_version": "skill/1",
   "id": "explain-change",
   "label": "Explain a change",
-  "version": "1.21",
+  "version": "1.22",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Explain a statistical change using exact observations and attributed stored passages.",
+    "description": "Explain the selected chart's measured change with exact native observations and attributed passages; distinguish measured change from causes and evidence gaps.",
     "examples": [
       "Why did freight fall in 2009?",
       "Why did this selected series fall?",
-      "Warum sank der Güterverkehr 2009?"
+      "Warum sank der G\u00fcterverkehr 2009?"
     ],
     "not_for": [
       "How much did it fall, or a new statistical comparison (statistics)",
@@ -85,7 +85,7 @@
   },
   "limits": {
     "role": "analyst",
-    "model_calls": 1,
+    "model_calls": 2,
     "tool_calls": 16,
     "output_tokens": 2048,
     "deadline_s": 45
