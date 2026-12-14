@@ -14,6 +14,7 @@ from railway_engine.review import digest
 from .runtime_adapter import EngineStore
 from .runner import atomic
 from .reset import reset_state
+from .corpus import read_current_snapshot
 
 
 class CorpusStore(EngineStore):
@@ -67,8 +68,7 @@ class DevelopmentStore(CorpusStore):
     async def begin(self, row, question, state):
         self.select_corpus(row)
         self.current_state = state
-        with self.evidence.transaction():
-            current = self.evidence.execute('SELECT eval.snapshot(%s::uuid[])', (list(self.entries),)).fetchone()[0]
+        current = read_current_snapshot(self.evidence, list(self.entries))
         if current['entries'] != self.suite['corpus']['entries'] or current['catalogue_ids'] != self.suite['corpus']['catalogue_ids']:
             raise ValueError('frozen corpus differs from restored evaluation database')
         case = next(c for c in self.suite['cases'] if c['case_id'] == row['case_id'])

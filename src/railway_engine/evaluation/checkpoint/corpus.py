@@ -12,6 +12,25 @@ QUOTAS = dict(zip(CATEGORIES, (6,8,6,8,6,6,4,6)))
 def empty_state():
     return dict(schema_version="railway-eval-state-v1", history=[], widgets=[], reset_recipe="fresh-conversation")
 
+def read_current_snapshot(db, ids, *, batch_size=4096):
+    """Verify all source pins under the unchanged per-statement role timeout."""
+    if type(batch_size) is not int or not 1 <= batch_size <= 4096:
+        raise ValueError('snapshot batch size must be between 1 and 4096')
+    ids=sorted(set(ids)); result=None
+    with db.transaction():
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        for offset in range(0,max(1,len(ids)),batch_size):
+            fragment=db.execute('SELECT eval.snapshot(%s::uuid[])',(ids[offset:offset+batch_size],)).fetchone()[0]
+            if result is None:
+                result=dict(fragment,entries=[])
+            elif any(result.get(k)!=fragment.get(k) for k in ('schema_version','catalogue_ids','decision_ids')):
+                raise ValueError('catalogue changed during corpus verification')
+            result['entries'].extend(fragment['entries'])
+    # Match PostgreSQL's ORDER BY record_id,passage_id (NULLS LAST).
+    result['entries'].sort(key=lambda e:(e['record_id'] is None,e['record_id'] or '',e['passage_id'] or ''))
+    return result
+
+
 def freeze_corpus(db, ids, *, storage=None):
     # Caller supplies a separate evidence-role connection with no open transaction.
     with db.transaction():

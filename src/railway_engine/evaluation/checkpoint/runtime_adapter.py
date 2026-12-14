@@ -7,6 +7,7 @@ from copy import deepcopy
 from uuid import uuid4
 from datetime import UTC, datetime, timedelta
 from .reset import reset_state
+from .corpus import read_current_snapshot
 from .effects import normalise_effects, REVISION
 from railway_engine.widgets.versions.storage import read_complete
 from psycopg.types.json import Jsonb
@@ -139,8 +140,7 @@ class EngineStore(Journal):
             if kind=='evaluation_run':self.exposure_receipts[ref]=str(receipt)
     async def begin(self,row,question,state):
         self.current_state=state
-        with self.evidence.transaction():
-            current=self.evidence.execute('SELECT eval.snapshot(%s::uuid[])',(list(self.entries),)).fetchone()[0]
+        current=read_current_snapshot(self.evidence,list(self.entries))
         if current['entries']!=self.suite['corpus']['entries'] or current['catalogue_ids']!=self.suite['corpus']['catalogue_ids']:
             raise ValueError('frozen corpus differs from restored evaluation database')
         case=next(c for c in self.suite['cases'] if c['case_id']==row['case_id'])
