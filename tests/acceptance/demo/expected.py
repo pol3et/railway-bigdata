@@ -92,7 +92,7 @@ def generate(root):
           ('koralm-audit-baseline',1,'Quote the title of the older Court of Audit report about the first Koralmbahn subprojects.',['Erste Teilprojekte der Koralmbahn']),
           ('eu-megaprojects-2020',4,'In the EU transport megaproject audit executive summary, what does TFI stand for?',['Transport Flagship Infrastructures']),
           ('infrastructure-annual-2025',3,'What is the reporting date on the annual accounts title page of the infrastructure manager financial report?',['31. DEZEMBER 2025']),
-          ('hungarian-transport-2019-q2',3,'Quote the Hungarian heading about declining import rail freight performance in the 2019 second-quarter transport report.',['Vasúton leginkább a behozatali teljesítmény csökkent']),
+          ('mek-10927',1,'On the title page of the historical Hungarian railway study, quote the title beginning EURÓPAI VASÚTI ÜGY.',['EURÓPAI VASÚTI ÜGY']),
           ('baltic-adriatic-plan',1,'Who is the European Coordinator named on the title page of the fifth Baltic-Adriatic work plan?',['Anne Elisabet Jensen']),
           ('koralm-grant-fiche',1,'What is the maximum EU contribution in the Koralm 2014-AT-TM-0003-W grant fiche?',['57,176,626']),
           ('era-safety-2022',2,'When was the manuscript of the ERA Railway Safety and Interoperability in the EU 2022 report completed?',['May 2022'])]
@@ -129,20 +129,36 @@ def generate(root):
         chart.append(dict(id=f'chart-{i+1}',journeys=['J4'],question=q,expected=exp))
     conversations=[]
     for c in ['CZ','DE','FR']:
-        other='AT';name=COUNTRIES[c]
+        name=COUNTRIES[c]
+        steps=[
+            (f'Compare {name} and Austria annual Eurostat rail passenger-km in 2016, in million passenger-km.',[c,'AT'],['2016'],None,False),
+            ('And the second country in 2017?',['AT'],['2017'],None,False),
+            (f'Return to {name} for 2016 through 2018; make a line chart.',[c],['2016','2017','2018'],'line',False),
+            ('Change that chart to a bar chart.',[c],['2016','2017','2018'],'bar',True),
+            ('Keep that chart as a table instead.',[c],['2016','2017','2018'],'table',True),
+            ('And Austria for those same years?',['AT'],['2016','2017','2018'],None,False),
+            (f'Switch to {name} annual rail freight in 2017, in million tonne-km.',[c],['2017'],None,False),
+            (f'Return to {name} passenger-km in 2017, in million passenger-km.',[c],['2017'],None,False),
+            (f'Compare {name} and Austria annual passenger-km in 2018, in million passenger-km.',[c,'AT'],['2018'],None,False),
+            ('For the second country, show 2016 instead.',['AT'],['2016'],None,False),
+            (f'For {name}, show 2016 to 2018 again as a line chart.',[c],['2016','2017','2018'],'line',False),
+            ('Make that chart a bar chart.',[c],['2016','2017','2018'],'bar',True),
+            ('For Austria, show only 2018, in million passenger-km.',['AT'],['2018'],None,False),
+            (f'Back to {name} passenger-km in 2016, in million passenger-km.',[c],['2016'],None,False),
+            (f'Compare {name} and Austria in 2017, using annual Eurostat passenger-km.',[c,'AT'],['2017'],None,False),
+            ('What about the second country in 2018?',['AT'],['2018'],None,False),
+            (f'Return to {name} for 2016 through 2018 as a line chart.',[c],['2016','2017','2018'],'line',False),
+            ('Change that chart to a table.',[c],['2016','2017','2018'],'table',True),
+            ('And Austria in 2017, in million passenger-km?',['AT'],['2017'],None,False),
+            ('Return to the first country from our opening comparison in 2016, in million passenger-km.',[c],['2016'],None,False),
+        ]
         turns=[]
-        for i in range(20):
-            year=str(2016+(i%3))
-            country=other if i in [1,5,9,13,17] else c
-            question=(f"What was {name}'s annual Eurostat rail passenger-km in 2016, in million passenger-km?" if i==0 else
-                      f'And for Austria in {year}?' if country==other else
-                      f'Return to {name} in {year}; give Eurostat passenger-km in million.' )
-            dataset='rail_pa_total';unit='MIO_PKM'
-            if i==6: question=f'Switch to {name} rail freight in 2017, million tonne-km.';dataset='rail_go_total';unit='MIO_TKM';year='2017'
-            if i==7: question=f'Return to {name} passenger-km in 2017, in million passenger-km.';year='2017'
-            item=stat(series,f'long-{c}-{i+1}',question,[country],[year],dataset=dataset,unit=unit)
+        for i,(question,countries,years,preset,select) in enumerate(steps):
+            dataset='rail_go_total' if i==6 else 'rail_pa_total';unit='MIO_TKM' if i==6 else 'MIO_PKM'
+            item=stat(series,f'long-{c}-{i+1}',question,countries,years,dataset=dataset,unit=unit)
             item['journeys']=['J7'];item['reference']=i>0
-            if i in [3,11,15]:item['question']+=' Show it as a bar chart.';item['expected']['preset']='bar'
+            if preset:item['expected']['preset']=preset
+            if select:item['select_widget']=True
             turns.append(item)
         conversations.append(dict(id=f'long-{c}',turns=turns))
     smoke=stat(series,'scripted-statistics',"Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014; show both series and each country's change.",['HU','AT'],['2010','2011','2012','2013','2014'])

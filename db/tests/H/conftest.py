@@ -65,8 +65,9 @@ def publish_pair(db, right_identifier=None):
         from io import BytesIO
         from railway_engine.storage import Storage
 
-        root = Path.home() / "railway-data/b-evpub/H" / db.info.dbname
-        assert (Path.home() / "railway-data/README.md").is_file()
+        from railway_engine.data_root import data_root, default_marker
+        root = data_root() / "fixtures/H" / db.info.dbname
+        assert Path(default_marker()).is_file()
         root.mkdir(parents=True, exist_ok=True)
         storage = Storage(root, db)
         sha = storage.put(

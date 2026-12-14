@@ -160,12 +160,16 @@ def test_phase_role_and_forced_choice_forwarded():
 
 
 def test_observation_sink_called_once():
+    from railway_engine.runtime.loop.observation import ObservationBuilder
     records = []
     p = ports(None, observation_sink=records.append)
-    record = {'terminal':'cancelled'}
+    p.guard_receipts = [dict(name='isolation_prefix', outcome='applied')]
+    record = ObservationBuilder('run', SimpleNamespace(elapsed_ms=0, models=[], tools=[]), heard=[]).finish('cancelled')
     p.observe(record)
     p.observe(record)
-    assert records == [record]
+    assert records == [record | {'checks': [dict(id='guard:isolation_prefix', passed=True,
+        reason='applied', evidence_refs=[])]}]
+    assert record['checks'] == []
 
 
 def test_cancellation_joins_manifest_load_before_connection_close(monkeypatch):

@@ -69,6 +69,10 @@ def published_preview_matches(widget, spec, rows):
     observed=deepcopy(widget['render_tables']['main'][:20])
     for row in observed:
         row['values']={k:v for k,v in row['values'].items() if not k.startswith('_vw_')}
+    # The declared view is checked above. Its renderer can order the same source
+    # rows differently (for example, bars by value); compare immutable row IDs.
+    if all('row_id' in row for row in [*observed,*rows]):
+        return sorted(observed,key=lambda row:row['row_id'])==sorted(rows,key=lambda row:row['row_id'])
     return observed==rows
 
 
@@ -111,3 +115,8 @@ def round_ledger(calls, started_at):
     from datetime import datetime
     start=datetime.fromisoformat(started_at)
     return [c for c in calls if datetime.fromisoformat(c['at'])>=start]
+
+
+def spend_available(calls, cap, next_run_cap):
+    """Keep qualification, earlier journeys and unresolved liability in the cap."""
+    return sum(c['cost_micro_usd']+max(0,c['reserved_micro_usd']) for c in calls)+next_run_cap<cap

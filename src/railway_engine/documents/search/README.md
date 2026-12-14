@@ -53,6 +53,12 @@ deferred; the integration test uses a synthetic persisted human decision with
 the real status/view functions, not a substitute view. General entity-document
 aliases are not guessed.
 
+A frozen task can browse an explicit stored PDF page with `page=N`, an empty
+`query`, a verified `document_id` and null filters. Results retain source order
+and the same passage limit. This mode needs no keyword guess or search index;
+each returned identity must still pass `docs_read` before quotation. A page
+outside the frozen document cannot authorize a passage or a citation.
+
 The frozen tool taxonomy differs from DB's stored document taxonomy.
 `audit_report`, `news` (stored `news_article`), `procurement_notice` and `other`
 (stored `transcription`) are supported. `annual_report`, `plan` and
@@ -71,6 +77,19 @@ simple unaccented identifier index. The qualified BM25 branch names DB's partial
 indexes explicitly; it is not claimed tested on this image. RRF uses constant
 60, top 50 per leg, deterministic ID tie-breaks, and at most 20 returned passages.
 Vectors are always filtered by exact model, revision, dimension and ready state.
+
+Frozen task searches also normalize query terms with each chunk's language and
+combine their prefixes with OR (for example, an acronym also finds its plural). Extra question context therefore does not require every
+word to occur in the same chunk. Document, language, retention, project, clock
+and manifest filters still apply before retrieval. Within the retrieved chunks,
+passages are ranked by distinct query-term coverage before the preview limit.
+At equal positive scores, the first hit from each page precedes further hits
+from that page, with earlier pages first within each round. Repeated contents
+entries therefore cannot fill every preview slot. A matching line retains its following frozen
+line on the same page, including across chunk/language boundaries, so a separate
+label/value remains readable.
+Each line keeps its own passage identity, exact text and quotation checks. Search
+hits are candidates; the model must read and select evidence for the answer.
 
 `FusionGuard.from_measurements(keyword_engine=..., vector_found=...,
 merged_found=..., total=...)` restricts the built-in leg to the simple identifier

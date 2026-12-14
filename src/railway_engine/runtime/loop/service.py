@@ -182,6 +182,10 @@ class Loop:
             choice=typed_selection(user_message,registry=registry)
             if choice is None:
                 facts=await routing_facts(ports,context,user_message)
+                from .references import conversation_references
+                references, origins = await conversation_references(ports,user_message,context,turn=turn)
+                ports.conversation_references = references
+                ports.conversation_origins = origins
                 ports.statistics_limitation=statistics_ineligibility(registry,facts)
                 routed=await select(user_message,ports=ports,context=context,registry=registry,facts=facts,
                                     turn=turn,observation=observation,on_selection=bind_choice)

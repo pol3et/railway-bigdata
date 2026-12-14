@@ -428,6 +428,26 @@
       "owner": "EH"
     },
     {
+      "file": "0053a_document_query.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0053b_document_context.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0053c_document_prefix.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0053d_document_pages.sql",
+      "owner": "EP"
+    },
+    {
+      "file": "0053e_document_previews.sql",
+      "owner": "EP"
+    },
+    {
       "file": "0052c_stream_heartbeat_lock.sql",
       "owner": "ST"
     },

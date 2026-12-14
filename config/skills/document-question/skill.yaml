@@ -2,11 +2,11 @@
   "schema_version": "skill/1",
   "id": "document-question",
   "label": "Read stored documents",
-  "version": "1.15",
+  "version": "1.27",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Look up named reports, audits, project evidence and documentary explanations, including follow-ups and reports not yet held. Quote checked passages or offer consented search after an empty lookup.",
+    "description": "Read named reports, title pages, headings and documentary facts, including quoted amounts. Handle reports not held. Quote checked passages or offer consented search after an empty lookup.",
     "examples": [
       "What does the stored report say about railway reliability?",
       "Quote the audit passage about delays"
@@ -48,7 +48,7 @@
     ],
     "first": null,
     "notes": {
-      "docs_search": "Find at most eight addressable passages in the selected report.",
+      "docs_search": "Use short native content terms, page null and limit 8. Explicit physical page browsing exposes its first eight eligible lines.",
       "docs_read": "Read exact text of a returned passage before quoting.",
       "render_widget": "Draw the read window as a table; title null.",
       "final_answer": "Return authorized quotation placeholders and committed widget references."

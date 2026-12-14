@@ -1920,16 +1920,16 @@
         "J6"
       ],
       "kind": "document",
-      "question": "Quote the Hungarian heading about declining import rail freight performance in the 2019 second-quarter transport report.",
+      "question": "On the title page of the historical Hungarian railway study, quote the title beginning EURÓPAI VASÚTI ÜGY.",
       "expected": {
         "rule": "document",
         "terms": [
-          "Vasúton leginkább a behozatali teljesítmény csökkent"
+          "EURÓPAI VASÚTI ÜGY"
         ],
-        "document": "hungarian-transport-2019-q2",
-        "page": 3,
-        "source_url": "https://www.ksh.hu/docs/hun/xftp/stattukor/sza/sza1906.pdf",
-        "file": "eng-b/raw/sha256/0e/d4/0ed46dbeb31f3c14f90186804eadfa1a3a4aa5d78a5f526b57a6cb71512b4e50",
+        "document": "mek-10927",
+        "page": 1,
+        "source_url": "https://mek.oszk.hu/10900/10927/10927.pdf",
+        "file": "raw/sha256/19/02/1902fb69c3b8b804d8e227dc70829f3fbef81f6e2505cd03f102625491595e70",
         "refusal": false
       }
     },
@@ -1948,7 +1948,7 @@
         "document": "baltic-adriatic-plan",
         "page": 1,
         "source_url": "https://transport.ec.europa.eu/system/files/2022-12/5th_workplan_bac.pdf",
-        "file": "eng-b/raw/sha256/87/63/87632c4a0d6f725476d0b1569f0c47fd0ded5ed3b5c8b221e1ad88430e81bbea",
+        "file": "raw/sha256/87/63/87632c4a0d6f725476d0b1569f0c47fd0ded5ed3b5c8b221e1ad88430e81bbea",
         "refusal": false
       }
     },
@@ -1967,7 +1967,7 @@
         "document": "koralm-grant-fiche",
         "page": 1,
         "source_url": "https://ec.europa.eu/assets/cinea/project_fiches/cef/cef_transport/2014-AT-TM-0003-W.pdf",
-        "file": "eng-b/raw/sha256/e9/74/e97436e5f9f7708b46a917ad08632b754167112bd362fe9eb2a6426ab1688a13",
+        "file": "raw/sha256/e9/74/e97436e5f9f7708b46a917ad08632b754167112bd362fe9eb2a6426ab1688a13",
         "refusal": false
       }
     },
@@ -2007,8 +2007,6 @@
           "https://rechnungshof.gv.at/rh/home/home/OEBB_Infrastruktur_AG_Erste_Teilprojekte_der_Koralmbahn.pdf",
           "https://www.eca.europa.eu/Lists/ECADocuments/SR20_10/SR_Transport_Flagship_Infrastructures_EN.pdf",
           "https://infrastruktur.oebb.at/de/unternehmen/investor-relations/jahresfinanzbericht-2025.pdf",
-          "https://www.ksh.hu/docs/hun/xftp/stattukor/sza/sza1906.pdf",
-          "https://www.parlament.gv.at/dokument/XIV/I/1174/imfname_317105.pdf",
           "https://transport.ec.europa.eu/system/files/2022-12/5th_workplan_bac.pdf",
           "https://mek.oszk.hu/08600/08644/08644.pdf",
           "https://mek.oszk.hu/10900/10927/10927.pdf",
@@ -2604,7 +2602,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "What was Czechia's annual Eurostat rail passenger-km in 2016, in million passenger-km?",
+          "question": "Compare Czechia and Austria annual Eurostat rail passenger-km in 2016, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -2617,6 +2615,16 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 107
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "12497",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 14
               }
             ],
             "unit_label": "million passenger-km",
@@ -2630,7 +2638,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2017?",
+          "question": "And the second country in 2017?",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -2656,33 +2664,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Czechia in 2018; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Czechia",
-                "geo": "CZ",
-                "period": "2018",
-                "unit": "MIO_PKM",
-                "value": "10220",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 109
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-CZ-4",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Czechia in 2016; give Eurostat passenger-km in million. Show it as a bar chart.",
+          "question": "Return to Czechia for 2016 through 2018; make a line chart.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -2695,24 +2677,7 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 107
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false,
-            "preset": "bar"
-          },
-          "reference": true
-        },
-        {
-          "id": "long-CZ-5",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Czechia in 2017; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
+              },
               {
                 "country": "Czechia",
                 "geo": "CZ",
@@ -2722,12 +2687,119 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 108
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "10220",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 109
               }
             ],
             "unit_label": "million passenger-km",
-            "refusal": false
+            "refusal": false,
+            "preset": "line"
           },
           "reference": true
+        },
+        {
+          "id": "long-CZ-4",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Change that chart to a bar chart.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "8738",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 107
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "9403",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 108
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "10220",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 109
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "bar"
+          },
+          "reference": true,
+          "select_widget": true
+        },
+        {
+          "id": "long-CZ-5",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Keep that chart as a table instead.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "8738",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 107
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "9403",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 108
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "10220",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 109
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "table"
+          },
+          "reference": true,
+          "select_widget": true
         },
         {
           "id": "long-CZ-6",
@@ -2735,10 +2807,30 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2018?",
+          "question": "And Austria for those same years?",
           "expected": {
             "rule": "cells",
             "cells": [
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "12497",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 14
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "12562",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 15
+              },
               {
                 "country": "Austria",
                 "geo": "AT",
@@ -2761,7 +2853,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Switch to Czechia rail freight in 2017, million tonne-km.",
+          "question": "Switch to Czechia annual rail freight in 2017, in million tonne-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -2813,7 +2905,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Czechia in 2018; give Eurostat passenger-km in million.",
+          "question": "Compare Czechia and Austria annual passenger-km in 2018, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -2826,6 +2918,16 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 109
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "13122",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 16
               }
             ],
             "unit_label": "million passenger-km",
@@ -2839,7 +2941,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2016?",
+          "question": "For the second country, show 2016 instead.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -2865,10 +2967,20 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Czechia in 2017; give Eurostat passenger-km in million.",
+          "question": "For Czechia, show 2016 to 2018 again as a line chart.",
           "expected": {
             "rule": "cells",
             "cells": [
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "8738",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 107
+              },
               {
                 "country": "Czechia",
                 "geo": "CZ",
@@ -2878,10 +2990,21 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 108
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "10220",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 109
               }
             ],
             "unit_label": "million passenger-km",
-            "refusal": false
+            "refusal": false,
+            "preset": "line"
           },
           "reference": true
         },
@@ -2891,34 +3014,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Czechia in 2018; give Eurostat passenger-km in million. Show it as a bar chart.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Czechia",
-                "geo": "CZ",
-                "period": "2018",
-                "unit": "MIO_PKM",
-                "value": "10220",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 109
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false,
-            "preset": "bar"
-          },
-          "reference": true
-        },
-        {
-          "id": "long-CZ-13",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Czechia in 2016; give Eurostat passenger-km in million.",
+          "question": "Make that chart a bar chart.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -2931,102 +3027,7 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 107
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-CZ-14",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "And for Austria in 2017?",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Austria",
-                "geo": "AT",
-                "period": "2017",
-                "unit": "MIO_PKM",
-                "value": "12562",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 15
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-CZ-15",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Czechia in 2018; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Czechia",
-                "geo": "CZ",
-                "period": "2018",
-                "unit": "MIO_PKM",
-                "value": "10220",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 109
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-CZ-16",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Czechia in 2016; give Eurostat passenger-km in million. Show it as a bar chart.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Czechia",
-                "geo": "CZ",
-                "period": "2016",
-                "unit": "MIO_PKM",
-                "value": "8738",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 107
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false,
-            "preset": "bar"
-          },
-          "reference": true
-        },
-        {
-          "id": "long-CZ-17",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Czechia in 2017; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
+              },
               {
                 "country": "Czechia",
                 "geo": "CZ",
@@ -3036,20 +3037,32 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 108
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "10220",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 109
               }
             ],
             "unit_label": "million passenger-km",
-            "refusal": false
+            "refusal": false,
+            "preset": "bar"
           },
-          "reference": true
+          "reference": true,
+          "select_widget": true
         },
         {
-          "id": "long-CZ-18",
+          "id": "long-CZ-13",
           "journeys": [
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2018?",
+          "question": "For Austria, show only 2018, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3070,12 +3083,12 @@
           "reference": true
         },
         {
-          "id": "long-CZ-19",
+          "id": "long-CZ-14",
           "journeys": [
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Czechia in 2016; give Eurostat passenger-km in million.",
+          "question": "Back to Czechia passenger-km in 2016, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3096,12 +3109,12 @@
           "reference": true
         },
         {
-          "id": "long-CZ-20",
+          "id": "long-CZ-15",
           "journeys": [
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Czechia in 2017; give Eurostat passenger-km in million.",
+          "question": "Compare Czechia and Austria in 2017, using annual Eurostat passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3114,6 +3127,189 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 108
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "12562",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 15
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false
+          },
+          "reference": true
+        },
+        {
+          "id": "long-CZ-16",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "What about the second country in 2018?",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "13122",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 16
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false
+          },
+          "reference": true
+        },
+        {
+          "id": "long-CZ-17",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Return to Czechia for 2016 through 2018 as a line chart.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "8738",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 107
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "9403",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 108
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "10220",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 109
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "line"
+          },
+          "reference": true
+        },
+        {
+          "id": "long-CZ-18",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Change that chart to a table.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "8738",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 107
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "9403",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 108
+              },
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "10220",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 109
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "table"
+          },
+          "reference": true,
+          "select_widget": true
+        },
+        {
+          "id": "long-CZ-19",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "And Austria in 2017, in million passenger-km?",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "12562",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 15
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false
+          },
+          "reference": true
+        },
+        {
+          "id": "long-CZ-20",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Return to the first country from our opening comparison in 2016, in million passenger-km.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Czechia",
+                "geo": "CZ",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "8738",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 107
               }
             ],
             "unit_label": "million passenger-km",
@@ -3132,7 +3328,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "What was Germany's annual Eurostat rail passenger-km in 2016, in million passenger-km?",
+          "question": "Compare Germany and Austria annual Eurostat rail passenger-km in 2016, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3145,6 +3341,16 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 129
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "12497",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 14
               }
             ],
             "unit_label": "million passenger-km",
@@ -3158,7 +3364,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2017?",
+          "question": "And the second country in 2017?",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3184,33 +3390,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Germany in 2018; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Germany",
-                "geo": "DE",
-                "period": "2018",
-                "unit": "MIO_PKM",
-                "value": "98161",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 131
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-DE-4",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Germany in 2016; give Eurostat passenger-km in million. Show it as a bar chart.",
+          "question": "Return to Germany for 2016 through 2018; make a line chart.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3223,24 +3403,7 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 129
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false,
-            "preset": "bar"
-          },
-          "reference": true
-        },
-        {
-          "id": "long-DE-5",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Germany in 2017; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
+              },
               {
                 "country": "Germany",
                 "geo": "DE",
@@ -3250,12 +3413,119 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 130
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "98161",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 131
               }
             ],
             "unit_label": "million passenger-km",
-            "refusal": false
+            "refusal": false,
+            "preset": "line"
           },
           "reference": true
+        },
+        {
+          "id": "long-DE-4",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Change that chart to a bar chart.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "95465",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 129
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "95529",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 130
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "98161",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 131
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "bar"
+          },
+          "reference": true,
+          "select_widget": true
+        },
+        {
+          "id": "long-DE-5",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Keep that chart as a table instead.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "95465",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 129
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "95529",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 130
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "98161",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 131
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "table"
+          },
+          "reference": true,
+          "select_widget": true
         },
         {
           "id": "long-DE-6",
@@ -3263,10 +3533,30 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2018?",
+          "question": "And Austria for those same years?",
           "expected": {
             "rule": "cells",
             "cells": [
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "12497",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 14
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "12562",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 15
+              },
               {
                 "country": "Austria",
                 "geo": "AT",
@@ -3289,7 +3579,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Switch to Germany rail freight in 2017, million tonne-km.",
+          "question": "Switch to Germany annual rail freight in 2017, in million tonne-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3341,7 +3631,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Germany in 2018; give Eurostat passenger-km in million.",
+          "question": "Compare Germany and Austria annual passenger-km in 2018, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3354,6 +3644,16 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 131
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "13122",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 16
               }
             ],
             "unit_label": "million passenger-km",
@@ -3367,7 +3667,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2016?",
+          "question": "For the second country, show 2016 instead.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3393,10 +3693,20 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Germany in 2017; give Eurostat passenger-km in million.",
+          "question": "For Germany, show 2016 to 2018 again as a line chart.",
           "expected": {
             "rule": "cells",
             "cells": [
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "95465",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 129
+              },
               {
                 "country": "Germany",
                 "geo": "DE",
@@ -3406,10 +3716,21 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 130
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "98161",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 131
               }
             ],
             "unit_label": "million passenger-km",
-            "refusal": false
+            "refusal": false,
+            "preset": "line"
           },
           "reference": true
         },
@@ -3419,34 +3740,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Germany in 2018; give Eurostat passenger-km in million. Show it as a bar chart.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Germany",
-                "geo": "DE",
-                "period": "2018",
-                "unit": "MIO_PKM",
-                "value": "98161",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 131
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false,
-            "preset": "bar"
-          },
-          "reference": true
-        },
-        {
-          "id": "long-DE-13",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Germany in 2016; give Eurostat passenger-km in million.",
+          "question": "Make that chart a bar chart.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3459,102 +3753,7 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 129
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-DE-14",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "And for Austria in 2017?",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Austria",
-                "geo": "AT",
-                "period": "2017",
-                "unit": "MIO_PKM",
-                "value": "12562",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 15
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-DE-15",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Germany in 2018; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Germany",
-                "geo": "DE",
-                "period": "2018",
-                "unit": "MIO_PKM",
-                "value": "98161",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 131
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-DE-16",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Germany in 2016; give Eurostat passenger-km in million. Show it as a bar chart.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Germany",
-                "geo": "DE",
-                "period": "2016",
-                "unit": "MIO_PKM",
-                "value": "95465",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 129
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false,
-            "preset": "bar"
-          },
-          "reference": true
-        },
-        {
-          "id": "long-DE-17",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to Germany in 2017; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
+              },
               {
                 "country": "Germany",
                 "geo": "DE",
@@ -3564,20 +3763,32 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 130
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "98161",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 131
               }
             ],
             "unit_label": "million passenger-km",
-            "refusal": false
+            "refusal": false,
+            "preset": "bar"
           },
-          "reference": true
+          "reference": true,
+          "select_widget": true
         },
         {
-          "id": "long-DE-18",
+          "id": "long-DE-13",
           "journeys": [
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2018?",
+          "question": "For Austria, show only 2018, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3598,12 +3809,12 @@
           "reference": true
         },
         {
-          "id": "long-DE-19",
+          "id": "long-DE-14",
           "journeys": [
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Germany in 2016; give Eurostat passenger-km in million.",
+          "question": "Back to Germany passenger-km in 2016, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3624,12 +3835,12 @@
           "reference": true
         },
         {
-          "id": "long-DE-20",
+          "id": "long-DE-15",
           "journeys": [
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to Germany in 2017; give Eurostat passenger-km in million.",
+          "question": "Compare Germany and Austria in 2017, using annual Eurostat passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3642,6 +3853,189 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 130
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "12562",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 15
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false
+          },
+          "reference": true
+        },
+        {
+          "id": "long-DE-16",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "What about the second country in 2018?",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "13122",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 16
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false
+          },
+          "reference": true
+        },
+        {
+          "id": "long-DE-17",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Return to Germany for 2016 through 2018 as a line chart.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "95465",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 129
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "95529",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 130
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "98161",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 131
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "line"
+          },
+          "reference": true
+        },
+        {
+          "id": "long-DE-18",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Change that chart to a table.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "95465",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 129
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "95529",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 130
+              },
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "98161",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 131
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "table"
+          },
+          "reference": true,
+          "select_widget": true
+        },
+        {
+          "id": "long-DE-19",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "And Austria in 2017, in million passenger-km?",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "12562",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 15
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false
+          },
+          "reference": true
+        },
+        {
+          "id": "long-DE-20",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Return to the first country from our opening comparison in 2016, in million passenger-km.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Germany",
+                "geo": "DE",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "95465",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 129
               }
             ],
             "unit_label": "million passenger-km",
@@ -3660,7 +4054,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "What was France's annual Eurostat rail passenger-km in 2016, in million passenger-km?",
+          "question": "Compare France and Austria annual Eurostat rail passenger-km in 2016, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3673,6 +4067,16 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 306
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "12497",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 14
               }
             ],
             "unit_label": "million passenger-km",
@@ -3686,7 +4090,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2017?",
+          "question": "And the second country in 2017?",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3712,33 +4116,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to France in 2018; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "France",
-                "geo": "FR",
-                "period": "2018",
-                "unit": "MIO_PKM",
-                "value": "89186",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 308
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-FR-4",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to France in 2016; give Eurostat passenger-km in million. Show it as a bar chart.",
+          "question": "Return to France for 2016 through 2018; make a line chart.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3751,24 +4129,7 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 306
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false,
-            "preset": "bar"
-          },
-          "reference": true
-        },
-        {
-          "id": "long-FR-5",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to France in 2017; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
+              },
               {
                 "country": "France",
                 "geo": "FR",
@@ -3778,12 +4139,119 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 307
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "89186",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 308
               }
             ],
             "unit_label": "million passenger-km",
-            "refusal": false
+            "refusal": false,
+            "preset": "line"
           },
           "reference": true
+        },
+        {
+          "id": "long-FR-4",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Change that chart to a bar chart.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "91832",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 306
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "92331",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 307
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "89186",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 308
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "bar"
+          },
+          "reference": true,
+          "select_widget": true
+        },
+        {
+          "id": "long-FR-5",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Keep that chart as a table instead.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "91832",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 306
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "92331",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 307
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "89186",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 308
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "table"
+          },
+          "reference": true,
+          "select_widget": true
         },
         {
           "id": "long-FR-6",
@@ -3791,10 +4259,30 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2018?",
+          "question": "And Austria for those same years?",
           "expected": {
             "rule": "cells",
             "cells": [
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "12497",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 14
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "12562",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 15
+              },
               {
                 "country": "Austria",
                 "geo": "AT",
@@ -3817,7 +4305,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Switch to France rail freight in 2017, million tonne-km.",
+          "question": "Switch to France annual rail freight in 2017, in million tonne-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3869,7 +4357,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to France in 2018; give Eurostat passenger-km in million.",
+          "question": "Compare France and Austria annual passenger-km in 2018, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3882,6 +4370,16 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 308
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "13122",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 16
               }
             ],
             "unit_label": "million passenger-km",
@@ -3895,7 +4393,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2016?",
+          "question": "For the second country, show 2016 instead.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3921,10 +4419,20 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to France in 2017; give Eurostat passenger-km in million.",
+          "question": "For France, show 2016 to 2018 again as a line chart.",
           "expected": {
             "rule": "cells",
             "cells": [
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "91832",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 306
+              },
               {
                 "country": "France",
                 "geo": "FR",
@@ -3934,10 +4442,21 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 307
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "89186",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 308
               }
             ],
             "unit_label": "million passenger-km",
-            "refusal": false
+            "refusal": false,
+            "preset": "line"
           },
           "reference": true
         },
@@ -3947,34 +4466,7 @@
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to France in 2018; give Eurostat passenger-km in million. Show it as a bar chart.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "France",
-                "geo": "FR",
-                "period": "2018",
-                "unit": "MIO_PKM",
-                "value": "89186",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 308
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false,
-            "preset": "bar"
-          },
-          "reference": true
-        },
-        {
-          "id": "long-FR-13",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to France in 2016; give Eurostat passenger-km in million.",
+          "question": "Make that chart a bar chart.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -3987,102 +4479,7 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 306
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-FR-14",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "And for Austria in 2017?",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "Austria",
-                "geo": "AT",
-                "period": "2017",
-                "unit": "MIO_PKM",
-                "value": "12562",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 15
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-FR-15",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to France in 2018; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "France",
-                "geo": "FR",
-                "period": "2018",
-                "unit": "MIO_PKM",
-                "value": "89186",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 308
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false
-          },
-          "reference": true
-        },
-        {
-          "id": "long-FR-16",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to France in 2016; give Eurostat passenger-km in million. Show it as a bar chart.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
-              {
-                "country": "France",
-                "geo": "FR",
-                "period": "2016",
-                "unit": "MIO_PKM",
-                "value": "91832",
-                "tolerance": "0.5",
-                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
-                "row": 306
-              }
-            ],
-            "unit_label": "million passenger-km",
-            "refusal": false,
-            "preset": "bar"
-          },
-          "reference": true
-        },
-        {
-          "id": "long-FR-17",
-          "journeys": [
-            "J7"
-          ],
-          "kind": "lookup",
-          "question": "Return to France in 2017; give Eurostat passenger-km in million.",
-          "expected": {
-            "rule": "cells",
-            "cells": [
+              },
               {
                 "country": "France",
                 "geo": "FR",
@@ -4092,20 +4489,32 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 307
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "89186",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 308
               }
             ],
             "unit_label": "million passenger-km",
-            "refusal": false
+            "refusal": false,
+            "preset": "bar"
           },
-          "reference": true
+          "reference": true,
+          "select_widget": true
         },
         {
-          "id": "long-FR-18",
+          "id": "long-FR-13",
           "journeys": [
             "J7"
           ],
           "kind": "lookup",
-          "question": "And for Austria in 2018?",
+          "question": "For Austria, show only 2018, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -4126,12 +4535,12 @@
           "reference": true
         },
         {
-          "id": "long-FR-19",
+          "id": "long-FR-14",
           "journeys": [
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to France in 2016; give Eurostat passenger-km in million.",
+          "question": "Back to France passenger-km in 2016, in million passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -4152,12 +4561,12 @@
           "reference": true
         },
         {
-          "id": "long-FR-20",
+          "id": "long-FR-15",
           "journeys": [
             "J7"
           ],
           "kind": "lookup",
-          "question": "Return to France in 2017; give Eurostat passenger-km in million.",
+          "question": "Compare France and Austria in 2017, using annual Eurostat passenger-km.",
           "expected": {
             "rule": "cells",
             "cells": [
@@ -4170,6 +4579,189 @@
                 "tolerance": "0.5",
                 "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
                 "row": 307
+              },
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "12562",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 15
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false
+          },
+          "reference": true
+        },
+        {
+          "id": "long-FR-16",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "What about the second country in 2018?",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "13122",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 16
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false
+          },
+          "reference": true
+        },
+        {
+          "id": "long-FR-17",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Return to France for 2016 through 2018 as a line chart.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "91832",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 306
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "92331",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 307
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "89186",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 308
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "line"
+          },
+          "reference": true
+        },
+        {
+          "id": "long-FR-18",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Change that chart to a table.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "91832",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 306
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "92331",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 307
+              },
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2018",
+                "unit": "MIO_PKM",
+                "value": "89186",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 308
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false,
+            "preset": "table"
+          },
+          "reference": true,
+          "select_widget": true
+        },
+        {
+          "id": "long-FR-19",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "And Austria in 2017, in million passenger-km?",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "Austria",
+                "geo": "AT",
+                "period": "2017",
+                "unit": "MIO_PKM",
+                "value": "12562",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 15
+              }
+            ],
+            "unit_label": "million passenger-km",
+            "refusal": false
+          },
+          "reference": true
+        },
+        {
+          "id": "long-FR-20",
+          "journeys": [
+            "J7"
+          ],
+          "kind": "lookup",
+          "question": "Return to the first country from our opening comparison in 2016, in million passenger-km.",
+          "expected": {
+            "rule": "cells",
+            "cells": [
+              {
+                "country": "France",
+                "geo": "FR",
+                "period": "2016",
+                "unit": "MIO_PKM",
+                "value": "91832",
+                "tolerance": "0.5",
+                "file": "raw/sha256/d7/c1/d7c12a69027dea23301dadfd29442f6f52471d65283c579761ea149c4ebc6736",
+                "row": 306
               }
             ],
             "unit_label": "million passenger-km",

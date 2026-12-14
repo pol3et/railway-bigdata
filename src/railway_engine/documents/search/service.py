@@ -581,7 +581,22 @@ class SearchService:
         limit=20,
         cursor=None,
         as_of=None,
+        page=None,
     ):
+        if page is not None:
+            if (self.manifest_sha is None or document_id is None or type(page) is not int or page<1
+                    or query.strip() or any(x is not None for x in
+                    (project_id,language,doc_type,date_from,date_to,cursor,as_of))
+                    or type(limit) is not int or not 1<=limit<=20):
+                raise ValueError("Page browsing requires a frozen document, empty query and no filters")
+            ids = self.connection.execute(
+                "SELECT agent_v.manifest_page_ids(%s,%s,%s,%s,%s)",
+                (Jsonb(self.context),self.manifest_sha,document_id,page,limit),
+            ).fetchone()[0]
+            rows = {str(p["id"]):p for p in self._passages(ids)}
+            return validate("document-read",dict(
+                hits=[project_hit(rows[str(key)],"builtin") for key in ids if str(key) in rows],
+                documents_considered=1,fetch_candidates=[],keyword_engine="builtin"),"SearchResult")
         if as_of is not None:
             raise ValueError("as_of is deferred; only null is supported")
         if cursor is not None:
@@ -603,6 +618,65 @@ class SearchService:
             for start in range(0, len(ids), 256)
             for p in self._passages(ids[start : start + 256])
         }
+        if self.manifest_sha is not None and passages:
+            # Chunks contain many PDF lines. Rank their authorized passages
+            # before applying the preview bound, so early unrelated lines cannot
+            # hide the matching line. Scoring reads only already-frozen text.
+            rows = self._rows(
+                """SELECT p.id,(SELECT count(*)
+                    FROM unnest(tsvector_to_array(to_tsvector(p.cfg::regconfig,%s))) q(term)
+                    WHERE EXISTS(SELECT FROM unnest(tsvector_to_array(
+                        to_tsvector(p.cfg::regconfig,p.text))) d(term)
+                        WHERE left(d.term,char_length(q.term))=q.term)
+                ) AS score
+                FROM jsonb_to_recordset(%s) AS p(id text,cfg text,text text)""",
+                (query, Jsonb([
+                    dict(id=key, cfg=CONFIGS.get(p["language"], "simple"), text=p["text"])
+                    for key, p in passages.items() if p["strength"] != "generated"
+                ])),
+            )
+            scores = {row["id"]: row["score"] for row in rows}
+            original_order = {key: n for n, key in enumerate(ids)}
+            ids.sort(key=lambda key: (
+                -scores.get(key, 0),
+                (passages[key].get("page_no") or 0) if scores.get(key, 0) > 0 else 0,
+                original_order[key],
+            ))
+            # A contents page may repeat an acronym on many separate lines.
+            # At equal term coverage, show another page before another hit
+            # from that page so the bounded preview can include its definition.
+            page_counts, page_round = {}, {}
+            for key in ids:
+                p = passages[key]
+                group = (scores.get(key, 0), p["document_id"], p["reading_id"], p["page_no"])
+                page_round[key] = page_counts.get(group, 0) if scores.get(key, 0) > 0 else 0
+                page_counts[group] = page_counts.get(group, 0) + 1
+            ids.sort(key=lambda key: (-scores.get(key, 0), page_round[key],
+                                     (passages[key].get("page_no") or 0) if scores.get(key, 0) > 0 else 0,
+                                     original_order[key]))
+            anchors = [key for key in ids if scores.get(key, 0) > 0][:limit]
+            neighbors = self.connection.execute(
+                "SELECT agent_v.manifest_neighbors(%s,%s,%s::uuid[])",
+                (Jsonb(self.context), self.manifest_sha, anchors),
+            ).fetchone()[0]
+            passages.update((str(p["id"]), p) for p in neighbors)
+            # PDF extraction often stores a label and its value on separate
+            # lines. Retain the next authorized line on the same page; it has
+            # its own identity and must still be read and quoted separately.
+            by_position = {
+                (p["document_id"], p["reading_id"], p["page_no"], p["ordinal"]): key
+                for key, p in passages.items()
+            }
+            ordered = []
+            for key in ids:
+                ordered.append(key)
+                if scores.get(key, 0) > 0:
+                    p = passages[key]
+                    following = by_position.get((p["document_id"], p["reading_id"],
+                                                 p["page_no"], p["ordinal"] + 1))
+                    if following is not None:
+                        ordered.append(following)
+            ids = list(dict.fromkeys(ordered))
         hits = [
             project_hit(passages[key], lists["keyword_engine"])
             for key in ids

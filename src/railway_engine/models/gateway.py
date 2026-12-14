@@ -22,6 +22,21 @@ def digest(value):
     return hashlib.sha256(encoded(value)).hexdigest()
 
 
+def output_token_allowance(profile, settings, role, requested=None):
+    """Reserve visible output and reasoning together, as the provider bills them."""
+    ceiling = settings.role(role)['max_output_tokens']
+    visible = ceiling if requested is None else requested
+    if type(visible) is not int or not 1 <= visible <= ceiling:
+        raise ValueError('Invalid output token limit')
+    extra = 0
+    if profile.adapter == 'responses' and profile.reasoning_effort is not None:
+        configured = settings.data['profiles'].get(profile.name, {}).get('reasoning_output_tokens', {})
+        extra = configured.get(profile.reasoning_effort, 0)
+        if type(extra) is not int or not 0 <= extra <= 32768:
+            raise ValueError('Invalid reasoning token allowance')
+    return visible + extra
+
+
 def input_token_bound(payload):
     """Conservative per-call text bound, including schemas and tool history.
 
@@ -132,9 +147,7 @@ class Gateway:
             raise ModelUnavailable('Pinned profile unhealthy; retry a new task after cooldown')
         if not isinstance(run_ref,dict) or not run_ref.get('step'):
             raise ValueError('ModelRunRef requires a step')
-        output_limit = setting['max_output_tokens'] if max_output_tokens is None else max_output_tokens
-        if type(output_limit) is not int or not 1 <= output_limit <= setting['max_output_tokens']:
-            raise ValueError('Invalid output token limit')
+        output_limit = output_token_allowance(self.profile, self.settings, role, max_output_tokens)
         payload = build_request(self.profile,messages,tools,output_schema,images,output_limit,tool_choice)
         identity = digest({'payload':payload,'role':role,'prompt_version':prompt_version,
                            'settings':self.settings.version,'revision':self.profile.revision,

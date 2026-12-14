@@ -103,3 +103,12 @@ def test_query_pool_reuses_process_with_separate_caller_bounds():
         stopped=threading.Event();stopped.set()
         assert pool.query('never',deadline=time.monotonic()+10,cancel=stopped) is None
     finally:pool.close()
+
+
+def test_search_schema_does_not_advertise_unreadable_preview_sizes(search_args):
+    from railway_engine.tools.evidence.documents import validate_arguments
+    schema = validator('tools/docs_search.model.schema.json')
+    for limit in range(1, 21):
+        args = dict(search_args, limit=limit)
+        if schema.is_valid(args):
+            validate_arguments('docs_search', args)
