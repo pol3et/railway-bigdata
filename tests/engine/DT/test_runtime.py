@@ -122,3 +122,18 @@ def test_routing_depends_on_current_user_text_only():
     assert not hasattr(document_checks,'is_document_question')
     with pytest.raises(DocumentChoice): select_document(['a','b'])
     assert select_document(['a','b'],'b')=='b'
+
+
+def test_rejected_document_quote_records_the_finalizer_guard(window,stored,hit,draft,search_args):
+    from railway_engine.runtime.loop.document import run
+    async def invoke():
+        p=Ports(window,stored,hit,draft,search_args,'poison')
+        guards=[]
+        async def record_guard(ctx,name,outcome): guards.append((name,outcome))
+        p.record_guard=record_guard
+        context=dict(agent_run_id=str(uuid4()),conversation_id=str(uuid4()),source_asof='2026-11-16T00:00:00Z')
+        message=dict(message=dict(text='Quote the audit'),selection=[],answer_to=None)
+        events=[e async for e in run(p,message,context,asyncio.Event(),time.monotonic()+30)]
+        assert events[-1]['data']['status']=='partial'
+        assert ('document_finalizer','blocked') in guards
+    asyncio.run(invoke())

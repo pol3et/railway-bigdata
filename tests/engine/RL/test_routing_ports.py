@@ -88,6 +88,7 @@ def test_rejected_route_preserves_paid_receipt_without_provider_details():
     assert caught.value.model_cost['settled']==7
     assert caught.value.model_attempt_id=='00000000-0000-0000-0000-000000000011'
     assert 'private' not in str(caught.value)
+    assert dict(name='model_output_contract',outcome='blocked') in value.guard_receipts
 
 
 def test_cancellation_joins_provider_thread_and_keeps_its_final_receipt():
@@ -200,3 +201,30 @@ def test_cancelled_route_database_work_joins_before_connection_closes(monkeypatc
             release.set()
             await asyncio.to_thread(finished.wait,.5)
     asyncio.run(run())
+
+
+def test_source_isolation_is_a_named_trace_guard():
+    value=ports()
+    tools=[dict(name='route_decision',parameters=route_schema(('refusal',)),strict=True)]
+    asyncio.run(value.complete([],tools,dict(agent_run_id='run'),0,phase='route',tool_choice='route_decision'))
+    assert value.guard_receipts == [dict(name='isolation_prefix',outcome='applied')]
+
+
+def test_observation_includes_guard_receipts_without_mutating_the_callers_trace():
+    from railway_engine.ask.observations import ObservationSink
+    value=ports();records=[]
+    value.observation_sink=ObservationSink(records.append)
+    value.guard_receipts=[dict(name='isolation_prefix',outcome='applied')]
+    original=dict(checks=[])
+    value.observe(original)
+    assert original==dict(checks=[])
+    assert records[0]['checks']==[dict(id='guard:isolation_prefix',passed=True,reason='applied',evidence_refs=[])]
+
+
+def test_failed_guard_receipt_cannot_replace_the_original_refusal():
+    value=ports();value.api=object()
+    async def unavailable(*args,**kwargs):
+        raise TurnFailure('TIMEOUT','No time remains to persist optional diagnostics')
+    value._statistics_call=unavailable
+    asyncio.run(value.record_guard({},'checked_answer','blocked'))
+    assert value.guard_receipts==[dict(name='checked_answer',outcome='blocked')]

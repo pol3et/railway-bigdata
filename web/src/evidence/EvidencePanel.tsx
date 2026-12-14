@@ -39,6 +39,7 @@ export function EvidencePanel({data,onClose}:{data:Inspection;onClose:()=>void})
   <header className="evidence-header"><button type="button" className="chip" onClick={onClose}><Icon name="arrow-left"/>Conversation</button>
    <h2 ref={heading} tabIndex={-1}>Evidence</h2><button type="button" className="evidence-close" aria-label="Close evidence" onClick={onClose}><Icon name="close"/></button></header>
   <div className="evidence-content">
+   {!!data.guards?.length&&<section aria-label="Evidence guards"><h3>Evidence guards</h3><ul>{data.guards.map((g,i)=><li key={i}>{g.name} · {g.outcome}</li>)}</ul></section>}
    {data.loading&&<p role="status">Opening source details…</p>}
    {!!data.unavailableSources&&<div className="evidence-notice"><p>Some source details are unavailable. Other sources remain usable.</p>{data.retry&&<button onClick={data.retry}>Retry source details</button>}</div>}
    {!data.loading&&!entries.length&&!data.unavailableSources&&<p>No source details are held for this citation.</p>}

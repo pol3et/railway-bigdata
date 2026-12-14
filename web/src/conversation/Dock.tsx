@@ -17,10 +17,11 @@ import {StatisticsSuggestions,NotApplied} from './Interpretation';
 import {canRetryEnding,isCoverageEnding,terminalMessages} from './terminal';
 import {FetchControl} from '../evidence/FetchStatus';
 import type {FetchStatus} from '../generated/contracts';
+import {RunReceipt,approvalMessage,useRunDetails,type RunDetails} from './RunReceipt';
 import {Icon} from '../design/Icon';
 import {useAnnouncements} from './useAnnouncements';
 
-export type DockActions=FeedbackActions&WebSearchActions&{onSend?:(r:SendRequest)=>void|Promise<void>;onApplyAskPatch?:ApplyAskPatch;answerBindings?:AnswerBindings;displayFor?:(run:string)=>Display|undefined;onStop?:(run:string)=>Promise<void>;onRetry?:(run:string,report:string)=>Promise<void>;onBoundValue?:(s:Segment,run:string)=>void;onAnswer?:(r:AnswerTo)=>void|Promise<void>;onEvidence?:(id:string,run?:string)=>void;onFetch?:(r:{reportId:string;runId:string;offerId:string},s:AbortSignal)=>Promise<FetchStatus>;onFetchStatus?:(r:{reportId:string;offerId:string},s:AbortSignal)=>Promise<FetchStatus|null>};
+export type DockActions=FeedbackActions&WebSearchActions&{readRunDetails?:(run:string)=>Promise<RunDetails>;onSend?:(r:SendRequest)=>void|Promise<void>;onApplyAskPatch?:ApplyAskPatch;answerBindings?:AnswerBindings;displayFor?:(run:string)=>Display|undefined;onStop?:(run:string)=>Promise<void>;onRetry?:(run:string,report:string)=>Promise<void>;onBoundValue?:(s:Segment,run:string)=>void;onAnswer?:(r:AnswerTo)=>void|Promise<void>;onEvidence?:(id:string,run?:string)=>void;onFetch?:(r:{reportId:string;runId:string;offerId:string},s:AbortSignal)=>Promise<FetchStatus>;onFetchStatus?:(r:{reportId:string;offerId:string},s:AbortSignal)=>Promise<FetchStatus|null>};
 function RetryRun({retry,disabled}:{retry:()=>Promise<void>;disabled:boolean}) {
  const lock=React.useRef(false),[pending,setPending]=React.useState(false),[error,setError]=React.useState('');
  async function send(){if(disabled||lock.current)return;lock.current=true;setPending(true);setError('');try{await retry();}catch(e){setError(e instanceof Error?e.message:'The retry could not be sent.');}finally{lock.current=false;setPending(false);}}
@@ -36,6 +37,8 @@ function Turn({runId,parts,store,actions,apply,actionPending,running,onChangeRea
  const onEvidence=actions.onEvidence?(id:string)=>actions.onEvidence!(id,runId):undefined;
  const onBoundValue=actions.onBoundValue?(s:Segment)=>actions.onBoundValue!(s,runId):undefined;
  const terminal=parts.find(p=>p.type==='data-run'),status=terminal?.data.status??(answer?.limitation?answer.status:undefined);
+ const approvalRevision=useStore(store,s=>s.approvalRevision);
+ const details=useRunDetails(runId,!!terminal,approvalRevision,actions.readRunDetails),decision=approvalMessage(details?.approval);
  const errors=parts.filter(p=>p.type==='data-error');
  const coverageEnding=isCoverageEnding(terminal?.data.finishReason,answer?.limitation);
  const retryable=!coverageEnding&&(canRetryEnding(terminal?.data.finishReason??answer?.limitation?.code)||errors.some(p=>p.data.retryable));
@@ -45,7 +48,7 @@ function Turn({runId,parts,store,actions,apply,actionPending,running,onChangeRea
  const cause=answer?.limitation?.message??(terminal?terminalMessages[terminal.data.finishReason?.split(':',1)[0]??'']:undefined);
  const partial=cause??(answer?.reason?reasons[answer.reason]:count?`${count} values ${suppressed?'suppressed by the publisher':'missing'}.`:answer?.coverage.find(c=>c.state!=='covered')?.detail.split('\n\n')[0]??'The requested step did not finish. Retry or narrow the question.');
  const refusalShown=question||answer?.answerType==='clarification'||answer?.limitations.length||answer?.coverage.length||answer?.claims.length;
- const statusText=coverageEnding?(!answer?cause??'':''):status==='partial'?`Partial: ${partial}`:status==='failed'?`Failed: ${cause??errors.at(-1)?.data.message??'The requested step could not finish. Retry or narrow the question.'}`:status==='cancelled'?`Stopped: ${cause??'The run was cancelled. Ask again to continue.'}`:status==='needs_input'?'Waiting: choose an option or answer in your own words.':status==='awaiting_approval'?'Waiting: this step needs approval.':status==='refused'&&!refusalShown&&cause?`Unable to answer: ${cause}`:'';
+ const statusText=decision|| (coverageEnding?(!answer?cause??'':''):status==='partial'?`Partial: ${partial}`:status==='failed'?`Failed: ${cause??errors.at(-1)?.data.message??'The requested step could not finish. Retry or narrow the question.'}`:status==='cancelled'?`Stopped: ${cause??'The run was cancelled. Ask again to continue.'}`:status==='needs_input'?'Waiting: choose an option or answer in your own words.':status==='awaiting_approval'?'Waiting: this step needs approval.':status==='refused'&&!refusalShown&&cause?`Unable to answer: ${cause}`:'');
  const sentences=answer?summaryFromNotes(answer,widgets,bindings):[];
  // Display is server-validated. Copy the same short non-statistical summary as shown.
  const copy=sentences.length?summaryText(sentences,bindings,sources):answer?claimsText({...answer,claims:widgets.length?answer.claims.filter(c=>!c.valueRefs.length):answer.claims},bindings,sources,display):'';
@@ -61,12 +64,13 @@ function Turn({runId,parts,store,actions,apply,actionPending,running,onChangeRea
  function openWidget(id:string){const tile=document.getElementById(`widget-${id}`);tile?.scrollIntoView({block:'nearest',behavior:'auto'});tile?.classList.remove('tile-highlight');requestAnimationFrame(()=>tile?.classList.add('tile-highlight'));}
  const questionContent=question?<Question question={question.data} store={store} onAnswer={actions.onAnswer} onApplyAskPatch={apply} actionPending={actionPending}/>:undefined;
  return <>
-   <Work parts={parts} answer={answer} running={running} widgets={widgets} bindings={bindings} display={display} sources={sources} onEvidence={onEvidence} onBoundValue={onBoundValue} showChecked={showChecked} {...reading}/>
+   <Work approvalOutcome={decision} guards={details?.guards} parts={parts} answer={answer} running={running} widgets={widgets} bindings={bindings} display={display} sources={sources} onEvidence={onEvidence} onBoundValue={onBoundValue} showChecked={showChecked} {...reading}/>
    <NotApplied interpretation={reading.interpretation}/>
    {answer?<Answer answer={answer} questionContent={questionContent} coverageEnding={coverageEnding} bindings={bindings} {...actions} {...reading} display={display} sources={sources} widgets={widgets} inTurn onEvidence={onEvidence} onBoundValue={onBoundValue} onWidget={openWidget} widgetTitle={title}
        renderFetch={actions.onFetch&&actions.onFetchStatus?(offerId,label)=><FetchControl offerId={offerId} label={label} disabled={actionPending} read={(_,s)=>actions.onFetchStatus!({reportId:reading.reportId,offerId},s)} request={(_,s)=>actions.onFetch!({reportId:reading.reportId,runId,offerId},s)} onAskAgain={apply?async a=>{await apply({reportId:reading.reportId,action:clientAction(a)});}:undefined}/>:undefined}/>:questionContent}
    {parts.filter(p=>p.type==='data-coverage').filter(()=>!answer?.coverage.length).map(p=>!!p.data.gaps.length&&<div className="status-note" key={p.id}>{p.data.gaps.map((g,i)=><p key={i}>{g.subject}: {g.needed}</p>)}</div>)}
-   {!!statusText&&<div className="run-status" data-status={status}><Icon name={status==='cancelled'?'stop':['needs_input','awaiting_approval'].includes(status??'')?'pause':'alert'}/><span>{statusText}</span>{['failed','partial','cancelled'].includes(status??'')&&retryable&&actions.onRetry&&<RetryRun disabled={actionPending} retry={()=>actions.onRetry!(runId,reading.reportId)}/>}<StatisticsSuggestions {...reading}/></div>}
+   {!!statusText&&<div className="run-status" data-status={decision?'resolved':status}><Icon name={decision?'check':status==='cancelled'?'stop':['needs_input','awaiting_approval'].includes(status??'')?'pause':'alert'}/><span>{statusText}</span>{['failed','partial','cancelled'].includes(status??'')&&retryable&&actions.onRetry&&<RetryRun disabled={actionPending} retry={()=>actions.onRetry!(runId,reading.reportId)}/>}<StatisticsSuggestions {...reading}/></div>}
+   {details&&<RunReceipt calls={details.calls}/>}
    {!terminal&&errors.map(p=><p key={p.id} role="alert">{p.data.message}</p>)}
    {!!errors.length&&<details><summary>Technical details</summary>{errors.map(p=><p key={p.id}>Reference for support: {p.data.traceRef}</p>)}</details>}
    {!statusText&&<StatisticsSuggestions {...reading}/>}

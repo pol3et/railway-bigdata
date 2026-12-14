@@ -107,3 +107,10 @@ def test_display_accepts_only_the_frozen_search_notice(draft,window):
             resolve_document_display(bad,resolve,{'h_read':window},document_selection=receipt)
     with pytest.raises(ValueError):
         resolve_document_display(checked,resolve,{'h_read':window})
+
+
+def test_full_multiline_sentence_keeps_unicode_offsets_and_exact_line_breaks(draft,window):
+    text='🚆 Ein vollständiger Satz mit Kostensteigerungen\nund einer unveränderten zweiten Zeile.'
+    window.update(text=text,start=37,end=37+len(text))
+    draft['claims'][0]['quote_refs'][0].update(start=37,end=37+len(text))
+    assert validate(draft,window)['claims'][0]['text']==text

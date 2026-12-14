@@ -8,6 +8,7 @@ import {CitationChips,ValueChip} from './Chips';
 import {Claims} from './Claims';
 import {Icon} from '../design/Icon';
 import {WorkingLine,type WorkingStep} from '../design/WorkingLine';
+import type {GuardReceipt} from './RunReceipt';
 import {isCoverageEnding} from './terminal';
 
 // Presentation of structured stages only. Failed progress labels can contain
@@ -15,8 +16,8 @@ import {isCoverageEnding} from './terminal';
 const stages:Record<string,string>={planning:'planning',analysis:'analysis',evidence:'checking evidence',
  reading:'reading',lookup:'looking up sources',calculation:'calculating',render:'preparing the result'};
 
-export type WorkProps=Partial<InterpretationProps>&{parts:ShellPart[];answer?:AnswerPart;running:boolean;widgets:WidgetPart[];bindings:AnswerBindings;display?:Display;sources:SourceGroup[];onEvidence?:(id:string)=>void;onBoundValue?:(s:Segment)=>void;showChecked?:number};
-export function Work({parts,answer,running,widgets,bindings,display,sources,onEvidence,onBoundValue,showChecked=0,...reading}:WorkProps) {
+export type WorkProps=Partial<InterpretationProps>&{approvalOutcome?:string;guards?:GuardReceipt[];parts:ShellPart[];answer?:AnswerPart;running:boolean;widgets:WidgetPart[];bindings:AnswerBindings;display?:Display;sources:SourceGroup[];onEvidence?:(id:string)=>void;onBoundValue?:(s:Segment)=>void;showChecked?:number};
+export function Work({approvalOutcome,guards=[],parts,answer,running,widgets,bindings,display,sources,onEvidence,onBoundValue,showChecked=0,...reading}:WorkProps) {
  const id=useId(),[open,setOpen]=useState(running&&!answer),[tableOpen,setTableOpen]=useState(false);
  const sawRunning=useRef(running&&!answer),personOpened=useRef(false);
  const terminal=parts.find(p=>p.type==='data-run');
@@ -24,7 +25,7 @@ export function Work({parts,answer,running,widgets,bindings,display,sources,onEv
  const cancelled=terminal?.data.status==='cancelled';
  const timedOut=terminal?.data.finishReason?.split(':',1)[0]==='TIMEOUT';
  const coverageEnding=isCoverageEnding(terminal?.data.finishReason,answer?.limitation);
- const waiting=!coverageEnding&&(answer?.answerType==='clarification'||parts.some(p=>p.type==='data-question')||terminal?.type==='data-run'&&['needs_input','awaiting_approval'].includes(terminal.data.status));
+ const waiting=!approvalOutcome&&!coverageEnding&&(answer?.answerType==='clarification'||parts.some(p=>p.type==='data-question')||terminal?.type==='data-run'&&['needs_input','awaiting_approval'].includes(terminal.data.status));
  const heldCoverage=answer?.answerType==='coverage'&&(answer.question||parts.some(p=>p.type==='data-question'))?answer.coverage.filter(c=>c.state==='covered'):[];
  const steps=parts.filter(p=>p.type==='data-progress');
  const stopped=failed||cancelled||timedOut||steps.some(p=>p.data.status==='failed');
@@ -41,12 +42,12 @@ export function Work({parts,answer,running,widgets,bindings,display,sources,onEv
  useEffect(()=>{if(showChecked){personOpened.current=true;setOpen(true);setTableOpen(true);}},[showChecked]);
  const publishers=[...new Set(sources.map(s=>s.publisher))].join(', ');
  const elapsed=terminal?.type==='data-run'?terminal.data.latencyMs:current?.data.elapsedMs;
- const details=steps.length||values.length||sources.length||heldCoverage.length||reading.interpretation?.understood||reading.interpretation?.corrections?.items.length||reading.interpretation?.assumptions?.items.length
+ const details=guards.length||steps.length||values.length||sources.length||heldCoverage.length||reading.interpretation?.understood||reading.interpretation?.corrections?.items.length||reading.interpretation?.assumptions?.items.length
    ||answer?.coverage.some(c=>c.gap||c.detail.includes('\n\nSearch details:\n'))||answer&&answer.claims.length>3;
  if((answer||terminal)&&!details)return null;
  const checked=values.length?`Checked ${values.length} values${publishers?` from ${publishers}`:''}`:'';
  const summary=[checked,steps.length?`${steps.length} ${steps.length===1?'step':'steps'}`:'',elapsed&&elapsed>=5000?`${Math.round(elapsed/1000)} s`:''].filter(Boolean).join(' · ');
- const label=stopped?`Stopped at: ${stages[current?.data.stage??'']??'the requested step'}`:waiting?'Waiting for your choice':answer?summary||'Work details':current?.data.label??(running?'Working on your question…':'Work details');
+ const label=stopped?`Stopped at: ${stages[current?.data.stage??'']??'the requested step'}`:approvalOutcome?'Work details':waiting?'Waiting for your choice':answer?summary||'Work details':current?.data.label??(running?'Working on your question…':'Work details');
  return <section className="work" aria-label="Work details">
    <button className="work-trigger" type="button" aria-expanded={open} aria-controls={id} onClick={()=>{if(!open)personOpened.current=true;setOpen(!open);}}>
      <Icon name="chevron" className="work-chevron"/><Icon name={stopped?(cancelled?'stop':'alert'):waiting?'pause':values.length?'check':'source'}/>
@@ -54,9 +55,10 @@ export function Work({parts,answer,running,widgets,bindings,display,sources,onEv
        ?<WorkingLine steps={timeline.map(p=>({...p,status:p.status==='skipped'?'pending':p.status as WorkingStep['status']}))}/>
        :<span>{label}</span>}{running&&elapsed&&elapsed>=5000?<small>{Math.round(elapsed/1000)} s</small>:null}
    </button>
-   <div id={id} className="work-body" hidden={!open} aria-live="off"><ol className="work-timeline">
+   <div id={id} className="work-body" hidden={!open} aria-live="off" onClick={()=>{personOpened.current=true;}}><ol className="work-timeline">
      <Interpretation {...reading} reportId={reading.reportId??''} timeline/>
      {!!heldCoverage.length&&<li className="work-data"><Icon name="source"/><div><details><summary>Held coverage</summary><ul aria-label="Held coverage">{heldCoverage.map((item,i)=><li key={i}><strong>{item.scope}</strong><p>{item.detail}</p></li>)}</ul></details></div></li>}
+     {!!guards.length&&<li className="work-data"><details><summary>Evidence guards</summary><ul>{guards.map(g=><li key={`${g.name}:${g.outcome}`}>{g.name} · {g.outcome}</li>)}</ul></details></li>}
      {timeline.map(p=><li key={p.id} data-step-status={p.status}><span className="work-step-icon" role="img" aria-label={{done:'Completed',running:'Running',failed:'Failed',stopped:'Stopped',timed_out:'Timed out',skipped:'Skipped'}[p.status]}><Icon name={p.status==='done'?'check':p.status==='failed'||p.status==='timed_out'?'alert':p.status==='stopped'?'stop':p.status==='skipped'?'pause':'source'}/></span><span>{p.label}</span></li>)}
      {!!values.length&&<li className="work-data"><Icon name="source"/><div><span>Checked {values.length} values</span>
        <details open={tableOpen} onToggle={e=>setTableOpen(e.currentTarget.open)}><summary>Checked values ({values.length})</summary><div className="checked-values-scroll">

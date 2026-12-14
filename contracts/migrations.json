@@ -418,6 +418,10 @@
     {
       "file": "0051d_document_selection.sql",
       "owner": "EP"
+    },
+    {
+      "file": "0052a_answer_receipts.sql",
+      "owner": "S"
     }
   ],
   "business_table_count": 101,

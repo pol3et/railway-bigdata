@@ -93,8 +93,16 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 async def resolve(pid,lo,hi,*,read_handles):
                     return await bounded(lambda:ports.quote(ctx,pid,lo,hi,read_handles=read_handles))
                 policy=getattr(ports,'evaluation_policy',None)
-                checked=(deepcopy(args) if policy is not None and not policy.claim_checks else
-                    await skill_run.validator(args,resolve,read_handles=reads,widgets=widgets,document_id=allowed_documents))
+                guarded = policy is None or policy.claim_checks
+                try:
+                    checked=(await skill_run.validator(args,resolve,read_handles=reads,widgets=widgets,document_id=allowed_documents)
+                             if guarded else deepcopy(args))
+                except (ValueError,CalculationError):
+                    if guarded and (record_guard := getattr(ports,'record_guard',None)):
+                        await record_guard(ctx,'document_finalizer','blocked')
+                    raise
+                if guarded and (record_guard := getattr(ports,'record_guard',None)):
+                    await record_guard(ctx,'document_finalizer','applied')
                 selection=manifest.get('document_selection',{})
                 if selection:
                     checked['limitations'].append(f"Searched {selection['searched_documents']} of {selection['total_documents']} stored documents.")

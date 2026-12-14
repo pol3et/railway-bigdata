@@ -313,6 +313,8 @@ async def run_statistics(ports, request, context, *, turn, skill_run=None, obser
             detail = str(exc) if isinstance(exc, (CompileError,TurnFailure,CalculationError)) else type(exc).__name__+' during '+check_stage
             check_name=reason.split(':')[1] if reason.startswith('CHECK_FAILED:') else check_stage
             observation.failed_check(check_name, detail, [r['handle'] for r in publisher.results])
+            if record_guard := getattr(ports,'record_guard',None):
+                await record_guard(context,'checked_answer','blocked')
             if reason=='CHECK_FAILED':
                 reason='CHECK_FAILED:'+check_stage+':'+type(exc).__name__
             reason=reason[:120]

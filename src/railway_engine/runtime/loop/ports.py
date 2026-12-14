@@ -1,5 +1,6 @@
 """Real database/MCP/model ports, with one cancellation/deadline per turn."""
 import asyncio
+from copy import deepcopy
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -81,9 +82,31 @@ class Ports:
         self.observation_sink = ObservationSink(observation_sink)
         self._catalogue_turn = None
         self._planning_identity = None
+        self.guard_receipts = []
 
     def observe(self, record: TurnObservation) -> None:
+        record = deepcopy(record)
+        record['checks'].extend(dict(id='guard:'+g['name'],passed=g['outcome']=='applied',
+            reason=g['outcome'],evidence_refs=[]) for g in self.guard_receipts)
         self.observation_sink(record)
+
+    async def record_guard(self, ctx, name, outcome):
+        receipt = dict(name=name,outcome=outcome)
+        if receipt in self.guard_receipts:
+            return
+        if self.api is not None:
+            def write(connection, context, *, expires_at, cancel):
+                with connection.transaction():
+                    guard(connection,context,expires_at)
+                    ServingStore(connection)._call('conv.record_answer_guard',context,name,outcome)
+            try:
+                await self._statistics_call(write,self.api,ctx)
+            except TurnFailure:
+                # Optional diagnostics cannot replace an already checked refusal
+                # or discard the model's paid receipt during finalization.
+                if outcome != 'blocked':
+                    raise
+        self.guard_receipts.append(receipt)
 
     async def _statistics_call(self, fn, *args, **kwargs):
         from railway_engine.calculations import CalculationError
@@ -382,7 +405,10 @@ class Ports:
                 ready.skill_run = self.skill_run
                 if not ready.explanation_model_enabled:
                     raise TurnFailure('CONFIGURATION_MISSING', 'Explanation generation requires the hosted development profile.')
-                return await ready.complete(messages, tools, ctx, step, phase=phase, tool_choice=tool_choice)
+                try:
+                    return await ready.complete(messages, tools, ctx, step, phase=phase, tool_choice=tool_choice)
+                finally:
+                    self.guard_receipts.extend(g for g in ready.guard_receipts if g not in self.guard_receipts)
         skill_run=self.skill_run
         summary = phase == 'final' and any(t['name'] == 'summary_draft' for t in tools)
         if summary:
@@ -400,6 +426,8 @@ class Ports:
             raise TurnFailure('INVALID_MODEL_OUTPUT','Model tools exceed the selected skill.')
         policy=getattr(self,'evaluation_policy',None)
         messages=policy.messages(messages) if policy is not None else isolate_sources(messages)
+        if policy is None or policy.source_isolation:
+            await self.record_guard(ctx,'isolation_prefix','applied')
         deliver('model', phase or 'complete', messages, ctx)
         if skill_run is not None and skill_run.skill.manifest['schema_version'] == 'skill/2':
             if not getattr(self.gateway, 'planning_qualified', False):
@@ -430,6 +458,8 @@ class Ports:
             from railway_engine.models.diagnostics import log_model_failure
             # Never expose provider bodies/URLs or driver text to a client.
             invalid=isinstance(exc,ValueError) and getattr(exc,'model_attempt_id',None) is not None
+            if invalid:
+                self.guard_receipts.append(dict(name='model_output_contract',outcome='blocked'))
             exhausted=getattr(exc,'code',None)=='BUDGET_EXHAUSTED'
             raise TurnFailure('BUDGET_EXHAUSTED' if exhausted else 'INVALID_MODEL_OUTPUT' if invalid else "MODEL_UNAVAILABLE",
                 'The session model budget is used up.' if exhausted else

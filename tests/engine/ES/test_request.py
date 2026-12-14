@@ -31,7 +31,7 @@ def test_base_and_decimal_parameters_are_preserved(base,scale):
 
 @pytest.mark.parametrize('patch',[
     dict(base_period=None),dict(base_period='2010 secretly'),dict(base_period='2010 or 2011'),
-    dict(scale='0'),dict(scale='-2'),dict(scale='NaN'),dict(scale=None),dict(geo='AT'),
+    dict(scale='0'),dict(scale='-2'),dict(scale='NaN'),dict(geo='AT'),
     dict(kind='delete'),dict(extra='unrecognized'),
 ])
 def test_malformed_or_mixed_operation_parameters_are_rejected(patch):
@@ -62,3 +62,13 @@ def test_exactly_one_complete_selection(selection):
 def test_plain_text_cannot_act_as_an_authorized_plan():
     with pytest.raises(ScopeError):
         resolve_edit_request('Index to 2010',selection=SELECTION)
+
+
+@pytest.mark.parametrize('base', ['2010', '2010-Q2'])
+def test_index_with_only_base_period_defaults_visibly_to_100(base):
+    plan = op('index', base_period=base, scale=None)
+    original = deepcopy(plan)
+    value = resolve([plan]).operations[0]
+    assert (value.base_period, value.scale) == (base, '100')
+    assert value.label == f'Index to {base} = 100'
+    assert plan == original
