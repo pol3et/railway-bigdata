@@ -277,7 +277,7 @@ def write_results(directory, bank, rows, trials, calls, bindings, *, development
         target=directory/'families'/family;target.mkdir(parents=True,exist_ok=True)
         atomic(target/'results.json',value)
         (target/'results.md').write_text(markdown(dict(arms={},families={family:value})))
-    blinded_bundle(directory,adjusted,trials)
+    blinded_bundle(directory,adjusted,trials,truths=bindings['cases'])
     return scores
 
 

@@ -177,18 +177,24 @@ def markdown(report):
     return '\n'.join(lines)+'\n'
 
 
-def blinded_bundle(directory, cases, trials):
+def blinded_bundle(directory, cases, trials, *, truths=None):
     indexed = {c['case_id']: c for c in cases}
+    truth_by_id = {c['case_id']:c for c in truths or []}
     rows, mapping = [], {}
     # Random identifiers blind model/arm/order without changing any score pin.
     for trial in trials:
         ident = uuid4().hex
         case = indexed[trial['case_id']]
+        truth = truth_by_id.get(trial['case_id']) or case.get('checkpoint_case')
         answer = trial.get('answer')
+        rubric = ({k:truth[k] for k in ('semantic_rubric','refusal_rubric','required_evidence','acceptable_evidence')}
+            if truth else case['expected'])
         rows.append(dict(id=ident, question=case['question'], expected=case['expected'],
             sources=case['sources'], gold_sources=case['gold_sources'], answer=answer,
             answer_sha256=digest(answer), case_version=case['case_version'],
-            rubric_sha256=digest(case['expected'])))
+            rubric=rubric,rubric_sha256=digest(rubric),
+            checked_values=trial.get('resolved_values',{}),checked_quotes=trial.get('quote_texts',{}),
+            checked_evidence=trial.get('resolved_evidence',{})))
         mapping[ident] = dict(run_id=trial['run_id'], arm=trial['arm'], case_id=trial['case_id'])
     rows.sort(key=lambda row: row['id'])
     atomic(directory/'judge-blinded.json', dict(schema_version='railway-defense-judge-v1', items=rows))

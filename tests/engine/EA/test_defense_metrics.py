@@ -42,3 +42,16 @@ def test_costs_use_all_ledger_receipts_even_when_the_trial_failed():
  gaps=reconcile_trial_costs(rows,calls)
  assert [r['cost_micro_usd'] for r in rows]==[11,0,None]
  assert len(gaps)==3
+
+def test_judge_export_uses_existing_checkpoint_rubric_identity(tmp_path):
+ import json
+ from railway_engine.review import digest
+ from railway_engine.evaluation.checkpoint.measurement import blinded_bundle
+ c=dict(case(),question='Synthetic question',sources={})
+ truth=dict(case_id='c',semantic_rubric='Independent meaning',refusal_rubric=None,required_evidence=[],acceptable_evidence=[])
+ t=dict(trial(),resolved_values={'v1':{'value':'12'}},quote_texts={'q1':'Captured text'})
+ blinded_bundle(tmp_path,[c],[t],truths=[truth])
+ item=json.loads((tmp_path/'judge-blinded.json').read_text())['items'][0]
+ assert item['rubric_sha256']==digest({k:truth[k] for k in ('semantic_rubric','refusal_rubric','required_evidence','acceptable_evidence')})
+ assert item['checked_values']==t['resolved_values'] and item['checked_quotes']==t['quote_texts']
+ assert 'engine' not in json.dumps(item) and 'run_id' not in item
