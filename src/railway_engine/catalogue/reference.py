@@ -18,6 +18,79 @@ TABLE_KEYS = {
     "preference_policy": ["policy_key"],
     "term": ["term_norm", "language", "target_kind", "target_key"],
 }
+IMPORT_FIELDS = {
+    "column_semantics": "id version status semantics_key measure_kind unit_code unit_dimension scale_to_base additive_axes time_rollup geo_rollup price_basis currency adjustment flag_rules",
+    "metric": "id version status metric_key label definition semantics_id numerator_metric_id denominator_metric_id",
+    "metric_binding": "id version status binding_key metric_id dataset_id native_filter dimension_map frequency semantics_id conversion_scale conversion_offset comparability_class compiled_from_source_ids default_codes population_note definition_note derived_from_binding_id rationale",
+    "preference_policy": "id version status policy_key metric_id scope tie_behaviour agreement_tolerance rationale",
+    "preference_rule": "policy_id binding_id status version use_when conditions ordinal",
+    "term": "id version status term language target_kind target_key is_default weight origin",
+}
+
+
+def _import_reviewed_rows(db, actor_id):
+    """Stage only missing identities from the shipped reference, never arbitrary SQL.
+
+    Resolve graph references by stable keys against the latest live versions.
+    Existing rows are left intact and full validation checks their definitions.
+    The caller holds the catalogue lock and owns the transaction/admin check.
+    """
+    config = reference_config()
+    tables = config["tables"]
+    if (set(tables) != set(IMPORT_FIELDS)
+            or sum(map(len, tables.values())) > 10000
+            or len(json.dumps(config)) > 2000000):
+        raise ValueError("Reviewed proposal exceeds the table/size allowlist")
+    for table, rows in tables.items():
+        if any(set(row) - set(IMPORT_FIELDS[table].split()) for row in rows):
+            raise ValueError("Reviewed proposal contains an unapproved field")
+    current = _latest(db)
+    aliases = {}
+    for expected in config["datasets"]:
+        source = next(s for s in config["sources"] if s["id"] == expected["source_id"])
+        matches = _rows(db, """SELECT d.id FROM core.dataset d JOIN raw.source s ON s.id=d.source_id
+            WHERE s.source_key=%s AND d.publisher_code=%s AND d.release_lineage=%s""",
+            (source["source_key"], expected["publisher_code"], expected["release_lineage"]))
+        if len(matches) != 1:
+            raise ValueError("Reviewed dataset identity is unresolved or ambiguous")
+        aliases[expected["id"]] = matches[0]["id"]
+
+    def identity(table, row):
+        if table == "term":
+            return (row["term"].strip().lower(), row["language"], row["target_kind"], row["target_key"])
+        if table == "preference_rule":
+            return (str(aliases.get(str(row["policy_id"]), row["policy_id"])), row["ordinal"])
+        return tuple(row[k] for k in TABLE_KEYS[table])
+
+    refs = {"semantics_id", "metric_id", "policy_id", "binding_id", "dataset_id",
+            "numerator_metric_id", "denominator_metric_id", "derived_from_binding_id"}
+    appended = 0
+    for table in IMPORT_FIELDS:
+        existing = {identity(table, r): r for r in current[table]}
+        for expected in tables[table]:
+            prior = existing.get(identity(table, expected))
+            if prior is not None:
+                if "id" in expected:
+                    aliases[expected["id"]] = prior["id"]
+                continue
+            if expected.get("status") != "proposed" or expected.get("version") != 1:
+                raise ValueError("New reviewed rows must be version-one proposals")
+            row = dict(expected, proposed_by=UUID(actor_id))
+            if "id" in row:
+                aliases[row["id"]] = uuid4()
+                row["id"] = aliases[row["id"]]
+            for ref in refs & row.keys():
+                if row[ref] is not None:
+                    if row[ref] not in aliases:
+                        raise ValueError("Unresolved reviewed proposal reference: " + ref)
+                    row[ref] = aliases[row[ref]]
+            columns = list(row)
+            db.execute(sql.SQL("INSERT INTO catalog.{} ({}) VALUES ({})").format(
+                sql.Identifier(table), sql.SQL(",").join(map(sql.Identifier, columns)),
+                sql.SQL(",").join(sql.Placeholder() for _ in columns)),
+                [Jsonb(row[k]) if isinstance(row[k], dict) else row[k] for k in columns])
+            appended += 1
+    return appended
 
 
 def reference_config():
@@ -188,13 +261,13 @@ def validate_reference(db):
                     "THS_T": Decimal(1000),
                     "MIO_TKM": Decimal(1000000),
                 }.get(native_unit)
-                target_dimension, target_unit = {
-                    "MIO_PKM": ("passenger_distance", "MIO_PKM"),
-                    "THS_PAS": ("passenger_count", "THS_PAS"),
-                    "MIO_PAS": ("passenger_count", "THS_PAS"),
-                    "THS_T": ("mass", "THS_T"),
-                    "MIO_TKM": ("mass_distance", "MIO_TKM"),
-                }.get(native_unit, (None, None))
+                target_dimension, target_units = {
+                    "MIO_PKM": ("passenger_distance", ("MIO_PKM",)),
+                    "THS_PAS": ("passenger_count", ("THS_PAS", "MIO_PAS")),
+                    "MIO_PAS": ("passenger_count", ("THS_PAS", "MIO_PAS")),
+                    "THS_T": ("mass", ("THS_T",)),
+                    "MIO_TKM": ("mass_distance", ("MIO_TKM",)),
+                }.get(native_unit, (None, ()))
                 if (
                     series["unit_code"] != native_unit
                     or series["unit_multiplier"] != native_scale
@@ -203,7 +276,7 @@ def validate_reference(db):
                     != sem["scale_to_base"] * binding["conversion_scale"]
                     or sem["unit_dimension"] != target_dimension
                     or sem["unit_code"]
-                    != target_unit
+                    not in target_units
                 ):
                     problems.append(
                         "Source unit/scale does not match the reviewed conversion"
@@ -239,7 +312,18 @@ def validate_reference(db):
     }
 
 
+def import_reference(db, *, actor_id, workspace_id, request_id, reason):
+    """Import the shipped, reviewed proposal as data; validate without acceptance."""
+    return _apply_reference(db, actor_id=actor_id, workspace_id=workspace_id,
+                            request_id=request_id, reason=reason, accept=False)
+
+
 def accept_reference(db, *, actor_id, workspace_id, request_id, reason):
+    return _apply_reference(db, actor_id=actor_id, workspace_id=workspace_id,
+                            request_id=request_id, reason=reason, accept=True)
+
+
+def _apply_reference(db, *, actor_id, workspace_id, request_id, reason, accept):
     """Owner-only administrative command; caller owns commit/rollback.
 
     A migrator connection is required. Acceptance is a new graph of versions,
@@ -254,6 +338,7 @@ def accept_reference(db, *, actor_id, workspace_id, request_id, reason):
         json.dumps(reference_config(), sort_keys=True, ensure_ascii=False).encode()
     ).hexdigest()
     params = {"actor_id": actor_id, "reference_digest": digest, "reason": reason}
+    action = "catalogue.accept" if accept else "catalogue.import"
     with db.transaction(), db.cursor(row_factory=tuple_row) as cur:
         prior_role = cur.execute("SELECT current_role").fetchone()[0]
         cur.execute("SET LOCAL ROLE data_owner")
@@ -272,9 +357,10 @@ def accept_reference(db, *, actor_id, workspace_id, request_id, reason):
                 (workspace_id, request_id),
             ).fetchone()
             if old:
-                if old[0] != "catalogue.accept" or old[1] != params:
+                if old[0] != action or old[1] != params:
                     raise ValueError("Acceptance request payload mismatch")
                 return old[2]
+            imported = _import_reviewed_rows(db, actor_id)
             validation = validate_reference(db)
             if not validation["ok"]:
                 raise ValueError(
@@ -297,7 +383,7 @@ def accept_reference(db, *, actor_id, workspace_id, request_id, reason):
                 "preference_rule",
                 "term",
             ]
-            changed = any(
+            changed = accept and any(
                 r["status"] != "accepted" for rows in tables.values() for r in rows
             )
             if changed:
@@ -349,12 +435,16 @@ def accept_reference(db, *, actor_id, workspace_id, request_id, reason):
                     str(ids.get(b["id"], b["id"])) for b in tables["metric_binding"]
                 ],
             }
+            if not accept:
+                result = {"imported_rows": imported, "reference_digest": digest,
+                          "validated_bindings": validation["validated_bindings"]}
             cur.execute(
                 """INSERT INTO ops.admin_action(workspace_id,actor_user_id,action,target_kind,target_id,request_id,params,reason,result)
-                VALUES (%s,%s,'catalogue.accept','catalogue',%s,%s,%s,%s,%s)""",
+                VALUES (%s,%s,%s,'catalogue',%s,%s,%s,%s,%s)""",
                 (
                     workspace_id,
                     actor_id,
+                    action,
                     digest,
                     request_id,
                     Jsonb(params),

@@ -45,8 +45,15 @@ def test_cli_validate_accept_and_search_under_real_roles(tmp_path):
                 print(result.stdout.strip())
             return json.loads(result.stdout)
 
+        flags = [item for name in ('actor_id', 'workspace_id', 'request_id', 'reason')
+                 for item in ('--' + name.replace('_', '-'), ctx[name])]
+        imported = run(['import-proposal', *flags], 'RAIL_MIGRATOR_DATABASE_URL', 'migrator')
+        assert imported['imported_rows'] == 9
+        assert run(['import-proposal', *flags], 'RAIL_MIGRATOR_DATABASE_URL', 'migrator') == imported
+        from uuid import uuid4
+        ctx['request_id'] = str(uuid4())
         validated = run(["validate"], "RAIL_ADMIN_RO_DATABASE_URL", "admin_ro")
-        assert validated["validated_bindings"] == 8
+        assert validated["validated_bindings"] == 10
         assert validated["accepted_bindings"] == 0
         result = run(
             [
@@ -63,12 +70,12 @@ def test_cli_validate_accept_and_search_under_real_roles(tmp_path):
             "RAIL_MIGRATOR_DATABASE_URL",
             "migrator",
         )
-        assert result["accepted_bindings"] == 8
+        assert result["accepted_bindings"] == 10
         assert (
             run(["validate"], "RAIL_ADMIN_RO_DATABASE_URL", "admin_ro")[
                 "accepted_bindings"
             ]
-            == 8
+            == 10
         )
         search = run(
             ["search", "passenger traffic Hungary"],
