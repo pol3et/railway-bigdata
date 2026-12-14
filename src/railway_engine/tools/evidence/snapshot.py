@@ -99,7 +99,7 @@ def json_value(value):
     return value
 
 
-def guard(db, context, expires_at):
+def guard_settings(db, expires_at):
     if expires_at is None:
         raise CalculationError("INVALID_ARGUMENT", "Trusted turn expiry is required.")
     remaining = (datetime.fromisoformat(expires_at.replace("Z", "+00:00")) - datetime.now(UTC)).total_seconds()
@@ -107,6 +107,10 @@ def guard(db, context, expires_at):
     ms = max(1, min(3000, int(remaining * 1000)))
     db.execute("SELECT set_config('statement_timeout',%s,true),set_config('lock_timeout',%s,true),set_config('rail.turn_expires_at',%s,true)",
                (str(ms), str(ms), expires_at))
+
+
+def guard(db, context, expires_at):
+    guard_settings(db, expires_at)
     db.execute("SELECT conv.guard_run(%s,%s)", (Jsonb(context), expires_at))
 
 
@@ -138,12 +142,63 @@ def _persist(db, context, manifest, rows, extra, expires_at, cancel):
     return handle
 
 
-def freeze(db, context, *, expires_at, cancel=None, widget_ref=None, append_geos=()):
+def select_documents(ranked, *, identity_budget, metadata_budget):
+    """Reserve named reports first, then admit ranked whole documents."""
+    selected = []
+    excluded = []
+    for item in [r for r in ranked if r['named']] + [r for r in ranked if not r['named']]:
+        if item['identity_bound'] > identity_budget or item['metadata_bound'] > metadata_budget:
+            if item['named']:
+                raise CalculationError('ROW_LIMIT_EXCEEDED', 'The named document exceeds the snapshot bound.')
+            excluded.append(dict(document_id=item['document_id'], reason='snapshot_bound'))
+            continue
+        selected.append(item['document_id'])
+        identity_budget -= item['identity_bound']
+        metadata_budget -= item['metadata_bound']
+    return selected, dict(considered=ranked, selected=selected, excluded=excluded,
+        searched_documents=len(selected), total_documents=len(ranked))
+
+
+def freeze_documents(db, context, question, *, expires_at, cancel):
+    """Prepare at one read snapshot; admit atomically under fresh run locks."""
+    from railway_engine.documents.search.service import literal_query
+    with db.transaction():
+        guard(db, context, expires_at)
+    with db.transaction():
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        guard_settings(db, expires_at)
+        manifest = dict(version=2, source_asof=context['source_asof'], system_asof=context['system_asof'],
+            catalogue={}, readings=[], captures=[], decisions=[], representations={}, selected_results=[])
+        ranked = db.execute('SELECT agent_v.document_candidates(%s,%s,%s,%s)',
+            (context['source_asof'], context['system_asof'], question, literal_query(question))).fetchone()[0]
+        reserve = len(json.dumps(manifest).encode()) + len(json.dumps(ranked).encode()) * 3 + 16384
+        selected, selection = select_documents(ranked, identity_budget=MAX_IDENTITIES,
+            metadata_budget=MAX_METADATA_BYTES-reserve)
+        explicit = [identity for identity in selected if identity in question]
+        selection['search_scope'] = explicit if len(explicit) == 1 else selected
+        selection['searched_documents'] = len(selection['search_scope'])
+        fragment = db.execute('SELECT agent_v.document_snapshot_candidates(%s,%s,%s::uuid[])',
+            (context['source_asof'], context['system_asof'], selected)).fetchone()[0]
+        merge_identities(manifest, fragment)
+        extra = json_value(dict(manifest=manifest, widget_selection={}, snapshot_data=pack([{}, []]),
+            document_selection=selection, task_id=context['task_id'], evidence_manifest_sha='0'*64))
+    # Preparation holds no run-row lock. Admission rechecks every identity and
+    # publication pointer in a new transaction, together with the live run fence.
+    # A concurrent family replacement is refused by the existing validators.
+    with db.transaction():
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        guard(db, context, expires_at)
+        return _persist(db, context, manifest, [], extra, expires_at, cancel)
+
+
+def freeze(db, context, *, expires_at, cancel=None, widget_ref=None, append_geos=(), question=None):
     """Caller supplies a connection with no open transaction; commits before G."""
     if db.info.transaction_status != TransactionStatus.IDLE:
         raise CalculationError("INVALID_ARGUMENT", "Snapshot requires an idle connection.")
     if cancel is not None and cancel.is_set():
         raise TimeoutError("Snapshot cancelled")
+    if question is not None:
+        return freeze_documents(db, context, question, expires_at=expires_at, cancel=cancel)
     with db.transaction():
         db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         guard(db, context, expires_at)
@@ -237,11 +292,14 @@ def load(db, context, handle):
     extra = result["render_tables"]
     catalogue, captures = (unpack(extra["snapshot_data"]) if "snapshot_data" in extra
                            else (extra["catalogue_snapshot"], unpack(extra["capture_details"])))
-    return manifest | {"observations": result["data"], "evidence_manifest_sha": result["evidence_manifest_sha"],
+    loaded = manifest | {"observations": result["data"], "evidence_manifest_sha": result["evidence_manifest_sha"],
         "identity_manifest": manifest, "manifest_handle": handle,
         "catalogue": catalogue, "captures": captures,
         "widget_ref": extra.get("widget_selection", {}).get("widget_ref"),
         "widget_sources": extra.get("widget_selection", {}).get("widget_sources", [])}
+    if 'document_selection' in extra:
+        loaded['document_selection'] = extra['document_selection']
+    return loaded
 
 
 def require_result(manifest, result, context, handle):

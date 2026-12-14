@@ -259,8 +259,8 @@ class Ports:
         self.manifest_handle,self.manifest=await self._statistics_call(prepare,self.evidence,ctx)
         return self.manifest
 
-    async def freeze(self, ctx, *, widget_ref=None, append_geos=()):
-        return await self._freeze(freeze,ctx,widget_ref=widget_ref,append_geos=append_geos)
+    async def freeze(self, ctx, *, widget_ref=None, append_geos=(), question=None):
+        return await self._freeze(freeze,ctx,widget_ref=widget_ref,append_geos=append_geos,question=question)
 
     async def freeze_undo(self, ctx, widget_ref, handle):
         # Inspect only scoped saved-result metadata before a task manifest exists.

@@ -55,6 +55,8 @@ console.log(JSON.stringify({bootstrap:THEME_BOOTSTRAP, fixtures:{widget:widget()
         def respond(route):
             if route.request.resource_type == "document":
                 route.fulfill(body=html, content_type="text/html")
+            elif route.request.url == "http://theme.test/api/reports/screens-report/approvals":
+                route.fulfill(json={"items": []})
             elif route.request.url in assets:
                 route.fulfill(path=str(assets[route.request.url]))
             else:

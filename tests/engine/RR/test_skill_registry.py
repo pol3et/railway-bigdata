@@ -1,4 +1,4 @@
-"""Manifest authority is bounded, and the E1 model inputs match pre-migration code."""
+"""Manifest authority stays bounded while versioned edit notes require approval."""
 from copy import deepcopy
 import hashlib
 import json
@@ -22,7 +22,7 @@ def registry_tree(tmp_path):
     return tmp_path
 
 
-def test_manifest_inputs_equal_pre_migration_code_constants():
+def test_manifest_inputs_keep_legacy_pins_and_declare_approval_drafts():
     from railway_engine.runtime.loop.service import TOOL_NAMES, TOOL_DESCRIPTIONS
     from railway_engine.runtime.loop.edit import EDIT_TOOLS, ACTIVE_MS
     from railway_engine.runtime.loop.document import TOOLS
@@ -37,7 +37,11 @@ def test_manifest_inputs_equal_pre_migration_code_constants():
         if ident in prompts:
             assert skill.instructions.encode() == baseline['prompts'][prompts[ident]].encode()
     assert tuple(registry.skills['stats-compare'].manifest['tools']['allowed']) == TOOL_NAMES
-    assert registry.skills['stats-compare'].manifest['tools']['notes'] == TOOL_DESCRIPTIONS
+    legacy_notes = registry.skills['stats-compare'].manifest['tools']['notes']
+    # Legacy inputs remain pinned; current rendering proposes a saved-work draft.
+    assert dict(TOOL_DESCRIPTIONS, render_widget=legacy_notes['render_widget']) == legacy_notes
+    assert TOOL_DESCRIPTIONS['render_widget'].startswith('Draft ')
+    assert 'requires a person to accept its preview' in TOOL_DESCRIPTIONS['render_widget']
     assert tuple(registry.skills['stats-lookup'].manifest['tools']['allowed']) == TOOL_NAMES
     assert tuple(registry.skills['widget-edit'].manifest['tools']['allowed']) == ('plan_edit', *EDIT_TOOLS)
     assert registry.skills['widget-edit'].manifest['limits']['active_ms'] == ACTIVE_MS
@@ -88,7 +92,17 @@ def test_model_definitions_keep_edit_strict_schema_and_prefix():
     from railway_engine.runtime.loop.edit import edit_definitions
     registry = load_registry()
     run = SkillRun(Selection(registry.skills['widget-edit'], registry.digest, 'edit', 'rule', 'widget.edit'))
-    assert edit_definitions(skill_run=run) == edit_definitions()
+    actual, fallback = edit_definitions(skill_run=run), edit_definitions()
+    assert [{k: v for k, v in tool.items() if k != 'description'} for tool in actual] == [
+        {k: v for k, v in tool.items() if k != 'description'} for tool in fallback]
+    notes = run.skill.manifest['tools']['notes']
+    for tool, default in zip(actual, fallback):
+        assert tool['description'] == notes.get(tool['name'], default['description'])
+    for tool in actual:
+        if tool['name'] in ('step_rescale', 'step_append', 'widget_annotate'):
+            assert tool['description'].startswith('Propose ')
+            assert 'APPROVAL_REQUIRED means no change was saved' in tool['description']
+            assert 'person must accept the preview' in tool['description']
 
 
 @pytest.mark.parametrize('damage',['preset','writes','first'])

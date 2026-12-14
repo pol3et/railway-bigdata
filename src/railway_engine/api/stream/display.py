@@ -5,12 +5,19 @@ from railway_engine.contracts.display_labels import UNIT_LABELS
 from railway_engine.runtime.routing.checks import claim_template
 
 
-def resolve_document_display(answer,quote,reads):
+def resolve_document_display(answer,quote,reads,*,document_selection=None):
     """Recheck exact frozen text before persisting any display segments."""
     import asyncio
     from railway_engine.runtime.routing.document_checks import document_display
     ids={w['document_id'] for w in reads.values()}
     if not ids: raise ValueError('Document reads must identify a frozen report')
+    if document_selection:
+        from copy import deepcopy
+        notice=f"Searched {document_selection['searched_documents']} of {document_selection['total_documents']} stored documents."
+        if answer['limitations'] != [notice]:
+            raise ValueError('Search notice differs from the frozen document receipt')
+        answer=deepcopy(answer)
+        answer['limitations']=[]
     return asyncio.run(document_display(answer,quote,read_handles=reads,widgets=answer['widget_refs'],document_id=ids))
 
 

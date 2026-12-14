@@ -136,7 +136,7 @@ def test_U11_U28_selected_version_and_direct_controls_keep_source_manifest(db, c
     assert undone["execution"]["table"] == widget["execution"]["table"]
 
 
-def test_selected_current_task_edit_keeps_closed_manifest_and_provenance(db, ctx):
+def test_selected_current_task_pending_edit_keeps_closed_manifest_and_provenance(db, ctx):
     _, _, widget = query_widget(db, ctx)
     shown = WorkspaceTools(WidgetVersions(db)).read(ctx, widget['spec']['id'], 1)
     selected = dict(widget_id=widget['spec']['id'], version=1, render_hash=shown['presentation']['render_hash'])
@@ -147,9 +147,22 @@ def test_selected_current_task_edit_keeps_closed_manifest_and_provenance(db, ctx
     reply = WorkspaceTools(WidgetVersions(db), expires_at=expiry(), manifest_handle=handle).call('step_rescale',
         dict(widget_id=selected['widget_id'], position='auto', show=True, field=None, method='index_base',
              base_period='2010', base_item=None, per=None, scale=None), edit_ctx)
-    assert reply['ok'], reply
-    saved = read_complete(ServingStore(db), edit_ctx, reply['handle'])
-    assert saved['evidence_manifest_sha'] == manifest['evidence_manifest_sha']
-    assert saved['render_tables']['manifest_handle'] == handle
-    assert saved['row_count'] == 10
-    assert snapshot.load(db, edit_ctx, handle)['widget_ref'] == selected
+    assert not reply['ok'] and reply['code'] == 'APPROVAL_REQUIRED', reply
+    proposals = db.execute('''SELECT id::text,status,request->>'tool',widget_id::text,
+        preview,decided_at,applied_at FROM serve.approval
+        WHERE workspace_id=%s AND conversation_id=%s''',
+        (edit_ctx['workspace_id'],edit_ctx['conversation_id'])).fetchall()
+    assert len(proposals) == 1
+    proposal, status, tool, target, preview, decided, applied = proposals[0]
+    assert (proposal,status,tool,target,decided,applied) == (
+        reply['item_id'],'pending','step_rescale',selected['widget_id'],None,None)
+    assert preview['base_version'] == selected['version']
+    assert preview['manifest_handle'] == handle
+    assert preview['row_count'] == len(preview['rows']) == 10
+    unchanged = WorkspaceTools(WidgetVersions(db)).read(edit_ctx, selected['widget_id'])
+    assert unchanged['spec'] == widget['spec']
+    assert unchanged['presentation']['render_hash'] == selected['render_hash']
+    assert unchanged['execution']['row_lineage'] == widget['execution']['row_lineage']
+    frozen = snapshot.load(db, edit_ctx, handle)
+    assert frozen['widget_ref'] == selected
+    assert frozen['evidence_manifest_sha'] == manifest['evidence_manifest_sha']

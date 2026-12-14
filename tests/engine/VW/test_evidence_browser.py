@@ -72,6 +72,7 @@ def test_evidence_entries_highlights_escape_and_themes():
             if path=='/evidence.js': route.fulfill(path=str(SCRATCH/'evidence.js'),content_type='application/javascript')
             elif path=='/api/configuration': route.fulfill(json={})
             elif path=='/api/reports/evidence-fixture': route.fulfill(json=snapshot)
+            elif path=='/api/reports/evidence-fixture/approvals': route.fulfill(json={'items':[]})
             elif path.endswith('/versions'): route.fulfill(json={'schema_version':1,'head':1,'undo_to':None,'redo_to':None,'items':[
                 {'version':1,'parent_version':None,'origin':'chat','actor':'Assistant','note':'Added rail passenger traffic','created_at':'2026-11-16T20:12:00Z','item_count':1}]})
             elif path.endswith('/versions/1'): route.fulfill(json=snapshot|{'schema_version':1,'undo_to':None,'redo_to':None})

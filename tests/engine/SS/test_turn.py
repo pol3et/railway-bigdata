@@ -71,6 +71,7 @@ def test_saved_followup_freezes_without_global_catalogue(db,ctx):
     from tests.engine.RL.test_planner_runtime import run_request,text_request,plan_calls
     from tests.engine.RL.test_explain import pin
     from db.tests.SS.test_registration import forbid_global_collectors
+    from railway_engine.widgets.versions import WidgetVersions
     stream=Store(db.info.dsn,db.info.dsn,ctx['workspace_id'],ctx['user_id'])
     boot=stream.bootstrap(dict(client_request_id=str(uuid4()),title='Scoped follow-up'))
     value=ask_value(geos=('AT',),metric='rail.freight_tonnes')
@@ -78,12 +79,32 @@ def test_saved_followup_freezes_without_global_catalogue(db,ctx):
     assert events[-1]['data']['status']=='completed',events
     widget=next(e['data'] for e in events if e['type']=='data-widget')
     full=asyncio.run(ports.widget(live,widget['widget_id'],None))
+    saved=stream.snapshot(boot['report_id'])['widgets']
     ref=next(e['data']['stored_ask_ref'] for e in events if e['type']=='data-understood')
     forbid_global_collectors(db)
     calls=plan_calls(value)[:1]+[dict(name='submit_plan',arguments=dict(ask=None,base_ref=ref,
         patch=encode_patch({'geos':[{'id':'HU','from':{'heard':'HU'}}]})))]
     events,live,_,record=asyncio.run(run_request(db,stream,text_request(boot,'and HU?',[pin(full,render_hash=full['presentation']['render_hash'])]),calls))
-    assert events[-1]['data']['status']=='completed',events
+    terminal=events[-1]['data']
+    assert terminal['status']=='awaiting_approval',events
+    assert terminal['finish_reason'].lower()=='approval_required'
+    proposals=db.execute('''SELECT status,request,widget_id::text,report_id::text,
+        preview->>'base_version',decided_at,applied_at FROM serve.approval
+        WHERE workspace_id=%s AND conversation_id=%s''',
+        (live['workspace_id'],live['conversation_id'])).fetchall()
+    assert len(proposals)==1
+    status,request,target,report,base_version,decided,applied=proposals[0]
+    assert (status,request['tool'],report,base_version,decided,applied)==(
+        'pending','report_add_widget',boot['report_id'],'0',None,None)
+    draft=WidgetVersions(db).read(live,target)
+    assert draft['ok'] and target!=widget['widget_id']
+    assert request['arguments']==dict(widget_id=target,version=draft['spec']['version'])
+    assert request['context']['agent_run_id']==live['agent_run_id']
+    current=WidgetVersions(db).read(live,widget['widget_id'])
+    assert current['spec']['version']==full['spec']['version']
+    assert current['spec']==full['spec']
+    assert stream.snapshot(boot['report_id'])['widgets']==saved
+    assert not any(e['type']=='data-widget' for e in events)
     assert record['pipeline']['geos']==['HU']
     assert record['ask']['measures'][0]['metric']=='rail.freight_tonnes'
     assert (record['pipeline']['period_from'],record['pipeline']['period_to'])==('2010','2014')

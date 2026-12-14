@@ -56,7 +56,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         yield event('data-progress',dict(operation_id=rid,tool_call_id=None,slot_id=None,stage='evidence',status='running',
             label='Reading stored documents',elapsed_ms=0,completed=None,total=None,placement=None),'op:'+rid)
         ctx=await bounded(lambda:ports.record(context,1,'snapshot',{}))
-        manifest=await bounded(lambda:ports.freeze(ctx))
+        manifest=await bounded(lambda:ports.freeze(ctx,question=user_message['message']['text']))
         candidates=manifest.get('representations',{}).get('documents',[])
         text=user_message['message']['text']
         explicit=[x for x in candidates if x in text]
@@ -66,7 +66,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         allowed_documents = [document_id] if document_id else candidates
         messages=[dict(role='system',content=skill_run.instructions),dict(role='user',content=text),
                   dict(role='system',content=json.dumps(dict(selected_document_id=document_id,
-                      collection_empty=not allowed_documents)))]
+                      collection_empty=not allowed_documents,document_selection=manifest.get('document_selection',{}))))]
         tools=skill_run.definitions()
         seen=set(); calls={}; searched=set(); selected_handle=None
         for step in range(skill_run.limits["model_calls"]):
@@ -95,6 +95,9 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 policy=getattr(ports,'evaluation_policy',None)
                 checked=(deepcopy(args) if policy is not None and not policy.claim_checks else
                     await skill_run.validator(args,resolve,read_handles=reads,widgets=widgets,document_id=allowed_documents))
+                selection=manifest.get('document_selection',{})
+                if selection:
+                    checked['limitations'].append(f"Searched {selection['searched_documents']} of {selection['total_documents']} stored documents.")
                 check()
                 yield event('data-answer',checked,'a:'+rid)
                 status,reason=checked['status'],'answered'; break

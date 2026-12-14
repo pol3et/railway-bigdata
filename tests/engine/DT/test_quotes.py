@@ -89,3 +89,21 @@ def test_comparison_quotes_keep_each_document_and_exact_page(draft, window):
     assert [c['segments'][0]['evidence_ids'] for c in display['claims']]==[[window['evidence_id']],[second['evidence_id']]]
     with pytest.raises(ValueError):
         asyncio.run(validate_document_answer(draft,resolve,read_handles=reads,widgets=[],document_id=[window['document_id']]))
+
+
+def test_display_accepts_only_the_frozen_search_notice(draft,window):
+    from railway_engine.api.stream.display import resolve_document_display
+    checked=validate(draft,window)
+    checked['limitations']=['Searched 6 of 9 stored documents.']
+    async def resolve(pid,start,end,*,read_handles):
+        return dict(text=window['text'],passage_id=pid,start=start,end=end,
+            offset_unit='unicode_code_point',evidence_ids=[window['evidence_id']])
+    receipt=dict(searched_documents=6,total_documents=9)
+    display=resolve_document_display(checked,resolve,{'h_read':window},document_selection=receipt)
+    assert display['claims'][0]['segments'][0]['text']==window['text']
+    for limits in (['Searched 9 of 9 stored documents.'],['unchecked prose'],[]):
+        bad=deepcopy(checked);bad['limitations']=limits
+        with pytest.raises(ValueError):
+            resolve_document_display(bad,resolve,{'h_read':window},document_selection=receipt)
+    with pytest.raises(ValueError):
+        resolve_document_display(checked,resolve,{'h_read':window})

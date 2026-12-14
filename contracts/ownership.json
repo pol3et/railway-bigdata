@@ -1801,6 +1801,16 @@
       "path": "db/migrations/0051b_eval_profiles.sql",
       "owner": "EH",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0051c_document_scale.sql",
+      "owner": "EP",
+      "kind": "file"
+    },
+    {
+      "path": "db/migrations/0051d_document_selection.sql",
+      "owner": "EP",
+      "kind": "file"
     }
   ],
   "exclusions": [
