@@ -1,0 +1,125 @@
+{
+  "updated": "2026-12-14T16:30:00Z",
+  "countdown": {
+    "freeze": "2026-12-15T20:00:00+04:00",
+    "defense": "2026-12-16T20:25:00+04:00"
+  },
+  "done": [
+    "Human approval step for agent changes (#7)",
+    "Evaluation command and grader (#8)",
+    "Documents at demo scale (#9)",
+    "English renderings of source documents (#10)",
+    "Test suites green and labelling page fix (#11)",
+    "Demo test harness and two frontend fixes (#12)",
+    "Index default 100, decision outcomes, model and cost label, named guards (#13)",
+    "Evaluation run fixes (#14)",
+    "Faster, broader document search (#15)",
+    "More reliable agent planning on the hosted model (#16)"
+  ],
+  "in_progress": [
+    {
+      "item": "Chart edits through approval",
+      "owner": "Agent team",
+      "state": "Live test 6/8; target 7/8"
+    },
+    {
+      "item": "Integrate Lev’s parsers #3 and #4 on current main, keeping Lev’s authorship",
+      "owner": "Agent team",
+      "state": "In progress"
+    },
+    {
+      "item": "Full live check of every demo journey on main",
+      "owner": "Team",
+      "state": "Next"
+    },
+    {
+      "item": "First measured evaluation run",
+      "owner": "Team",
+      "state": "After the live check"
+    }
+  ],
+  "next": [
+    {
+      "item": "Rebuild the shared demo and open access for Andrey",
+      "owner": "Nikita",
+      "when": "Monday evening"
+    },
+    {
+      "item": "Label the human-check sample",
+      "owner": "Andrey",
+      "when": "Tuesday morning"
+    },
+    {
+      "item": "Freeze and final run",
+      "owner": "Team",
+      "when": "Tuesday"
+    },
+    {
+      "item": "Slides, backup recording and rehearsal",
+      "owner": "Team",
+      "when": "Tuesday"
+    },
+    {
+      "item": "Defense",
+      "owner": "Team",
+      "when": "Wednesday 20:25 (+04:00)"
+    }
+  ],
+  "per_person": {
+    "Nikita": [
+      "Open demo access for Andrey Monday evening",
+      "Send Lev the quickstart note",
+      "Rehearsal Tuesday"
+    ],
+    "Andrey": [
+      "Test the shared demo when rebuilt",
+      "Label the sample Tuesday"
+    ],
+    "Lev": [
+      "Check the clean install from the quickstart",
+      "Optional course-model run"
+    ]
+  },
+  "defense_criteria": [
+    {
+      "criterion": "A named user, and model answers that follow a checked structure",
+      "status": "partial",
+      "note": "The first measured evaluation run is still ahead."
+    },
+    {
+      "criterion": "50+ labelled cases, a checked grader, a baseline and two versions compared",
+      "status": "partial",
+      "note": "The grader is ready; the measured run and human check remain."
+    },
+    {
+      "criterion": "Answers cite sources, retrieval is scored apart, and it refuses when data is missing",
+      "status": "partial",
+      "note": "The full live journey check and measured run remain."
+    },
+    {
+      "criterion": "Runs from a clean laptop by the README; every model call traced",
+      "status": "partial",
+      "note": "Lev still needs to check the clean install."
+    },
+    {
+      "criterion": "Tools have contracts and consequential actions need a human to approve",
+      "status": "partial",
+      "note": "Approval for agent changes is merged; chart edits are still being tested."
+    },
+    {
+      "criterion": "A threat model, attacks in the test set, results before and after guards",
+      "status": "partial",
+      "note": "Measured results remain to be checked."
+    },
+    {
+      "criterion": "Real documents parsed, with quality measured against human labels",
+      "status": "partial",
+      "note": "Demo-scale documents are ready; human-check labels remain."
+    },
+    {
+      "criterion": "A story with numbers, a live demo plus backup video, everyone answers",
+      "status": "partial",
+      "note": "Live checks, measured results, slides, recording and rehearsal remain."
+    }
+  ]
+}
