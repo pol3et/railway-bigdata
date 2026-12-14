@@ -58,7 +58,10 @@ segments; GET `/api/evidence/{id}?run_id=...` reads only that run's selected cap
 
 Producer heartbeats lock the lease control row independently of the agent-run row
 held by guarded evidence publication. Terminal operations still serialize with
-publication and deactivation of the lease. Renewal requires the current token,
+publication and deactivation of the lease. The result/widget write and commit guards
+retain the parent fence without locking the independently changing heartbeat row.
+Repeatable-read transactions use the visible heartbeat conservatively and cannot
+publish once that snapshot is too old. Renewal requires the current token,
 an active run and an unexpired 15-second lease and turn deadline.
 
 A 45-second deadline includes the engine's six-second finalization reserve.

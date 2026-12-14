@@ -127,6 +127,53 @@ def test_heartbeat_renews_during_guarded_publication(url, setup):
     assert not call(db, 'stream_heartbeat', context, token)
 
 
+@pytest.mark.parametrize('isolation', ['READ COMMITTED', 'REPEATABLE READ'])
+def test_heartbeat_does_not_conflict_with_result_publication(url, setup, isolation):
+    from railway_engine.db.serving import ServingStore
+    db, c, _ = setup
+    admitted = admit(db, c, request(c))
+    context = admitted['context']
+    token = admitted['lease_token']
+    payload = dict(kind='analysis', normalised_args={}, source_time_basis='captured',
+        engine_version='stream-test', status='success', output=[], row_count=0)
+    with db.transaction():
+        db.execute('SET TRANSACTION ISOLATION LEVEL ' + isolation)
+        db.execute('SET LOCAL ROLE rail_result_writer')
+        db.execute('SELECT conv.guard_run(%s,%s)', (Jsonb(context), datetime.now(UTC)+timedelta(seconds=45)))
+        with psycopg.connect(url, autocommit=True, options='-c lock_timeout=250 -c statement_timeout=1000') as heartbeat:
+            heartbeat.execute('SET ROLE rail_agent_writer')
+            # Change the lease after establishing the repeatable-read snapshot.
+            assert call(heartbeat, 'stream_heartbeat', context, token)
+            result = ServingStore(db).save_result(context, payload, [])
+            # Result/commit triggers must not retain a lock on mutable heartbeat data.
+            assert call(heartbeat, 'stream_heartbeat', context, token)
+            # Terminal changes still wait for the parent publication fence.
+            with pytest.raises(psycopg.errors.LockNotAvailable):
+                call(heartbeat, 'stream_cancel', context, admitted['run_id'])
+    assert db.execute('SELECT 1 FROM serve.derived_result WHERE id=%s', (result['id'],)).fetchone() == (1,)
+    assert call(db, 'stream_cancel', context, admitted['run_id'])['status'] == 'cancelled'
+    assert not call(db, 'stream_heartbeat', context, token)
+
+@pytest.mark.parametrize('isolation', ['READ COMMITTED', 'REPEATABLE READ'])
+def test_expired_heartbeat_still_rolls_back_result_at_commit(setup, isolation):
+    from railway_engine.db.serving import ServingStore
+    db, c, _ = setup
+    admitted = admit(db, c, request(c))
+    context = admitted['context']
+    # Set a live but nearly expired lease; the write must pass and the commit fail.
+    db.execute("UPDATE conv.run_control SET heartbeat_at=clock_timestamp()-interval '13 seconds' WHERE run_id=%s",
+        (admitted['run_id'],))
+    payload = dict(kind='analysis', normalised_args={}, source_time_basis='captured',
+        engine_version='stream-test', status='success', output=[], row_count=0)
+    result = None
+    with pytest.raises(psycopg.errors.ObjectNotInPrerequisiteState, match='stream producer ended'):
+        with db.transaction():
+            db.execute('SET TRANSACTION ISOLATION LEVEL ' + isolation)
+            result = ServingStore(db).save_result(context, payload, [])
+            db.execute('SELECT pg_sleep(2.1)')
+    assert result is not None  # verifies the failure was the deferred trigger
+    assert db.execute('SELECT 1 FROM serve.derived_result WHERE id=%s', (result['id'],)).fetchone() is None
+
 def test_heartbeat_waits_for_control_row(url, setup):
     db, c, _ = setup
     admitted = admit(db, c, request(c))
