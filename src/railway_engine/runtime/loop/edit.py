@@ -25,7 +25,7 @@ from .ports import TurnFailure
 
 EDIT_TOOLS = ('final_answer','catalog_search','stats_query','step_rescale','step_append','widget_annotate','widget_reconfigure')
 MUTATIONS = ('step_rescale','step_append','widget_annotate','widget_reconfigure')
-ACTIVE_MS = 15000
+ACTIVE_MS = 30000
 FINISH_RESERVE = 6
 
 
