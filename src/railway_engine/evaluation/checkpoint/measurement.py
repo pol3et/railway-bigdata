@@ -128,10 +128,13 @@ def group(cases, trials, calls):
         if not candidates:
             missing += 1
         else:
-            phases = defaultdict(list)
+            decisions = []
             for call in candidates:
-                phases['plan' if call['phase']=='repair' else call['phase']].append(call)
-            for phase_calls in phases.values():
+                if call['phase']=='repair' and decisions and decisions[-1][0]['phase']=='plan':
+                    decisions[-1].append(call)
+                else:
+                    decisions.append([call])
+            for phase_calls in decisions:
                 first.append(phase_calls[0]['schema_valid'] is True)
                 repaired.append(phase_calls[0]['schema_valid'] is True or any(
                     c['phase'] == 'repair' and c['schema_valid'] is True for c in phase_calls[1:]))
@@ -163,9 +166,9 @@ def group(cases, trials, calls):
         answer_failed=sum(r.get('correct') is False for r in trials),
         answer_pending=sum(r.get('correct') is None for r in trials),
         structured=dict(valid=sum(c['schema_valid'] is True for c in structured), n=len(structured),
-            excluded=len(calls)-len(structured), exclusion_reason='no returned structured response'),
-        first_try=dict(valid=sum(first), n=len(first), missing=missing, unit='run and observed phase'),
-        after_repair=dict(valid=sum(repaired), n=len(repaired), missing=missing, unit='run and observed phase'),
+            excluded=len(calls)-len(structured), exclusion_reason='no attempted structured response'),
+        first_try=dict(valid=sum(first), n=len(first), missing=missing, unit='decision; explicit planning repairs joined'),
+        after_repair=dict(valid=sum(repaired), n=len(repaired), missing=missing, unit='decision; explicit planning repairs joined'),
         retrieval=dict(hit=sum(r['hit'] for r in retrieval), n=len(retrieval), excluded=retrieval_excluded,
             recall=sum(r['recall'] for r in retrieval)/len(retrieval) if retrieval else None),
         refusal=dict(count=sum(refusals), n=len(refusals)), over_refusal=dict(count=sum(over), n=len(over)),

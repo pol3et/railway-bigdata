@@ -450,6 +450,10 @@
     {
       "file": "0054a_chart_edit_approval.sql",
       "owner": "PA"
+    },
+    {
+      "file": "0055e_eval_passage_evidence.sql",
+      "owner": "BL"
     }
   ],
   "business_table_count": 101,

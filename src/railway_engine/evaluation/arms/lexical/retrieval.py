@@ -52,23 +52,26 @@ def retrieve(connection, query, pins, *, deadline, cancel):
             if not set(pins.reading_ids) <= active:
                 raise ValueError("CORPUS_MISMATCH: missing reading")
             passages = rows(
-                """SELECT p.*,pg.width_pt,pg.height_pt,e.selector,
+                """WITH selected_passages AS MATERIALIZED (
+                SELECT * FROM agent_v.passages WHERE id=ANY(%s::uuid[]) AND reading_id=ANY(%s::uuid[])
+                ), selected_evidence AS MATERIALIZED (
+                SELECT * FROM agent_v.passage_evidence(%s::uuid[])
+                ), selected_pages AS MATERIALIZED (
+                SELECT * FROM agent_v.pages WHERE reading_id=ANY(%s::uuid[])
+                ) SELECT p.*,pg.width_pt,pg.height_pt,e.selector,
                 e.retention AS evidence_retention,e.display AS evidence_display,e.strength AS evidence_strength
-                FROM agent_v.passages p JOIN agent_v.evidence e ON e.id=p.evidence_id
-                LEFT JOIN agent_v.pages pg ON (pg.reading_id,pg.page_no)=(p.reading_id,p.page_no)
-                WHERE p.id=ANY(%s::uuid[]) AND p.reading_id=ANY(%s::uuid[])""",
-                (list(pins.passage_ids), list(pins.reading_ids)),
+                FROM selected_passages p JOIN selected_evidence e ON e.id=p.evidence_id
+                LEFT JOIN selected_pages pg ON (pg.reading_id,pg.page_no)=(p.reading_id,p.page_no)""",
+                (list(pins.passage_ids), list(pins.reading_ids),
+                 list(pins.passage_ids), list(pins.reading_ids)),
             )
             if {str(p["id"]) for p in passages} != set(pins.passage_ids):
                 raise ValueError("CORPUS_MISMATCH: missing passage")
-            eligible_passages, projected = set(), {}
+            eligible_passages = set()
             for p in passages:
                 source = pins.sources.get(str(p["evidence_id"]))
                 if source is None:
                     raise ValueError("CORPUS_MISMATCH: missing source metadata")
-                validator("schema/stream.schema.json#/$defs/Source").validate(
-                    dict(source)
-                )
                 if (
                     source["evidence_id"] != str(p["evidence_id"])
                     or source["kind"] != "passage"
@@ -86,19 +89,16 @@ def retrieve(connection, query, pins, *, deadline, cancel):
                     or p["strength"] == "generated"
                 ):
                     continue
-                window = project_passage(p, max_chars=MAX_PASSAGE_CHARS)
-                if any(
-                    source["locator"][k] != window["locator"][k]
-                    for k in ("boxes_pt", "boxes_norm", "page_size_pt")
-                ):
-                    raise ValueError("CORPUS_MISMATCH: changed locator")
                 eligible_passages.add(str(p["id"]))
-                projected[str(p["id"])] = window
             chunks = rows(
-                """SELECT c.id,c.reading_id,c.search_text,c.search_cfg::text AS search_cfg,
-                cp.passage_id,cp.ordinal FROM agent_v.chunks c
-                JOIN agent_v.chunk_passages cp ON cp.chunk_id=c.id
-                WHERE c.reading_id=ANY(%s::uuid[]) ORDER BY c.id,cp.ordinal,cp.passage_id""",
+                """WITH selected_chunks AS MATERIALIZED (
+                SELECT * FROM agent_v.chunks WHERE reading_id=ANY(%s::uuid[])
+                ), selected_links AS MATERIALIZED (
+                SELECT * FROM agent_v.chunk_passages WHERE chunk_id IN (SELECT id FROM selected_chunks)
+                ) SELECT c.id,c.reading_id,c.search_text,c.search_cfg::text AS search_cfg,c.lex::text AS lex,
+                cp.passage_id,cp.ordinal FROM selected_chunks c
+                JOIN selected_links cp ON cp.chunk_id=c.id
+                ORDER BY c.id,cp.ordinal,cp.passage_id""",
                 (list(pins.reading_ids),),
             )
             grouped = {}
@@ -129,53 +129,63 @@ def retrieve(connection, query, pins, *, deadline, cancel):
                 # A global top fifty is identical to merging each config's top
                 # fifty and taking fifty; the UUID closes ties deterministically.
                 language = rows(
-                    """SELECT c.id,ts_rank_cd(c.lex,websearch_to_tsquery(c.search_cfg,%s),32) AS score
-                    FROM agent_v.chunks c WHERE c.id=ANY(%s::uuid[])
-                    AND c.lex @@ websearch_to_tsquery(c.search_cfg,%s)
+                    """SELECT c.id,ts_rank_cd(c.lex::tsvector,websearch_to_tsquery(c.cfg::regconfig,%s),32) AS score
+                    FROM unnest(%s::uuid[],%s::text[],%s::text[]) c(id,lex,cfg)
+                    WHERE c.lex::tsvector @@ websearch_to_tsquery(c.cfg::regconfig,%s)
                     ORDER BY score DESC,c.id LIMIT 50""",
-                    (literal, list(eligible), literal),
+                    (literal, list(eligible), [v[0]['lex'] for v in eligible.values()],
+                     [v[0]['search_cfg'] for v in eligible.values()], literal),
                 )
             if eligible and simple:
-                identifier_ids = [
-                    str(p["id"]) for p in passages if str(p["id"]) in eligible_passages
-                ]
-                identifier_text = [
-                    unaccent(p["text"])
-                    for p in passages
-                    if str(p["id"]) in eligible_passages
-                ]
+                text_by_id = {str(p['id']): unaccent(p['text']) for p in passages
+                              if str(p['id']) in eligible_passages}
+                linked = [(key, text_by_id[str(link['passage_id'])])
+                          for key, links in eligible.items() for link in links]
                 identifiers = rows(
                     """WITH normalized AS (SELECT * FROM unnest(%s::uuid[],%s::text[]) AS x(id,text))
-                    SELECT c.id,max(ts_rank_cd(to_tsvector('simple',n.text),
+                    SELECT n.id,max(ts_rank_cd(to_tsvector('simple',n.text),
                     websearch_to_tsquery('simple',%s),32)) AS score
-                    FROM agent_v.chunks c JOIN agent_v.chunk_passages cp ON cp.chunk_id=c.id
-                    JOIN agent_v.passages p ON p.id=cp.passage_id JOIN normalized n ON n.id=p.id
-                    WHERE c.id=ANY(%s::uuid[]) AND to_tsvector('simple',n.text)
-                    @@ websearch_to_tsquery('simple',%s) GROUP BY c.id ORDER BY score DESC,c.id LIMIT 50""",
-                    (identifier_ids, identifier_text, simple, list(eligible), simple),
+                    FROM normalized n WHERE to_tsvector('simple',n.text)
+                    @@ websearch_to_tsquery('simple',%s) GROUP BY n.id ORDER BY score DESC,n.id LIMIT 50""",
+                    ([v[0] for v in linked], [v[1] for v in linked], simple, simple),
                 )
             ranks = {}
             for hit in [*language, *identifiers]:
                 ranks.setdefault(str(hit["id"]), float(hit["score"]))
             ranks = dict(list(ranks.items())[:50])
-            selected, seen = [], set()
+            selected_ids, seen = [], set()
             for key in ranks:
                 for link in eligible[key]:
                     ident = str(link["passage_id"])
                     if ident not in seen:
-                        selected.append(projected[ident])
+                        selected_ids.append(ident)
                         seen.add(ident)
-            selected = tuple(selected[:TOP_K])
-            projection = digest(
-                {
-                    "corpus_sha256": pins.corpus_sha256,
-                    "eligible_chunks": manifest,
-                    "keyword_engine": "builtin",
-                    "query": query,
-                    "ranked_chunks": list(ranks.items()),
-                    "windows": list(selected),
-                }
-            )
+    # Validate every fetched source/window after closing the read-only snapshot.
+    # Large corpora must not hold a database transaction idle during CPU work.
+    projected = {}
+    source_validator = validator("schema/stream.schema.json#/$defs/Source")
+    for p in passages:
+        remaining()
+        source = pins.sources[str(p['evidence_id'])]
+        source_validator.validate(dict(source))
+        if str(p['id']) not in eligible_passages:
+            continue
+        window = project_passage(p, max_chars=MAX_PASSAGE_CHARS)
+        if any(source['locator'][k] != window['locator'][k]
+               for k in ('boxes_pt', 'boxes_norm', 'page_size_pt')):
+            raise ValueError('CORPUS_MISMATCH: changed locator')
+        projected[str(p['id'])] = window
+    selected = tuple(projected[ident] for ident in selected_ids[:TOP_K])
+    projection = digest(
+        {
+            "corpus_sha256": pins.corpus_sha256,
+            "eligible_chunks": manifest,
+            "keyword_engine": "builtin",
+            "query": query,
+            "ranked_chunks": list(ranks.items()),
+            "windows": list(selected),
+        }
+    )
     remaining()
     return Retrieved(
         selected, tuple(ranks), tuple(ranks.values()), projection, tuple(eligible)

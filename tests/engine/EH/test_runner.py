@@ -78,6 +78,38 @@ def test_timeout_closes_iterator_and_retains_cases(truth,tmp_path):
     assert [r['outcome'] for r in result['outcomes']]==['timed_out','timed_out']
     assert len(closed)==2
 
+def test_preparation_does_not_consume_the_runtime_allowance(truth,tmp_path):
+    import time
+    class Prepared(Host):
+        async def begin(self,*args):
+            await asyncio.sleep(.06)
+            return await super().begin(*args)
+    remaining=[]
+    async def measured(*args,**kwargs):
+        remaining.append(kwargs['deadline']-time.monotonic())
+        async for event in port(*args,**kwargs):yield event
+    result=asyncio.run(run_suite(suite(truth),runtime=measured,store=Prepared(tmp_path),deadline_s=.1))
+    assert all(r['outcome']=='completed' for r in result['outcomes'])
+    assert all(value>.08 for value in remaining)
+    assert all(r['preparation_ms']>=50 for r in result['outcomes'])
+    assert all(r['latency_ms']>=r['preparation_ms'] for r in result['outcomes'])
+
+@pytest.mark.parametrize('blocking',[False,True])
+def test_overdue_preparation_never_dispatches(truth,tmp_path,blocking):
+    import time
+    class Overdue(Host):
+        async def begin(self,*args):
+            if blocking:time.sleep(.03)
+            else:await asyncio.sleep(.03)
+            return await super().begin(*args)
+    dispatched=[]
+    async def forbidden(*args,**kwargs):
+        dispatched.append(True)
+        async for event in port(*args,**kwargs):yield event
+    result=asyncio.run(run_suite(suite(truth),runtime=forbidden,store=Overdue(tmp_path),deadline_s=.01))
+    assert not dispatched
+    assert all(r['outcome']=='timed_out' for r in result['outcomes'])
+
 def test_cached_attempt_rejected(truth,tmp_path):
     class Cached(Host):
         async def finish(self,*args):return dict(effects=[],attempt_ids=['00000000-0000-4000-8000-000000000001'],fresh=False,reused=True)

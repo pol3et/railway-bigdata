@@ -33,6 +33,58 @@ def test_top_five_ties_deduplicated_and_no_vectors(corpus, reader):
     assert reader.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
 
 
+def test_document_retrieval_does_not_enumerate_canonical_records(corpus,reader,db):
+    # The retained corpus has many unrelated canonical records. A document-only
+    # lookup must not evaluate that stream to prove passage evidence visibility.
+    definition,body=db.execute("SELECT pg_get_functiondef(oid),prosrc FROM pg_proc WHERE pronamespace='core'::regnamespace AND proname='records_at'").fetchone()
+    # Preserve the signature, ownership and grants while making unrelated work
+    # observable. This isolated test database is discarded by its fixture.
+    replacement=definition.replace(body," BEGIN RAISE EXCEPTION 'unrelated canonical record scan'; END ").replace('LANGUAGE sql','LANGUAGE plpgsql')
+    assert replacement!=definition
+    db.execute(replacement,prepare=False)
+    db.commit()
+    assert search(reader,corpus[0]).passages
+
+
+def test_passage_evidence_preserves_visibility_metadata_and_grants(corpus,reader,db):
+    ids=list(corpus[0].passage_ids)
+    broad=reader.execute("SELECT id,selector,retention,display,strength FROM agent_v.evidence WHERE id=ANY(%s::uuid[]) ORDER BY id",(list(corpus[0].sources),)).fetchall()
+    narrow=reader.execute("SELECT * FROM agent_v.passage_evidence(%s::uuid[]) ORDER BY id",(ids,)).fetchall()
+    assert narrow==broad and narrow
+    assert reader.execute("SELECT * FROM agent_v.passage_evidence(%s::uuid[]) ORDER BY id",(ids+ids,)).fetchall()==broad
+    assert reader.execute('SELECT * FROM agent_v.passage_evidence(%s::uuid[])',([str(uuid4())],)).fetchall()==[]
+    assert reader.execute('SELECT * FROM agent_v.passage_evidence(%s::uuid[])',([str(narrow[0][0])],)).fetchall()==[]
+    assert not db.execute("SELECT has_table_privilege('rail_document_reader','raw.evidence','SELECT')").fetchone()[0]
+    assert not db.execute("SELECT has_function_privilege('rail_agent_writer','agent_v.passage_evidence(uuid[])','EXECUTE')").fetchone()[0]
+
+
+def test_passage_evidence_retains_unverified_numeric_strength_downgrade(corpus,reader,db):
+    original_id=next(iter(corpus[0].sources))
+    evidence_id,passage_id=str(uuid4()),str(uuid4())
+    # Append a synthetic cell-backed passage. Published evidence is immutable.
+    db.execute("""INSERT INTO raw.evidence SELECT (jsonb_populate_record(NULL::raw.evidence,
+        to_jsonb(e)||jsonb_build_object('id',%s::text,'selector_type','table_cell','strength','native_verified',
+        'selector',e.selector||'{"synthetic_numeric_test":true}'::jsonb,
+        'selector_digest',review.digest(e.selector||'{"synthetic_numeric_test":true}'::jsonb)))).*
+        FROM raw.evidence e WHERE e.id=%s""",(evidence_id,original_id))
+    db.execute("""INSERT INTO doc.passage SELECT (jsonb_populate_record(NULL::doc.passage,
+        to_jsonb(p)||jsonb_build_object('id',%s::text,'evidence_id',%s::text,
+        'ordinal',(SELECT max(ordinal)+1 FROM doc.passage WHERE reading_id=p.reading_id)))).*
+        FROM doc.passage p WHERE p.evidence_id=%s LIMIT 1""",(passage_id,evidence_id,original_id))
+    from copy import deepcopy
+    from railway_engine.documents.publication.families import FamilyPublisher
+    publisher=FamilyPublisher(db,corpus[2].storage)
+    document_id,head=db.execute("SELECT p.document_id,d.generation_manifest_sha FROM doc.passage p JOIN doc.document d ON d.id=p.document_id WHERE p.id=%s",(passage_id,)).fetchone()
+    generation=deepcopy(publisher.load(publisher.load(head)['families']['passages']))
+    generation['members'].append(dict(kind='passage',id=passage_id))
+    publisher.publish(document_id,{'passages':generation},expected_manifest_sha=head)
+    db.commit()
+    broad=reader.execute('SELECT strength FROM agent_v.evidence WHERE id=%s',(evidence_id,)).fetchone()
+    narrow=reader.execute('SELECT strength FROM agent_v.passage_evidence(%s::uuid[]) WHERE id=%s',
+                          ([passage_id],evidence_id)).fetchone()
+    assert broad==narrow==('text_layer_unchecked',)
+
+
 @pytest.mark.parametrize("query", ["Kosten", "Osterreich", "arvizturo", "ABC-42"])
 def test_multilingual_and_unaccented_identifier(corpus, reader, query):
     assert search(reader, corpus[0], query).passages

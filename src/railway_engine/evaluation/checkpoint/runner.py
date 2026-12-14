@@ -128,10 +128,19 @@ async def run_suite(suite, *, runtime=None, arm_factory=None, store, deadline_s=
                     final_gate.check_suite(suite);final_gate.check_case(case,row)
                     verify_implementation(final_gate.manifest)
                 store.expose(case,'selection',row['run_id'],row)
-                deadline=time.monotonic()+deadline_s
-                async with asyncio.timeout_at(deadline):
+                preparation_started=time.monotonic()
+                async with asyncio.timeout(deadline_s) as timer:
                     context,message=await store.begin(row,case['question'],states[case['start_state_sha256']])
                     store.expose(case,'evaluation_run',row['run_id'],row)
+                    row['preparation_ms']=round((time.monotonic()-preparation_started)*1000,3)
+                    # Synchronous preparation can return after its timer expired
+                    # without yielding. It must never dispatch overdue work.
+                    if time.monotonic()-preparation_started>=deadline_s:raise TimeoutError('preparation deadline expired')
+                    # Fixture verification/reset has its own bounded allowance.
+                    # Every arm receives the same runtime clock; wall latency
+                    # below still includes all preparation and finalization.
+                    deadline=time.monotonic()+deadline_s
+                    timer.reschedule(asyncio.get_running_loop().time()+deadline_s)
                     async with factory(row['arm'],TrialIdentity.from_row(row).public(),context) as selected:
                         iterator=selected(context['workspace_id'],context['conversation_id'],message,context=context,cancel=cancel,deadline=deadline)
                         async for event in iterator:

@@ -1851,6 +1851,11 @@
       "path": "db/migrations/0053e_document_previews.sql",
       "owner": "EP",
       "kind": "file"
+    },
+    {
+      "path": "db/migrations/0055e_eval_passage_evidence.sql",
+      "owner": "BL",
+      "kind": "file"
     }
   ],
   "exclusions": [

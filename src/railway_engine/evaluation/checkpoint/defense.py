@@ -263,11 +263,12 @@ def collect_trace(admin, raw_root, trials, directory, *, qualification_run=None)
                     response=json.load(stream)
             except (OSError,ValueError):
                 pass
-        # A malformed tool response remains structured even when validation
-        # rejected it. No-response transport failures are counted exclusions.
-        structured = receipt['status'] in ('ok','rejected','refused') or bool(response and (
+        # Every trial call requests a structured decision. Transport failures
+        # remain attempted structured responses even without returned output.
+        returned_structured = receipt['status'] in ('ok','rejected','refused') or bool(response and (
             response.get('tool_call') is not None or response.get('output') is not None
             or response.get('validation_error') or response.get('tool_calls')))
+        structured = receipt['run_id'] in rows or returned_structured
         valid = receipt['status'] == 'ok' if structured else None
         row = dict(receipt,arm=rows.get(receipt['run_id'],{}).get('arm','qualification'),
             case_id=rows.get(receipt['run_id'],{}).get('case_id'), phase=phases.get(receipt['attempt_id'],'unobserved'),
