@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-14T23:25:00Z",
+  "updated": "2026-12-15T01:32:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
@@ -106,7 +106,7 @@
     {
       "text": "Measured run: reliability fix under test, then a 20-case rerun and run 1",
       "owner": "agent",
-      "state": "dress rehearsal (59 of 189 cases) found 21 technical failures; fixes and a security-review fix are in the final merge check; the full run starts after that",
+      "state": "full run 2 running on main with every fix of the night; graded results by about 05:00Z; final run after the 06:30Z freeze",
       "tasks": [
         "I7"
       ],
@@ -122,7 +122,7 @@
     {
       "text": "Promised versus actual: one integration lane",
       "owner": "agent",
-      "state": "integrated; the main case timed out, so the lane is timing each step before fixing; release decision by 06:00Z",
+      "state": "not in the frozen release: it picked the wrong source in 16 of 17 check cases; the main case works and stays on its branch as next work",
       "tasks": [],
       "phase": "Live checks",
       "closes": [],
@@ -159,7 +159,7 @@
     {
       "text": "Andrey's request: national statistics first, Eurostat second; years back as far as each country publishes; railway line length",
       "owner": "agent",
-      "state": "national figures first merged; line length passed live and is being trimmed to fit the request size limit",
+      "state": "done: national figures first and line length both merged; history before 1990 not loaded (no railway series in a loadable form)",
       "tasks": [],
       "phase": "Live checks",
       "closes": [],
@@ -499,6 +499,16 @@
     }
   ],
   "done": [
+    {
+      "text": "Evaluation run reliability: scoped evidence reads (security review fixed), save retry, late summary gate, separate delivery classification",
+      "group": "Evaluation",
+      "pr": 35
+    },
+    {
+      "text": "Railway line length charts: KSH (2001-2025) first, Eurostat (1990-2024) second for Hungary; Eurostat for Austria; every value equal to its source cell",
+      "group": "Statistics",
+      "pr": 29
+    },
     {
       "text": "Widget-edit timing aligned with the chart follow-up limit (registry test green again)",
       "group": "Demo",
