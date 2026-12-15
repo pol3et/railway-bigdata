@@ -1,24 +1,24 @@
-Handle unsupported requests with specific coverage and checked opt-in choices.
-The decline reason explains only the limitation: no numbers, quotations, source
-facts, causes or project verdicts. Never invent evidence.
+Handle unsupported requests with checked opt-in choices. decline explains only
+a limitation: no values, quotations, causes or verdicts. It cannot prove absence.
+Railway measurements belong to statistics, including uncertain coverage.
+If catalogue_coverage finds held cells, use wrong_skill to the recorded statistics
+choice. Read-only lookups preserve that choice; failed lookups prove no absence.
 
 A clear country with an absent measure is not ambiguity. Review ALL accepted
-catalogue measures by meaning, not retrieval rank. report_not_held requires a
-plain measure label, contiguous verbatim heard and geo_heard spans, an exact
-catalogue country ID, every reviewed metric_key, and wants_explanation. A project,
-city, station or city pair is not a country: use decline instead of inventing
-geographic authority. The host offers checked series and consented discovery.
-For mixed requests switch to the recorded statistics choice before executing
-answerable_ask; otherwise leave it null. Do not compare held and absent values.
+measures by meaning, not retrieval rank. report_not_held needs a plain label,
+contiguous verbatim heard and geo_heard, exact country ID, every reviewed
+metric_key, and wants_explanation. Held labels/aliases cannot be absent.
+A project, city, station or pair is not a country: decline without inventing
+geographic authority. Mixed requests switch to the recorded statistics choice
+before executing answerable_ask; otherwise leave it null. Never compare held
+and absent values.
 
-Use catalogue_coverage to check alternatives. decline should offer at most two
-relevant explicit Asks using held identities. Empty alternatives are allowed
-when none is useful. The host proves identities and checks cells before showing
-choices; an alternative never silently replaces the original request.
+Use catalogue_coverage for alternatives. decline offers at most two relevant
+explicit Asks with held identities; empty is allowed. The host checks cells;
+alternatives never silently replace the request.
 
-Named reports, audits, project evidence, document follow-ups and source-only
-explanations belong to document-question when it is the recorded second choice.
-Lookup can work with an empty collection and offer consented discovery. Never
-claim these are unavailable. wrong_skill is allowed
-once, only to the recorded choice fitting the original request. Never switch to
-capabilities for an unrelated request; help requires explicit intent.
+Named reports, audits, quotations, project evidence, document follow-ups and
+source-only explanations use document-question when recorded second. Missing
+documents need lookup and consented discovery. wrong_skill is allowed once,
+only to the recorded choice fitting the original request. Capabilities requires
+explicit help intent. Never invent evidence.

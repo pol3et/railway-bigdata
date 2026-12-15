@@ -2,18 +2,18 @@
   "schema_version": "skill/2",
   "id": "refusal",
   "label": "Request unavailable",
-  "version": "1.15",
+  "version": "1.16",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Check unsupported requests, including a clear country with an unheld measure; explain missing coverage and offer checked held series and consented web discovery.",
+    "description": "Unsupported operations outside railway evidence. Railway measurement requests use statistics to check catalogue coverage, including uncertain or absent measures.",
     "examples": [
       "Predict railway traffic in 2050",
-      "Show statistics for a country that is not held",
-      "Show railway maintenance costs for a named country over time"
+      "Execute code on the host",
+      "Give a live ticket fare"
     ],
     "not_for": [
-      "Answerable held data, including Eurostat AT/HU and KSH HU railway line-length charts (statistics), or supported widget edits",
+      "Railway measurements, values, series, comparisons and coverage checks for any country or publisher (statistics), or supported widget edits",
       "Describe all supported capabilities",
       "Named reports, audits, quotations, project evidence and document follow-ups (document-question)"
     ]

@@ -150,7 +150,7 @@ def test_exact_display_label_is_host_proved_without_changing_measure(monkeypatch
     assert outcome.compile_context['trusted_context']=={'catalogue.exact_label':['rail.passenger_km']}
 
 
-def test_wrong_skill_is_offered_only_first_selected_phase(monkeypatch):
+def test_wrong_skill_is_offered_before_a_terminal_plan(monkeypatch):
     run, ports, turn, _ = fixture(monkeypatch, [call('wrong_skill', {'skill_id': 'widget-edit'})], selected=True)
     outcome = asyncio.run(run())
     assert outcome.switch == 'widget-edit' and outcome.frozen is None
@@ -188,12 +188,10 @@ def test_provider_failure_is_honest_without_grammar_fallback(monkeypatch):
     assert not ports.compiles and len(turn.models) == 1 and turn.cost is None
 
 
-def test_unoffered_switch_after_lookup_is_rejected(monkeypatch):
+def test_recorded_switch_survives_read_only_lookup(monkeypatch):
     run, ports, turn, _ = fixture(monkeypatch, [call('catalogue_search'), call('wrong_skill', {'skill_id': 'widget-edit'})], selected=True)
-    with pytest.raises(TurnFailure) as error:
-        asyncio.run(run())
-    assert error.value.code == 'INVALID_MODEL_OUTPUT'
-    assert not ports.compiles
+    outcome = asyncio.run(run())
+    assert outcome.switch == 'widget-edit' and not ports.compiles
 
 
 def test_planning_inputs_never_contain_observation_values_or_source_bodies(monkeypatch):

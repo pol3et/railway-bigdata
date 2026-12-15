@@ -38,7 +38,27 @@ def selection_metadata(selection):
     return selected
 
 
-def router_messages(question, *, task, selection, skills=(), references=()):
+def routing_catalogue(snapshot):
+    """Accepted native scope from the frozen snapshot, never measured values."""
+    if not snapshot:
+        return []
+    from railway_engine.catalogue.service import Catalogue
+    catalogue = Catalogue(snapshot)
+    result = []
+    for metric in sorted(catalogue.metrics.values(), key=lambda m: m['metric_key']):
+        bindings = []
+        for binding in sorted(catalogue.bindings.values(), key=lambda b: b['binding_key']):
+            if binding['metric_id'] != metric['id']:
+                continue
+            entry = catalogue._entry(binding)
+            bindings.append(dict(binding_id=entry['binding_id'], publisher_id=entry['publisher_id'],
+                publisher=entry['publisher_label'], frequency=binding['frequency'], geos=entry['geos'],
+                period_from=entry['period_min'], period_to=entry['period_max']))
+        result.append(dict(metric_id=metric['metric_key'], label=metric['label'], bindings=bindings))
+    return result
+
+
+def router_messages(question, *, task, selection, skills=(), references=(), catalogue=()):
     # Only allowlisted host state crosses this boundary. History, titles,
     # passages, results and arbitrary keys are deliberately not inputs.
     state = {k: deepcopy(task[k]) for k in ("intent", "metric_id", "period_from", "period_to") if isinstance(task, dict) and k in task}
@@ -47,4 +67,5 @@ def router_messages(question, *, task, selection, skills=(), references=()):
              for s in sorted(skills, key=lambda s: s.id)]
     return [dict(role="system", content=load_prompt(ROOT / "config/prompts/router.md")),
             dict(role="user", content=json.dumps(dict(question=question, task=state, skills=cards, selection=selected,
-                **({'references':deepcopy(references)} if references else {})), sort_keys=True))]
+                **({'references':deepcopy(references)} if references else {}),
+                **({'catalogue':deepcopy(catalogue)} if catalogue else {})), sort_keys=True))]

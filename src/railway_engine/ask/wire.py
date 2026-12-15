@@ -200,7 +200,7 @@ def _schemas(operations=OPERATIONS, root=ROOT):
 
 
 def plan_tools(operations=OPERATIONS, *, phase='plan', second_choice=None):
-    """The caller supplies the recorded choice only on the first planning call."""
+    """The caller supplies the recorded choice until the first terminal plan."""
     if phase not in ('lookup', 'plan', 'repair'):
         raise ValueError('Unknown planning phase')
     schemas = _schemas(operations)

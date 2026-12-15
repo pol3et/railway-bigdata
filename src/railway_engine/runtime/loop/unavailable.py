@@ -14,7 +14,7 @@ def scope_answer(question, *, missing_measure=None):
         if len(reason) <= 200:
             note = reason
     return dict(status='partial', reason=None, answer_type='coverage', claims=[], verdicts=[],
-        coverage=[dict(scope=span[:240], state='not_covered', detail=note, fetch_candidates=[])],
+        coverage=[dict(scope=span[:240], state='not_covered' if missing_measure else 'insufficient_evidence', detail=note, fetch_candidates=[])],
         widget_refs=[], limitations=[note, 'Name the railway measure, country or document you want to investigate.'],
         question=None, next_actions=[])
 
