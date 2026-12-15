@@ -114,3 +114,24 @@ def test_full_multiline_sentence_keeps_unicode_offsets_and_exact_line_breaks(dra
     window.update(text=text,start=37,end=37+len(text))
     draft['claims'][0]['quote_refs'][0].update(start=37,end=37+len(text))
     assert validate(draft,window)['claims'][0]['text']==text
+
+
+@pytest.mark.parametrize('text,start,end', [
+    ('X' * 23 + ' 31.12.2025 here', 25, 35),
+    ('Recorded 31.12.2025 here', 9, 14),
+    ('Recorded 12345 here', 10, 14),
+    ('Recorded Kostensteigerungen here', 10, 27),
+    ('Recorded Cafe\u0301 here', 9, 13),
+])
+def test_quote_must_not_clip_a_word_number_or_date(draft, window, text, start, end):
+    window.update(text=text, start=0, end=len(text))
+    draft['claims'][0]['quote_refs'][0].update(start=start, end=end)
+    with pytest.raises(ValueError, match='token boundar'):
+        validate(draft, window)
+
+
+def test_whole_date_is_an_authorized_quote(draft, window):
+    text='Recorded 31.12.2025 here'
+    window.update(text=text, start=0, end=len(text))
+    draft['claims'][0]['quote_refs'][0].update(start=9, end=19)
+    assert validate(draft, window)['claims'][0]['text']=='31.12.2025'

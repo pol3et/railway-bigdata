@@ -1,6 +1,7 @@
 """Passage-only answer checks; semantic relevance remains an evaluation property."""
 from copy import deepcopy
 import re
+import unicodedata
 
 from railway_engine.calculations import CalculationError
 from railway_engine.calculations.contracts import validator
@@ -39,6 +40,23 @@ def checked_window(window, document_id):
     return window
 
 
+def _token_boundary(text, offset):
+    """Keep Unicode words and connected numeric/date components indivisible."""
+    if offset in (0, len(text)):
+        return True
+    def word(char):
+        return char.isalnum() or char == '_' or unicodedata.category(char).startswith('M')
+    left, right = text[offset-1], text[offset]
+    if word(left) and word(right):
+        return False
+    # Separators inside a numeric token belong to that token, on both sides.
+    for i in (offset-1, offset):
+        if (0 < i < len(text)-1 and text[i] in '.,:/-–' and
+                text[i-1].isdecimal() and text[i+1].isdecimal()):
+            return False
+    return True
+
+
 async def validate_document_answer(draft, resolve_quote, *, read_handles, widgets, document_id):
     """read_handles maps authorized TF handles to the unchanged windows read.
 
@@ -66,7 +84,11 @@ async def validate_document_answer(draft, resolve_quote, *, read_handles, widget
                     and w['start'] <= ref['start'] < ref['end'] <= w['end']]
         if not matching or ref['end']-ref['start'] > 1500:
             raise ValueError('No task-owned read covers the quote')
-        for window in matching: checked_window(window, document_id)
+        for window in matching:
+            checked_window(window, document_id)
+            if not all(_token_boundary(window['text'], edge-window['start'])
+                       for edge in (ref['start'], ref['end'])):
+                raise ValueError('Quote must start and end on token boundaries')
         resolved = await resolve_quote(ref['passage_id'], ref['start'], ref['end'], read_handles=list(read_handles))
         if (resolved['passage_id'] != ref['passage_id'] or resolved['start'] != ref['start']
                 or resolved['end'] != ref['end'] or resolved['offset_unit'] != 'unicode_code_point'
