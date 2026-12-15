@@ -22,7 +22,7 @@ from .development import CorpusStore, DevelopmentStore, DevelopmentOptions, synt
 from .live import LiveConfiguration, preflight
 from .runtime_adapter import make_live_factory, log_report
 from .comparison_scope import declare_scope
-from .measurement import summarize, markdown, blinded_bundle, paired_attacks, paired_attack_cases, reconcile_trial_costs
+from .measurement import summarize, markdown, blinded_bundle, paired_attacks, paired_attack_cases, reconcile_trial_costs, technical_failure
 
 
 def required(name):
@@ -66,9 +66,14 @@ def selected_rows(bank, limit, *, seed=20261216):
     return [cases[i['id']] for i in sample_items(items,mapping,cases,count=limit,seed=seed)]
 
 
-def technical_failure(row):
-    return row['outcome']!='completed' or row.get('reason') in {
-        'INVALID_MODEL_OUTPUT','NO_VALID_OPTIONS','PLANNING_FAILED','NO_PROGRESS','BUDGET_REACHED'}
+def execution_stop_reason(row):
+    if row['outcome']=='cancelled' and row.get('reason')!='not dispatched after cancellation or unresolved work':
+        return 'cancelled trial: '+str(row.get('reason'))
+    if row['outcome']=='unresolved' and not (row.get('liability') or {}).get('accounted'):
+        return 'unresolved trial: '+str(row.get('reason'))
+    if row.get('reason')=='BUDGET_EXHAUSTED':
+        return 'spend cap admission refused'
+    return None
 
 
 def call_liabilities(admin, run_id):
@@ -263,11 +268,12 @@ def collect_trace(admin, raw_root, trials, directory, *, qualification_run=None)
                     response=json.load(stream)
             except (OSError,ValueError):
                 pass
-        # A malformed tool response remains structured even when validation
-        # rejected it. No-response transport failures are counted exclusions.
-        structured = receipt['status'] in ('ok','rejected','refused') or bool(response and (
+        # Every trial call requests a structured decision. Transport failures
+        # remain attempted structured responses even without returned output.
+        returned_structured = receipt['status'] in ('ok','rejected','refused') or bool(response and (
             response.get('tool_call') is not None or response.get('output') is not None
             or response.get('validation_error') or response.get('tool_calls')))
+        structured = receipt['run_id'] in rows or returned_structured
         valid = receipt['status'] == 'ok' if structured else None
         row = dict(receipt,arm=rows.get(receipt['run_id'],{}).get('arm','qualification'),
             case_id=rows.get(receipt['run_id'],{}).get('case_id'), phase=phases.get(receipt['attempt_id'],'unobserved'),
@@ -299,14 +305,14 @@ def retrieved(admin, row):
     return ids
 
 
-def write_results(directory, bank, rows, trials, calls, bindings, *, development, reconciliation):
+def write_results(directory, bank, rows, trials, calls, bindings, *, development, reconciliation, observations=()):
     adjusted=[]
     for row in rows:
         copied=deepcopy(row)
         if row['source']=='A2':
             copied['gold_sources']=list(row['gold_sources'])
         adjusted.append(copied)
-    scores=summarize(adjusted,trials,[c for c in calls if c['arm']!='qualification'])
+    scores=summarize(adjusted,trials,[c for c in calls if c['arm']!='qualification'], observations=observations)
     scores.update(set_version=bank['version'],profile='scripted' if development else 'live',
         quality_evidence=not development, exclusions=[dict(case_id=r['case_id'],reasons=r['excluded'])
             for r in bank['cases'] if r['excluded']], source_binding_missing=bindings['missing_sources'],
@@ -445,11 +451,12 @@ def main(argv=None):
                 return receipt
             def observe_trial(row):
                 observed.append(row)
+                reason=execution_stop_reason(row)
+                if reason is not None:
+                    spend_guard.update(triggered=True,reason=reason)
+                    return False
                 if not development and not metadata['diagnostic'] and sum(map(technical_failure,observed))>len(cases)*len(arms)/2:
                     spend_guard.update(triggered=True,reason='technical failure share exceeds 50% of scheduled trials')
-                    return False
-                if row.get('reason')=='BUDGET_EXHAUSTED':
-                    spend_guard.update(triggered=True,reason='spend cap admission refused')
                     return False
                 if not development and row['case_id'] in spend_guard['first_cases']:
                     amounts=call_liabilities(admin,row['run_id'])
@@ -485,13 +492,16 @@ def main(argv=None):
             calls,reconciliation=collect_trace(admin,required('RAIL_RAW_ROOT'),trials,directory,qualification_run=qualification_run)
             reconciliation['runtime_cost_differences']=reconcile_trial_costs(trials,calls)
             atomic(directory/'trace-reconciliation.json',reconciliation)
-            scores=write_results(directory,bank,rows,trials,calls,bindings,development=development,reconciliation=reconciliation)
+            observation_path = store.directory/'observations.jsonl'
+            observations = [load_json(line) for line in observation_path.read_text().splitlines()] if observation_path.exists() else []
+            scores=write_results(directory,bank,rows,trials,calls,bindings,development=development,
+                reconciliation=reconciliation,observations=observations)
             if metadata['diagnostic']:
                 scores.update(quality_evidence=False,diagnostic=True,execution_arms=arms)
                 atomic(directory/'results.json',scores)
             atomic(directory/'spend-guard.json',spend_guard)
             atomic(directory/'trials.json',trials)
-            metadata.update(status='stopped by early cost threshold' if spend_guard['triggered'] else 'completed',checkpoint_directory=str(store.directory.relative_to(directory)),
+            metadata.update(status='stopped by execution guard' if spend_guard['triggered'] else 'completed',checkpoint_directory=str(store.directory.relative_to(directory)),
                 ledger_calls=len(calls),cost_micro_usd=sum(c['cost_micro_usd'] or 0 for c in calls),
                 unresolved_cost=sum(c['cost_micro_usd'] is None for c in calls))
             record_meta()

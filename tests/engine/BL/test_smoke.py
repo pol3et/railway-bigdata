@@ -17,6 +17,7 @@ from psycopg.conninfo import make_conninfo
 from railway_engine.evaluation.arms.lexical import make_arm
 from railway_engine.evaluation.arms.lexical.types import (
     CorpusPins,
+    EvaluationScope,
     TrialBinding,
     TrialIdentity,
     profile_digest,
@@ -27,7 +28,7 @@ from railway_engine.evaluation.checkpoint.runtime_adapter import (
     EngineStore,
     seal_database,
 )
-from railway_engine.review import digest
+from railway_engine.review import canonical, digest
 
 from .conftest import Gateway, answer, qualification
 from .test_retrieval import search
@@ -145,7 +146,8 @@ def test_single_runtime_adapter(database, tmp_path, reader):
             report_id = store.reports[kwargs["context"]["conversation_id"]]
             assert report_id is not None
             selected = make_arm(
-                binding=replace(binding, report_id=report_id),
+                binding=replace(binding, report_id=report_id, pins=replace(binding.pins,
+                    scope=EvaluationScope(canonical(kwargs['context']),canonical(suite['corpus'])))),
                 connection=reader, gateway=gateway, record=records.append,
             )
             async for event in selected(*args, **kwargs):
@@ -379,9 +381,12 @@ def test_real_gateway_fresh_attempts_and_unknown_reservation(database, raw_root)
                     record,
                     {"kind": "agent", "agent_run_id": ctx["agent_run_id"], "step": 1},
                 )
+                from .test_scope import register_scope
+                _, corpus_json = register_scope(db, [], context=ctx)
                 binding = TrialBinding(
                     TrialIdentity("BL-synthetic", "empty", 1, repeat),
-                    CorpusPins(digest([]), (), (), {}),
+                    CorpusPins(digest(json.loads(corpus_json)), (), (), {},
+                               scope=EvaluationScope(canonical(ctx), corpus_json)),
                     digest(empty_state()),
                     profile_digest(profile),
                     "synthetic-exposure",

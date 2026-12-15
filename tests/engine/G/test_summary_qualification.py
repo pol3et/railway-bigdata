@@ -3,6 +3,7 @@ from railway_engine.models.qualification import qualify
 import asyncio
 import time
 from types import SimpleNamespace
+import pytest
 
 
 def test_final_summary_deadline_preserves_publication_time():
@@ -15,6 +16,30 @@ def test_final_summary_deadline_preserves_publication_time():
     asyncio.run(ports.complete([], [{'name':'summary_draft'}], {'agent_run_id':'test'},0,phase='final',tool_choice='summary_draft'))
     assert start < calls[0]['deadline'] <= start+5.5
     assert ports.deadline > calls[0]['deadline']+8
+
+
+@pytest.mark.parametrize('remaining', [10, 0])
+def test_optional_summary_rechecks_allowance_after_async_guard_preparation(remaining):
+    from railway_engine.runtime.loop.ports import Ports
+    from railway_engine.runtime.loop.turn_state import BudgetedPorts, TurnState
+    from railway_engine.runtime.loop.summary import summarize
+    from tests.engine.RL.test_summary_draft import fixture
+    calls = []
+    gateway = SimpleNamespace(summary_qualified=True,
+        settings=SimpleNamespace(role=lambda role: {'priority':'interactive'}),
+        complete=lambda *args, **kwargs: calls.append(kwargs) or {'ok':True})
+    deadline = time.monotonic()+45
+    turn = TurnState(deadline=deadline, cancel=asyncio.Event())
+    turn.cost = 17  # Retain an earlier settled call when narration never starts.
+    raw = Ports(None,None,None,gateway,evidence_url='',workspace_url='',cancel=turn.cancel,deadline=deadline)
+    async def guard(*args):
+        turn.clock = lambda: turn.deadline-remaining
+    raw.record_guard = guard
+    answer, result = fixture()
+    summary = asyncio.run(summarize(BudgetedPorts(raw, turn), {}, answer, [result], turn=turn))
+    assert not calls
+    assert summary['source'] == 'fallback' and summary['sentences']
+    assert turn.cost == 17
 
 
 def test_summary_has_a_forced_schema_qualification_in_live_startup():
