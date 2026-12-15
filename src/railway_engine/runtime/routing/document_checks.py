@@ -60,6 +60,18 @@ def _token_boundary(text, offset):
     return True
 
 
+def _window_boundary(window, offset):
+    relative=offset-window['start']
+    if not _token_boundary(window['text'],relative):
+        return False
+    source=window['locator']['selector'].get('quote')
+    if isinstance(source,str) and source[window['start']:window['end']]==window['text']:
+        return _token_boundary(source,offset)
+    # A truncated read alone cannot prove that its edge is a token boundary.
+    return not (relative==0 and window['start']>0 or
+                relative==len(window['text']) and window['next_offset'] is not None)
+
+
 async def validate_document_answer(draft, resolve_quote, *, read_handles, widgets, document_id):
     """read_handles maps authorized TF handles to the unchanged windows read.
 
@@ -89,7 +101,7 @@ async def validate_document_answer(draft, resolve_quote, *, read_handles, widget
             raise ValueError('No task-owned read covers the quote')
         for window in matching:
             checked_window(window, document_id)
-            if not all(_token_boundary(window['text'], edge-window['start'])
+            if not all(_window_boundary(window, edge)
                        for edge in (ref['start'], ref['end'])):
                 raise ValueError('Quote must start and end on token boundaries')
         resolved = await resolve_quote(ref['passage_id'], ref['start'], ref['end'], read_handles=list(read_handles))

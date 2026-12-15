@@ -1,6 +1,7 @@
 """Document requests must reach lookup without pre-existing document coverage."""
 import asyncio
 import time
+import pytest
 from uuid import uuid4
 
 from .test_runtime import Ports
@@ -64,7 +65,8 @@ def test_empty_query_in_a_held_collection_can_be_refined(window, stored, hit, dr
     asyncio.run(exercise())
 
 
-def test_typed_missing_edition_names_held_catalogue_without_searching(window, stored, hit, draft, search_args):
+@pytest.mark.parametrize('read_held',[False,True])
+def test_typed_missing_edition_names_held_catalogue_without_substitution(window, stored, hit, draft, search_args,read_held):
     from copy import deepcopy
     from railway_engine.runtime.loop.document import run
     class MissingEdition(Ports):
@@ -74,6 +76,8 @@ def test_typed_missing_edition_names_held_catalogue_without_searching(window, st
                 dict(document_id=window['document_id'],title='ERA railway safety report 2022')])
             return result
         async def complete(self,messages,tools,c,step):
+            if read_held and step<2:
+                return await super().complete(messages,tools,c,step)
             self.model_calls+=1
             args=deepcopy(self.draft)
             args.update(claims=[],document_outcome='not_held',related_document_ids=[window['document_id']])
@@ -84,7 +88,8 @@ def test_typed_missing_edition_names_held_catalogue_without_searching(window, st
         request=dict(message=dict(text='Quote the ERA railway safety report for 2030; do not substitute an earlier report'))
         events=[e async for e in run(ports,request,context,asyncio.Event(),time.monotonic()+30)]
         assert events[-1]['data']['finish_reason']=='DOCUMENT_NOT_HELD'
-        assert ports.model_calls==1 and ports.calls==[]
+        assert ports.model_calls==(3 if read_held else 1)
+        assert ports.calls==(['docs_search','docs_read'] if read_held else [])
         answer=next(e['data'] for e in events if e['type']=='data-answer')
         assert not answer['claims']
         note=' '.join(answer['limitations'])

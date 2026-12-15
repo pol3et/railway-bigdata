@@ -112,6 +112,7 @@ def test_display_accepts_only_the_frozen_search_notice(draft,window):
 def test_full_multiline_sentence_keeps_unicode_offsets_and_exact_line_breaks(draft,window):
     text='🚆 Ein vollständiger Satz mit Kostensteigerungen\nund einer unveränderten zweiten Zeile.'
     window.update(text=text,start=37,end=37+len(text))
+    window['locator']['selector']['quote']=' '*37+text
     draft['claims'][0]['quote_refs'][0].update(start=37,end=37+len(text))
     assert validate(draft,window)['claims'][0]['text']==text
 
@@ -135,3 +136,13 @@ def test_whole_date_is_an_authorized_quote(draft, window):
     window.update(text=text, start=0, end=len(text))
     draft['claims'][0]['quote_refs'][0].update(start=9, end=19)
     assert validate(draft, window)['claims'][0]['text']=='31.12.2025'
+
+
+@pytest.mark.parametrize('start,end',[(10,19),(9,14)])
+def test_read_window_edges_cannot_hide_a_split_date(draft,window,start,end):
+    original='Recorded 31.12.2025 here'
+    window['locator']['selector']['quote']=original
+    window.update(text=original[start:end],start=start,end=end,next_offset=end)
+    draft['claims'][0]['quote_refs'][0].update(start=start,end=end)
+    with pytest.raises(ValueError,match='token boundar'):
+        validate(draft,window)
