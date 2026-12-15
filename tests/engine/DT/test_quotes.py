@@ -177,3 +177,25 @@ def test_selector_reveals_digit_after_truncated_read(draft, window):
     draft['claims'][0]['quote_refs'][0].update(start=0, end=end)
     with pytest.raises(ValueError, match='token boundar'):
         validate(draft, window)
+
+
+@pytest.mark.parametrize('text,quote,refused', [
+    ('Decline -46.18% here', '46.18%', True),
+    ('Decline −46.18% here', '46.18%', True),
+    ('Rise +46.18% here', '46.18%', True),
+    ('Distance 1 234 km', '234 km', True),
+    ('Distance 1\u00a0234 km', '234 km', True),
+    ('Distance 1\u202f234 km', '234 km', True),
+    ('Year 2025 alone', '2025', False),
+    ('Rate 46.18% here', '46.18%', False),
+])
+def test_signed_and_grouped_numbers_are_indivisible(draft, window, text, quote, refused):
+    start = text.index(quote)
+    window.update(text=text, start=0, end=len(text))
+    window['locator']['selector']['quote'] = text
+    draft['claims'][0]['quote_refs'][0].update(start=start, end=start+len(quote))
+    if refused:
+        with pytest.raises(ValueError, match='token boundar'):
+            validate(draft, window)
+    else:
+        assert validate(draft, window)['claims'][0]['text'] == quote

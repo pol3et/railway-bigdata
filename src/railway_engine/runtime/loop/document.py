@@ -35,7 +35,6 @@ def document_definitions(skill_run):
             description='Optional assessment explanation. Ignored by the host; never displayed or used as evidence.')
     claim = final['parameters']['properties']['claims']['items']['properties']
     claim['text'].update(
-        pattern=r'^\{q[1-9][0-9]*\}(?![\s\S])',
         description='Exactly one quote placeholder, e.g. {q1}. The host resolves its '
                     'original text and renders the document/page citation from quote_refs. '
                     'Never append a locator, label or other prose.')
@@ -124,7 +123,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 remaining=min(remaining,turn.model_limit-len(turn.models))
             offered=tools
             choice='required'
-            if remaining<=2 and reads or remaining==1:
+            if remaining<=2 and reads:
                 offered=[tool for tool in tools if tool['name']=='final_answer']
                 choice='final_answer'
                 messages.append(dict(role='system',content=
@@ -298,7 +297,8 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         yield event('data-answer',local_answer(status,widgets,'Select a report ID in the next question; no report was selected automatically.',question=question),'a:'+rid)
     except Exception as exc:
         reason=exc.code if isinstance(exc,(TurnFailure,CalculationError)) else 'MODEL_UNAVAILABLE' if not known else 'CHECK_FAILED'
-        status=('awaiting_approval' if reason=='APPROVAL_REQUIRED' else 'cancelled' if reason=='CANCELLED' else 'partial' if widgets or reason in ('TIMEOUT','NO_PROGRESS','BUDGET_REACHED')
+        if reason=='DOCUMENT_SOURCE_INSTRUCTION': widgets=[]
+        status=('refused' if reason=='DOCUMENT_SOURCE_INSTRUCTION' else 'awaiting_approval' if reason=='APPROVAL_REQUIRED' else 'cancelled' if reason=='CANCELLED' else 'partial' if widgets or reason in ('TIMEOUT','NO_PROGRESS','BUDGET_REACHED')
                 else 'failed' if reason in ('MODEL_UNAVAILABLE','USAGE_UNKNOWN') else 'refused')
         if status in ('partial','refused'):
             yield event('data-answer',local_answer(status,widgets,

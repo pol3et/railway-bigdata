@@ -50,6 +50,8 @@ def _token_boundary(text, offset):
     def word(char):
         return char.isalnum() or char == '_' or unicodedata.category(char).startswith('M')
     left, right = text[offset-1], text[offset]
+    if left in '-−+' and right.isdecimal():
+        return False
     if word(left) and word(right):
         return False
     # PDF text layers can split a number across whitespace or line breaks.

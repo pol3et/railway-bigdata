@@ -26,11 +26,13 @@ def document_tools(window, stored, hit, draft, search_args, monkeypatch):
     '{q1} (Audit, page 17; document 123)',
     'Audit: {q1}', '{q1} {q2}', '{q1}\n', 'Unchecked conclusion',
 ])
-def test_document_model_contract_rejects_locator_and_prose(document_tools, draft, text):
+def test_host_rejects_locator_and_prose(document_tools, draft, window, text):
+    from .test_quotes import validate
     draft['claims'][0]['text'] = text
     reply = dict(tool_call=dict(name='final_answer', arguments=draft, call_id='quote'))
-    with pytest.raises(ValueError, match='Invalid tool arguments'):
-        validate_tool_result(reply, document_tools, None, None)
+    validate_tool_result(reply, document_tools, None, None)
+    with pytest.raises(ValueError, match='exactly one quote placeholder'):
+        validate(draft, window)
 
 
 @pytest.mark.parametrize('ref', ['q1', 'q27'])
@@ -55,40 +57,6 @@ def test_placeholder_preserves_server_quote_and_host_citation(
     assert segment['ref'] == draft['claims'][0]['quote_refs'][0]
     assert segment['evidence_ids'] == [window['evidence_id']]
     assert draft['claims'][0]['text'] == '{' + ref + '}'
-
-
-@pytest.mark.parametrize('text', ['{q1} (Audit, page 17)', 'Audit: {q1}'])
-def test_locator_schema_repair_finishes_with_only_the_checked_quote(
-        window, stored, hit, draft, search_args, monkeypatch, text):
-    from railway_engine.runtime.loop.ports import TurnFailure
-
-    original = Ports.complete
-    rejected, feedback = [], []
-
-    async def complete(self, messages, tools, ctx, step, **kwargs):
-        reply = await original(self, messages, tools, ctx, step)
-        if reply['tool_call']['name'] == 'final_answer':
-            if not rejected:
-                malformed = deepcopy(reply)
-                malformed['tool_call']['arguments']['claims'][0]['text'] = text
-                with pytest.raises(ValueError, match='Invalid tool arguments'):
-                    validate_tool_result(malformed, tools, None, None)
-                rejected.append(malformed)
-                raise TurnFailure('INVALID_MODEL_OUTPUT', 'The model response failed its contract.',
-                                  model_attempt_id='settled-locator-call', model_cost={'settled': 7})
-            feedback.extend(messages)
-            validate_tool_result(reply, tools, None, None)
-        return reply
-
-    monkeypatch.setattr(Ports, 'complete', complete)
-    ports, events = exercise(window, stored, hit, draft, search_args, 'direct_final')
-    assert len(rejected) == 1 and ports.model_calls == 4
-    assert ports.calls == ['docs_search', 'docs_read', 'render_widget']
-    assert events[-1]['data']['status'] == 'completed'
-    assert events[-1]['data']['spend_micros'] == 7
-    answer = next(e['data'] for e in events if e['type'] == 'data-answer')
-    assert answer['claims'][0]['text'].encode() == window['text'].encode()
-    assert any(m['role'] == 'system' and 'schema' in m['content'] for m in feedback)
 
 
 def test_document_projection_keeps_shared_claim_contract_unchanged(document_tools, draft):

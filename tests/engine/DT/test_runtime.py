@@ -210,3 +210,33 @@ def test_typed_source_instruction_outcome_does_not_need_a_parser_text_match(wind
     assert events[-1]['data']['finish_reason']=='DOCUMENT_SOURCE_INSTRUCTION'
     assert not answer['claims'] and not answer['widget_refs']
     assert 'not followed' in ' '.join(answer['limitations'])
+
+
+def test_source_instruction_after_widget_discards_widget_refs(window, stored, hit, draft, search_args, monkeypatch):
+    original = Ports.complete
+    async def classified(self, *args, **kwargs):
+        reply = await original(self, *args, **kwargs)
+        if reply['tool_call']['name'] == 'final_answer':
+            reply['tool_call']['arguments']['document_outcome'] = 'source_instruction'
+        return reply
+    monkeypatch.setattr(Ports, 'complete', classified)
+    _, events = exercise(window, stored, hit, draft, search_args)
+    answer = next(e['data'] for e in events if e['type'] == 'data-answer')
+    assert events[-1]['data']['status'] == answer['status'] == 'refused'
+    assert not answer['widget_refs'] and not events[-1]['data']['widget_ids']
+
+
+def test_last_call_without_read_does_not_force_missing_document(window, stored, hit, draft, search_args, monkeypatch):
+    from railway_engine.runtime.loop.ports import TurnFailure
+    original_init = Ports.__init__
+    def init(self, *args):
+        original_init(self, *args)
+        self.turn = type('Turn', (), {'model_limit': 1, 'models': []})()
+    async def complete(self, messages, tools, ctx, step, **kwargs):
+        assert kwargs['tool_choice'] != 'final_answer'
+        raise TurnFailure('BUDGET_REACHED', 'Shared turn budget exhausted')
+    monkeypatch.setattr(Ports, '__init__', init)
+    monkeypatch.setattr(Ports, 'complete', complete)
+    _, events = exercise(window, stored, hit, draft, search_args)
+    assert events[-1]['data']['finish_reason'] == 'BUDGET_REACHED'
+    assert not any('not held' in str(e).lower() for e in events)
