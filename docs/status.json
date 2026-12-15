@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-15T14:12:00Z",
+  "updated": "2026-12-15T22:57:07Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Freeze",
@@ -106,11 +106,20 @@
     {
       "text": "Promised versus actual: general fix on its own branch",
       "owner": "agent",
-      "state": "running: request lock built; quotation and answer fixes next; full 26-case test overnight; not in the release",
+      "state": "held back: 4 of 26 test cases passed; not in the release",
       "tasks": [],
       "phase": "Live checks",
       "closes": [],
-      "detail": "First probes found three gaps (the ERA sentence spans three stored passages, the threshold line needs a visible label, the skill needs its tool profile). The plan was adjusted and the units restarted at 23:35."
+      "detail": "The fix stays on its branch. The release and the demo do not claim this feature."
+    },
+    {
+      "text": "Multi-step agent for open questions, on its own branch",
+      "owner": "agent",
+      "state": "held back: three test answers contained a false statement; not in the release",
+      "tasks": [],
+      "phase": "Live checks",
+      "closes": [],
+      "detail": "It picked its own searches and calculations and answered several questions correctly, but no whole conversation passed. The demo stays on the frozen version."
     },
     {
       "text": "Third live round on the frozen version: every demo journey, demo script 3 times with video",
