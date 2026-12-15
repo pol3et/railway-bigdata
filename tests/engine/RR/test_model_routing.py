@@ -103,7 +103,8 @@ def test_redundant_second_choice_is_normalized_without_mutating_provider_output(
     before = deepcopy(value)
     changes = []
     actual = routing().decode_route(json.dumps(value) if encoded else value,
-                                   ('statistics', 'refusal'), normalizations=changes)
+                                   ('statistics', 'refusal'), normalizations=changes,
+                                   normalize_redundant_second_choice=True)
     assert actual == before | {'second_choice': None}
     assert value == before
     assert changes == [dict(field='second_choice', code='REDUNDANT_SECOND_CHOICE',

@@ -99,7 +99,7 @@ def routing_schema_sha256():
                              separators=(',', ':')).encode()).hexdigest()
 
 
-def decode_route(arguments, skill_ids, *, normalizations=None):
+def decode_route(arguments, skill_ids, *, normalizations=None, normalize_redundant_second_choice=False):
     def unique(pairs):
         value = {}
         for key, item in pairs:
@@ -117,6 +117,8 @@ def decode_route(arguments, skill_ids, *, normalizations=None):
         raise ValueError('Duplicate lookup')
     result = deepcopy(arguments)
     if result['second_choice'] == result['skill_id']:
+        if not normalize_redundant_second_choice:
+            raise ValueError('Redundant second choice')
         if normalizations is not None:
             normalizations.append(dict(field='second_choice', code='REDUNDANT_SECOND_CHOICE',
                                        original=result['second_choice'], normalized=None))
@@ -216,7 +218,8 @@ async def _select(request, *, ports, context, registry, facts, turn=None, phase=
         raise TurnFailure('INVALID_MODEL_OUTPUT', 'Routing requires exactly one route_decision call.')
     normalizations = []
     try:
-        args = decode_route(call.get('arguments'), ids, normalizations=normalizations)
+        args = decode_route(call.get('arguments'), ids, normalizations=normalizations,
+                            normalize_redundant_second_choice=True)
     except (ValueError, TypeError, ValidationError):
         raise TurnFailure('INVALID_MODEL_OUTPUT', 'The route decision does not match its contract.') from None
     index = turn.tool('route_decision') if turn is not None else None
