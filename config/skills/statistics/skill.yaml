@@ -2,11 +2,11 @@
   "schema_version": "skill/2",
   "id": "statistics",
   "label": "Railway statistics",
-  "version": "1.21",
+  "version": "1.22",
   "status": "active",
   "owner": "runtime",
   "card": {
-    "description": "Held railway passenger/freight statistics and line-length charts: Eurostat total/electrified AT/HU and KSH operated HU. Growth, gaps, ratios, publisher shares and complete roll-ups.",
+    "description": "Railway measurements for any catalogue country/publisher: passengers, passenger-km, freight, line length, comparisons, full series, growth, gaps, ratios and roll-ups. Check coverage before absence.",
     "examples": [
       "passengers in hungurary in 2010-2015 vs austria",
       "rail passenger kilometres in AT in 2025 in all countries",
