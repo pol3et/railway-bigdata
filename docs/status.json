@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-15T04:02:00Z",
+  "updated": "2026-12-15T04:42:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
@@ -114,12 +114,12 @@
           "label": "Finish and demonstrate broad approved chart edits"
         }
       ],
-      "state": "statistics fix merged; chart follow-ups 17/18 on the Czech conversation (was 6/18) and document answers in final checks; both merge before the 06:30Z freeze"
+      "state": "statistics and evaluation fixes merged; chart follow-ups (17/18 on the Czech conversation, was 6/18) and document answers in the last merge check before the 06:30Z freeze"
     },
     {
       "text": "Measured run: reliability fix under test, then a 20-case rerun and run 1",
       "owner": "agent",
-      "state": "run 2 stopped by the failure rule: the keyword-search comparison timed out on every question (a fault since run 1, being fixed); the other two versions about 28% failures; final run after the freeze",
+      "state": "the keyword-search fault that stopped run 2 is fixed and merged; the final run starts on the frozen version at 07:00Z",
       "tasks": [
         "I7"
       ],
@@ -512,6 +512,11 @@
     }
   ],
   "done": [
+    {
+      "text": "Keyword-search comparison works again: it read every passage in one query, which ran past the database time limit; now read in batches (6 of 6 test questions ran, no timeouts)",
+      "group": "Evaluation",
+      "pr": 45
+    },
     {
       "text": "Held statistics answered again: simple Eurostat questions no longer refused as not held (live replay 8/8, was 0/8)",
       "group": "Statistics",
