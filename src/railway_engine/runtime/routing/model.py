@@ -13,7 +13,6 @@ from jsonschema import Draft202012Validator, ValidationError
 from railway_engine.skills.selection import Selection
 from railway_engine.runtime.loop.ports import TurnFailure
 from .service import ROOT, router_messages, selected_chart
-from .edit_request import CHART_CONTEXT_KINDS
 
 
 @dataclass(frozen=True)
@@ -67,11 +66,8 @@ def eligible_skills(registry, facts):
         if selection == 'none' and facts.widgets:
             continue
         if selection == 'widget':
-            # A chart control operates on the saved widget behind one checked
-            # numeric selection. Its typed edit binder still requires whole-widget
-            # selection for arithmetic and annotations.
-            kinds = CHART_CONTEXT_KINDS if skill.id == 'widget-edit' else ('widget',)
-            if len(facts.widgets) != 1 or facts.widgets[0].get('kind') not in kinds:
+            # A citation click is answer context, not saved-widget edit intent.
+            if len(facts.widgets) != 1 or facts.widgets[0].get('kind') != 'widget':
                 continue
         if not set(requires['evidence']) <= facts.evidence:
             continue

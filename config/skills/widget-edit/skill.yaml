@@ -2,7 +2,7 @@
   "schema_version": "skill/1",
   "id": "widget-edit",
   "label": "Edit a saved widget",
-  "version": "1.22",
+  "version": "1.23",
   "status": "active",
   "owner": "runtime",
   "card": {
@@ -60,7 +60,7 @@
       "step_rescale": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
       "step_append": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
       "widget_annotate": "Propose a typed selected-widget edit. APPROVAL_REQUIRED means no change was saved; the person must accept the preview in the UI.",
-      "widget_reconfigure": "Propose a view, series or period change. For view use preset and null all other fields. For series query the complete desired countries across the saved range, then provide that handle and geos. For period query all current countries across the requested range, then provide that handle and period_from/period_to. Preserve native binding. APPROVAL_REQUIRED means stop for human consent."
+      "widget_reconfigure": "Propose all requested chart controls together in one preview. For view alone use preset and null all other fields; preserve every source cell. When countries change use kind series with geos, otherwise period; query the complete combined country/period target first, then provide its handle, requested endpoints and optional preset. Preserve unrequested controls and the native binding. APPROVAL_REQUIRED means stop for human consent."
     }
   },
   "widgets": {

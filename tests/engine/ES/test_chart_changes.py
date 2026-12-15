@@ -100,20 +100,16 @@ def test_chart_mutation_must_match_model_typed_plan(db,selected,patch):
         admit_edit_call(scope,initial_outcomes(scope),'widget_reconfigure',args,source=source)
 
 
-@pytest.mark.parametrize('cell_context', [False,True])
 @pytest.mark.parametrize('kind,values,preset', [
     ('view',dict(preset='bar'),'bar'),
     ('series',dict(geos=['HU','EU27_2020']),'line'),
     ('filter_period',dict(period_from='2011',period_to='2013'),'line'),
     ('filter_period',dict(period_from='2011',period_to=None),'line'),
 ])
-def test_language_edit_loop_dispatches_only_typed_checked_proposal(db,selected,monkeypatch,kind,values,preset,cell_context):
+def test_language_edit_loop_dispatches_only_typed_checked_proposal(db,selected,monkeypatch,kind,values,preset):
     from tests.engine.ES.plans import PLANS
     from tests.engine.ES.fixtures import exercise, terminal, head, accept_proposal
     seed,pin=selected;wid=pin['widget_id']
-    if cell_context:
-        row=head(db,seed,wid)['execution']['table'][0]
-        pin=pin|dict(kind='cell',row_ids=[row['row_id']],keys={k:row['values'][k] for k in ('geo','period')},column='value')
     text='Synthetic explicit chart plan'
     monkeypatch.setitem(PLANS,text,[op(kind,**values)])
     calls=[]

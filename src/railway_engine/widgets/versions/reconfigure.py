@@ -28,16 +28,14 @@ def native_scope(spec, execution, source):
 
 
 def query_scope(scope, kind, geos=None, period_from=None, period_to=None):
-    if kind == 'series':
-        if not geos or period_from is not None or period_to is not None:
-            fail('A series change needs the complete desired country list only.')
-        return sorted(geos), scope['period_from'], scope['period_to']
-    if kind != 'period' or geos is not None or (period_from is None and period_to is None):
-        fail('A period change needs at least one endpoint and no country override.')
+    if ((kind == 'series' and not geos) or
+            (kind == 'period' and (geos is not None or (period_from is None and period_to is None))) or
+            kind not in ('series','period')):
+        fail('A source change needs the desired countries or period endpoints.')
     first, last = period_from or scope['period_from'], period_to or scope['period_to']
     if first > last:
         fail('A period change needs an ordered start and end.')
-    return scope['geos'], first, last
+    return sorted(geos) if geos else scope['geos'], first, last
 
 
 def check_query(scope, args, target):
@@ -89,7 +87,7 @@ def apply(versions, ctx, spec, args, previous, source_context=None):
             fail('A view change needs only a supported preset.')
         from .edits import control
         return control(spec, dict(kind='view',preset=args['preset'],base_period=None)), None
-    if args['preset'] is not None or not args['handle'] or versions.manifest is None:
+    if not args['handle'] or versions.manifest is None:
         fail('A country or period change requires a checked task source.')
     old = read_complete(versions.store, ctx, spec['sources'][0]['handle'])
     scope = native_scope(spec, previous, old)
@@ -103,5 +101,7 @@ def apply(versions, ctx, spec, args, previous, source_context=None):
     resolved = load_source(versions.store, ctx, args['handle'], 'source')
     spec['sources'] = [deepcopy(resolved.descriptor)]
     spec['steps'] = [s for s in spec['steps'] if s['op'] != 'append']
+    if args['preset'] is not None:
+        spec['view']['preset'] = args['preset']
     geos, first, last = target
     return 'Series: '+', '.join(geos)+'; periods: '+first+' to '+last, {'source':resolved}

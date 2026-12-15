@@ -16,7 +16,7 @@ from railway_engine.calculations.contracts import validator
 from railway_engine.calculations import CalculationError
 from railway_engine.runtime.routing.service import ROOT
 from railway_engine.skills.run import standalone_run
-from railway_engine.runtime.routing.edit_request import selected_edit
+from railway_engine.runtime.routing.edit_request import selected_edit, chart_change
 from railway_engine.statistics.types import ScopeError
 from railway_engine.api.stream.widget_actions import stream_widget
 from .edit_scope import (admit_edit_call, bind_edit_scope, block_dependencies, check_append_source,
@@ -173,7 +173,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 ctx = await ports.record(ctx,tool_count,'snapshot',{})
                 await ports.freeze(ctx,widget_ref=pinned,
                     append_geos=tuple(o.geo or 'EU27_2020' for o in slots.operations if o.kind=='append'),
-                    chart_change=next((asdict(o) for o in slots.operations if o.kind in ('series','filter_period') and (o.kind!='filter_period' or o.period_from or o.period_to)),None))
+                    chart_change=(change if (change := chart_change(slots.operations)) and change['kind'] != 'view' else None))
                 source = await asyncio.to_thread(ports.result, ctx, full['spec']['sources'][0]['handle'])
                 scope = bind_edit_scope(slots,widget=full,source=source,manifest_handle=ports.manifest_handle)
                 outcomes = initial_outcomes(scope)
@@ -215,7 +215,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     # grid. Offer only the next executable phase: check its
                     # observations, then propose the change for human consent.
                     # Rediscovery and final narration cannot complete this work.
-                    next_tool = ('stats_query' if pending_ops[0].kind != 'view' and not queried
+                    next_tool = ('stats_query' if chart_change(pending_ops)['kind'] != 'view' and not queried
                                  else 'widget_reconfigure')
                     offered_tools = [deepcopy(t) for t in tools if t['name']==next_tool]
                     if next_tool == 'stats_query':
@@ -291,6 +291,10 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     check_edit_receipt(scope,admitted,full,changed,tool_call_id=ctx['tool_call_id'])
                     full = changed
                     outcomes[admitted.operation_id] = outcome('applied',version=version,tool_call_id=ctx['tool_call_id'])
+                    if name == 'widget_reconfigure':
+                        for op in scope.operations:
+                            if op.kind in ('view','series','filter_period') and outcomes[op.id]['state'] == 'pending':
+                                outcomes[op.id] = outcome('applied',version=version,tool_call_id=ctx['tool_call_id'])
                     scope = replace(scope,version=version,render_hash=full['presentation']['render_hash'])
                     ctx = ctx | {'base_version':version}
                     pinned = pinned | dict(version=version,render_hash=scope.render_hash)

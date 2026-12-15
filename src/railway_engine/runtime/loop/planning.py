@@ -91,9 +91,20 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
         if metric.get('status')=='accepted' and metric.get('label') and normalize(metric['label']) in normalize(question)}
     if exact_labels:
         compile_context['trusted_context']['catalogue.exact_label']=list(exact_labels)
-    selected = {key: deepcopy(base[key]) for key in ('stored_ask_ref', 'ask')} if base else None
+    selected = ({key: deepcopy(base[key]) for key in ('stored_ask_ref', 'ask')}
+                if base and all(key in base for key in ('stored_ask_ref', 'ask')) else None)
     from railway_engine.runtime.routing.service import selection_metadata
     selected_charts = selection_metadata(base.get('selected_charts', [])) if base else []
+    trusted_context = deepcopy(trusted_context)
+    for index, item in enumerate(selected_charts):
+        current = item['chart']
+        key = 'selection.'+str(index+1)
+        item['origin_key'] = key
+        proof = [*current['countries'], current['period_from'], current['period_to'],
+                 current['period_from']+'/'+current['period_to']]
+        proof.extend(value for source in current['sources'] for value in source.values())
+        trusted_context[key] = list(dict.fromkeys(proof))
+        compile_context['trusted_context'][key] = deepcopy(trusted_context[key])
     # Keep all metadata and examples while reserving space for bounded repairs.
     messages = [dict(role='system', content=skill_run.instructions), dict(role='user', content=question),
         dict(role='system', content=json.dumps(dict(catalogue=metadata(catalogue.catalogue),
@@ -101,6 +112,14 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             selected_ask=selected, selected_charts=selected_charts, references=getattr(ports,'conversation_references',()),
             recipes=list(getattr(skill_run.skill, 'recipes', ()))), default=str, separators=(',', ':')))]
     if selected_charts:
+        messages.append(dict(role='system', content=
+            'selected_charts is checked current state, even without a selected_ask. '
+            'For unchanged measures, frequency and same years use its displayed scope and origin_key, '
+            'unless the user names an earlier comparison. Country ordinals come from ordered comparison '
+            'references, not sorted chart countries. Context origin_keys and conversation run_ids are '
+            'never Ask IDs. A new statistics question needs a complete Ask; patches require the exact '
+            'selected_ask.stored_ask_ref.'))
+    if selected_charts and all(c.get('kind') == 'widget' for c in selected_charts):
         messages.append(dict(role='system', content=
             'selected_charts describes the current approved chart; selected_ask can predate its edits. '
             'If this request only changes its countries/series, periods or type, use wrong_skill widget-edit '
@@ -268,6 +287,11 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
         allowed_second = second_choice if first and not turn.switches else None
         definitions = [tool for tool in plan_tools(policy.operations, phase=phase, second_choice=allowed_second)
                        if tool['name'] in skill_run.tools]
+        if selected is None:
+            for definition in definitions:
+                if definition['name'] == 'submit_plan':
+                    definition['parameters'].setdefault('properties', {}).update(
+                        patch={'type':'null'}, base_ref={'type':'null'})
         notes=getattr(skill_run.skill,'manifest',{}).get('tools',{}).get('notes',{})
         for definition in definitions:
             if definition['name'] in notes: definition['description']=notes[definition['name']]
@@ -364,7 +388,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                                        not_held=missing)
                 if name == 'submit_plan':
                     if args['patch'] is not None:
-                        if base is None or args['base_ref'] != base['stored_ask_ref']:
+                        if selected is None or args['base_ref'] != selected['stored_ask_ref']:
                             raise TurnFailure('UNAVAILABLE', 'The selected saved reading is unavailable.')
                         original = base['compile_context']
                         retained_question = original['question']+'\n'+question

@@ -90,7 +90,20 @@ def resolve_edit_request(plan: dict, *, selection: list[dict]) -> EditSlots:
         operations.append(EditOperation(str(len(operations)+1), kind, label, **item))
     if sum(o.kind=='index' for o in operations)>1 or sum(o.kind=='append' for o in operations)>1:
         raise ScopeError('REQUEST_SCOPE_AMBIGUOUS', 'Use one base period and one reference series per edit.')
-    if sum(o.kind in ('view','series','filter_period') for o in operations) > 1:
-        raise ScopeError('REQUEST_SCOPE_AMBIGUOUS', 'Propose one chart control change at a time.')
+    for kind in ('view','series','filter_period'):
+        if sum(o.kind == kind for o in operations) > 1:
+            raise ScopeError('REQUEST_SCOPE_AMBIGUOUS', 'Specify one target for each chart control.')
     dependencies = tuple(o.id for o in operations if o.kind=='index')
     return EditSlots(**pin, operations=tuple(replace(o,depends_on=dependencies) if o.kind=='append' else o for o in operations))
+
+
+def chart_change(operations):
+    """One declarative target for all compatible controls of one widget."""
+    controls = {o.kind:o for o in operations if o.kind in ('view','series','filter_period')
+                and (o.kind != 'filter_period' or o.period_from or o.period_to)}
+    if not controls:
+        return None
+    series, period, view = (controls.get(k) for k in ('series','filter_period','view'))
+    return dict(kind='series' if series else 'period' if period else 'view',
+        geos=series.geos if series else None, preset=view.preset if view else None,
+        period_from=period.period_from if period else None, period_to=period.period_to if period else None)
