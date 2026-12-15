@@ -123,7 +123,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 if len(selected) != 1: raise TurnFailure('INVALID_ARGUMENT', 'Select one saved widget.')
                 pinned = {k: selected[0][k] for k in ('widget_id','version','render_hash')}
             else:
-                pinned = selected_edit(selected, allow_chart_context=True)
+                pinned = selected_edit(selected, allow_chart_context=False)
         # The skill budgets active work separately from the finishing reserve.
         # A country/period edit needs planning, a checked query and a proposal;
         # all remain bounded by the original absolute turn deadline.

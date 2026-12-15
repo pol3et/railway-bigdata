@@ -49,8 +49,7 @@ def resolve_edit_request(plan: dict, *, selection: list[dict]) -> EditSlots:
         validator('tools/plan_edit.model.schema.json').validate(plan)
     except ValidationError:
         raise ScopeError('INVALID_MODEL_OUTPUT', 'The edit plan is not a valid typed operation list.') from None
-    chart_context = all(i['kind'] in ('view','series','filter_period','append') for i in plan['operations'])
-    pin = selected_edit(selection, allow_chart_context=chart_context)
+    pin = selected_edit(selection, allow_chart_context=False)
     operations = []
     for item in plan['operations']:
         item = dict(preset=None, geos=None, period_from=None, period_to=None) | item

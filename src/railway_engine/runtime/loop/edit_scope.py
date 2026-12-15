@@ -192,7 +192,7 @@ def admit_edit_call(scope: EditScope, outcomes: dict, name: str, arguments: dict
         elif name == 'catalog_search':
             if target is None or a['metric_id'] not in (None,scope.metric_id) or a['binding_id'] not in (None,scope.binding_id,scope.binding_version_id) or a['as_of'] is not None: mismatch()
         else:
-            if kind == 'period' and (a['period_from'] is not None or a['period_to'] is not None):
+            if kind in ('series', 'period') and (a['period_from'] is not None or a['period_to'] is not None):
                 a = a | dict(period_from=a['period_from'] or scope.period_from, period_to=a['period_to'] or scope.period_to)
             if (a['widget_id'] != scope.widget_id or a['kind'] != kind or a['preset'] != chart['preset']
                     or (tuple(sorted(a['geos'])) if a['geos'] else None) != chart['geos']

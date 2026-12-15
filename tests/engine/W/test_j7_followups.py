@@ -69,3 +69,25 @@ def test_pipeline_analysis_allows_view_without_enabling_arithmetic(db, ctx):
     arithmetic = resolve_edit_request(dict(operations=[op('index', base_period='2016')]), selection=selection(before))
     with pytest.raises(ScopeError, match='arithmetic'):
         bind_edit_scope(arithmetic, widget=before, source=source, manifest_handle='checked')
+
+
+@pytest.mark.parametrize('start,end,first,last', [
+    ('2017', None, '2017', '2020'),
+    (None, '2018', '2016', '2018'),
+])
+def test_combined_series_and_one_sided_period(db, ctx, monkeypatch, start, end, first, last):
+    _, _, live, before, _ = saved_bar(db, ctx)
+    text = 'Change countries and one period endpoint'
+    monkeypatch.setitem(PLANS, text, [op('series', geos=['CZ']),
+        op('filter_period', period_from=start, period_to=end)])
+    query = query_args(['CZ']) | dict(period_from=first, period_to=last)
+    change = arguments(before['spec']['id'], 'series', geos=['CZ'],
+        period_from=start, period_to=end, handle='$append')
+    result = exercise(db, live, text, selection(before),
+        [('stats_query', query), ('widget_reconfigure', change)])
+    assert terminal(result)['status'] == 'awaiting_approval', result['events']
+    accept_proposal(db, result)
+    after = head(db, live, before['spec']['id'])
+    assert {r['values']['period'] for r in after['execution']['table']} == {
+        str(year) for year in range(int(first), int(last) + 1)}
+    assert {r['values']['geo'] for r in after['execution']['table']} == {'CZ'}
