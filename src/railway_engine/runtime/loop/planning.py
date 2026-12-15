@@ -485,7 +485,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     raise invalid_proposals[0]
                 phase_row['accepted'] = True
                 disclosure = ' '.join(label+' is not held.' for label in unheld_labels[:3])
-                return PlanOutcome(options=options, context=ctx, unavailable=scope_answer(question),
+                return PlanOutcome(options=options, context=ctx, unavailable=scope_answer(question, proven=bool(unheld_labels)),
                                    question=(disclosure+' ' if disclosure else '')+'Choose a checked rail alternative.',
                                    compile_context=deepcopy(compile_context), explanations=option_explanations[:8])
             except InvalidProposal as exc:

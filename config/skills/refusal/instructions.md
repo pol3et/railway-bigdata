@@ -13,7 +13,8 @@ geographic authority. Mixed requests switch to the recorded statistics choice
 before executing answerable_ask; otherwise leave it null. Never compare held
 and absent values.
 
-Use catalogue_coverage for alternatives. decline offers at most two relevant
+Checking a held alternative with catalogue_coverage also hands off to the recorded
+statistics choice when available. decline offers at most two relevant
 explicit Asks with held identities; empty is allowed. The host checks cells;
 alternatives never silently replace the request.
 

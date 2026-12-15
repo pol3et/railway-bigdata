@@ -135,6 +135,16 @@ def test_decline_question_discloses_verified_unheld_identity_not_similar_candida
     assert outcome.frozen is None and len(outcome.options)==2
 
 
+def test_exact_unheld_scope_decline_proves_absence(monkeypatch):
+    run, raw, _, _ = fixture(monkeypatch, [call('catalogue_search'),
+        call('decline', dict(reason='Unavailable', alternatives=[]))], question='Rail passengers in Australia')
+    raw.lookup_result = {'results': [dict(kind='geo', candidates=[
+        dict(id='AU', label='Australia', held=False, evidence={'match': 'exact_name'})])]}
+    outcome = asyncio.run(run())
+    assert 'Australia is not held.' in outcome.question
+    assert outcome.unavailable['coverage'][0]['state'] == 'not_covered'
+
+
 def test_exact_display_label_is_host_proved_without_changing_measure(monkeypatch):
     from types import MethodType
     value=deepcopy(ASK)|{'measures':[{'metric':'rail.passenger_km','from':{'heard':'Rail passenger-kilometres'}}]}
