@@ -117,7 +117,7 @@ def test_repaired_document_route_searches_real_empty_corpus_and_offers_consent(d
     class DocumentPorts(harness.ScriptedPorts):
         tool = LocalPorts.tool
         async def complete(self, messages, tools, context, step, **kwargs):
-            assert not kwargs
+            assert kwargs == dict(tool_choice='required')
             self.model_calls += 1
             assert self.model_calls == 1
             args = dict(query=DOCUMENT_READINGS[ident], document_id=None, project_id=None,

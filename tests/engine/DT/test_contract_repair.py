@@ -13,7 +13,7 @@ def rejecting_final(monkeypatch, *, failures=1, settled=7, code='INVALID_MODEL_O
     original = Ports.complete
     rejected, feedback = [], []
 
-    async def complete(self, messages, tools, ctx, step):
+    async def complete(self, messages, tools, ctx, step, **kwargs):
         reply = await original(self, messages, tools, ctx, step)
         call = reply['tool_call']
         if call['name'] == 'final_answer':
@@ -22,7 +22,7 @@ def rejecting_final(monkeypatch, *, failures=1, settled=7, code='INVALID_MODEL_O
                 target = bad['tool_call']['arguments']
                 if extra_path in ('claim', 'quote'): target = target['claims'][0]
                 if extra_path == 'quote': target = target['quote_refs'][0]
-                target.update(basis='originals', note='')
+                target.update(undeclared='originals', note='')
                 with pytest.raises(ValueError, match='Invalid tool arguments'):
                     validate_tool_result(bad, tools, None, None)
                 rejected.append(bad)

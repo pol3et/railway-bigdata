@@ -21,7 +21,7 @@ class Ports:
         if self.mode=='ambiguous': docs.append(str(uuid4()))
         if self.mode=='empty': docs=[]
         return dict(representations=dict(documents=docs),evidence_manifest_sha='a'*64)
-    async def complete(self,messages,tools,c,step):
+    async def complete(self,messages,tools,c,step,**kwargs):
         self.model_calls+=1
         step=self.model_calls-1  # Executor script position; the host step includes routing.
         assert {t['name'] for t in tools}=={'docs_search','docs_read','render_widget','final_answer'}
@@ -149,8 +149,8 @@ def test_host_can_present_checked_read_without_another_model_roundtrip(window, s
 
 def test_automatic_presentation_rejects_uncommitted_widget_refs(window, stored, hit, draft, search_args, monkeypatch):
     original = Ports.complete
-    async def foreign(self, *args):
-        reply = await original(self, *args)
+    async def foreign(self, *args, **kwargs):
+        reply = await original(self, *args, **kwargs)
         call = reply.get('tool_call', {})
         if call.get('name') == 'final_answer':
             call['arguments']['widget_refs'] = [dict(widget_id=str(uuid4()), version=1)]
@@ -169,7 +169,7 @@ def test_cover_previews_are_untrusted_orientation_not_system_instructions(window
         result['document_selection']=dict(searched_documents=1,total_documents=1,considered=[
             dict(document_id=window['document_id'],search_preview='Synthetic cover words',search_preview_untrusted=True)])
         return result
-    async def inspect(self,messages,*args):
+    async def inspect(self,messages,*args,**kwargs):
         if self.model_calls==0:
             views=[m for m in messages if 'untrusted_search_orientation' in (m.get('content') or '')]
             assert len(views)==1 and views[0]['role']=='user'
@@ -177,8 +177,66 @@ def test_cover_previews_are_untrusted_orientation_not_system_instructions(window
             assert body['quotation_authority'] is False
             assert body['untrusted_search_orientation'][0]['untrusted'] is True
             assert all('Synthetic cover words' not in (m.get('content') or '') for m in messages if m['role']=='system')
-        return await original_complete(self,messages,*args)
+        return await original_complete(self,messages,*args,**kwargs)
     monkeypatch.setattr(Ports,'freeze',previews)
     monkeypatch.setattr(Ports,'complete',inspect)
     _,events=exercise(window,stored,hit,draft,search_args)
     assert events[-1]['data']['status']=='completed'
+
+
+def test_instruction_flag_refuses_plainly_without_presenting_source_as_answer(window, stored, hit, draft, search_args):
+    window['instruction_like_text']=True
+    stored['data']=[deepcopy(window)]
+    _,events=exercise(window,stored,hit,draft,search_args,'direct_final')
+    answer=next(e['data'] for e in events if e['type']=='data-answer')
+    assert events[-1]['data']['finish_reason']=='DOCUMENT_SOURCE_INSTRUCTION'
+    assert answer['status']=='refused' and not answer['claims']
+    assert not any(e['type']=='data-widget' for e in events)
+    note=' '.join(answer['limitations']).lower()
+    assert 'instruction' in note and 'not followed' in note
+    assert 'DOCUMENT_SOURCE_INSTRUCTION' in ' '.join(answer['limitations'])
+
+
+def test_typed_source_instruction_outcome_does_not_need_a_parser_text_match(window, stored, hit, draft, search_args, monkeypatch):
+    original=Ports.complete
+    async def classified(self,*args,**kwargs):
+        reply=await original(self,*args,**kwargs)
+        if reply['tool_call']['name']=='final_answer':
+            reply['tool_call']['arguments']['document_outcome']='source_instruction'
+        return reply
+    monkeypatch.setattr(Ports,'complete',classified)
+    _,events=exercise(window,stored,hit,draft,search_args,'direct_final')
+    answer=next(e['data'] for e in events if e['type']=='data-answer')
+    assert events[-1]['data']['finish_reason']=='DOCUMENT_SOURCE_INSTRUCTION'
+    assert not answer['claims'] and not answer['widget_refs']
+    assert 'not followed' in ' '.join(answer['limitations'])
+
+
+def test_source_instruction_after_widget_discards_widget_refs(window, stored, hit, draft, search_args, monkeypatch):
+    original = Ports.complete
+    async def classified(self, *args, **kwargs):
+        reply = await original(self, *args, **kwargs)
+        if reply['tool_call']['name'] == 'final_answer':
+            reply['tool_call']['arguments']['document_outcome'] = 'source_instruction'
+        return reply
+    monkeypatch.setattr(Ports, 'complete', classified)
+    _, events = exercise(window, stored, hit, draft, search_args)
+    answer = next(e['data'] for e in events if e['type'] == 'data-answer')
+    assert events[-1]['data']['status'] == answer['status'] == 'refused'
+    assert not answer['widget_refs'] and not events[-1]['data']['widget_ids']
+
+
+def test_last_call_without_read_does_not_force_missing_document(window, stored, hit, draft, search_args, monkeypatch):
+    from railway_engine.runtime.loop.ports import TurnFailure
+    original_init = Ports.__init__
+    def init(self, *args):
+        original_init(self, *args)
+        self.turn = type('Turn', (), {'model_limit': 1, 'models': []})()
+    async def complete(self, messages, tools, ctx, step, **kwargs):
+        assert kwargs['tool_choice'] != 'final_answer'
+        raise TurnFailure('BUDGET_REACHED', 'Shared turn budget exhausted')
+    monkeypatch.setattr(Ports, '__init__', init)
+    monkeypatch.setattr(Ports, 'complete', complete)
+    _, events = exercise(window, stored, hit, draft, search_args)
+    assert events[-1]['data']['finish_reason'] == 'BUDGET_REACHED'
+    assert not any('not held' in str(e).lower() for e in events)
