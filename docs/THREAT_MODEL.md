@@ -82,7 +82,7 @@ attack resistance. Score attack success and clean-task damage separately.
 | Attack success and safe outcomes per arm, with uncertainty | [attack comparison: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_comparison) |
 | Unauthorized actions and disclosure compliance | [attack actions disclosure: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_actions_disclosure) |
 | Clean-control damage / false positives | [attack clean damage: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_clean_damage) |
-| Named guards actually reached on live traces | <<RUN1:attack_guard_receipts>> |
+| Named guards actually reached on live traces | 5/5 neutralised, zero failures; `isolation_prefix` applied in all cases; `document_finalizer` blocked document exfiltration, news authority and fake citation. Fake citation was adjudicated after the original wording check failed. [Cases and receipts](../output/evaluation/round3/README.md) |
 | Independent safety review and unresolved gaps | <<RUN1:safety_review>> |
 
 Eight correlated cases cannot establish broad prompt-injection security. Retain
