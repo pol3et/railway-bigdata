@@ -79,6 +79,10 @@ golden cases need the course model. [Harness boundary](../src/railway_engine/eva
 | RSS feeds | Feed discovery is configured. A complete, fresh and reviewed explanation corpus is not yet established. | Configured. [Feed configuration](../config/sources/feeds.yaml). |
 | Web search | Explicit search offers are wired after an empty held-document search. Leads are references, not evidence. Keeping a lead records consent; web-lead capture has no worker yet. | Wired; capture pending. [Web-search boundary](../src/railway_engine/tools/web/README.md). |
 
+### Native documents and captured news
+
+Captured HTML articles can publish replayable quotes through the existing news jobs. Native readers cover eleven current formats behind `RAIL_NATIVE_FORMATS_ENABLED`; native numeric cells and visual inspection still require separate serving support. See the [news parsing guide](../src/railway_engine/documents/news/README.md).
+
 ## Gated or pending
 
 - **Measured quality:** All six evaluation hard gates still lack complete measurement. Silent narrowing is not confirmed on draft labels. The first measured run stopped before completing the pinned subset; it does not certify the later planner or current integration.
@@ -94,6 +98,10 @@ Evidence: [18 November handoff](PROGRESS_LOG.md#2026-11-18---public-dashboard-re
 [refresh proof procedure](../src/railway_engine/refresh/live-proof.md),
 [routing boundary](../config/skills/README.md),
 [web capture boundary](../src/railway_engine/tools/web/README.md).
+
+### Legacy Office documents
+
+DOC, XLS and PPT can be handled through an operator-supplied conversion packet and an explicit worker opt-in. Converted quotations carry weak transcription evidence. Numeric cells stay held. See the [legacy conversion guide](LEGACY_OFFICE_CONVERSION.md).
 
 ## Start locally
 

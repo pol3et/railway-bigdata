@@ -60,8 +60,8 @@ async def heartbeat_loop(io, ctx, token, cancel, *, last_alive):
             cancel.set()
             return
         if alive is None:
-            # Evidence writes lock the same run row. A bounded lock timeout is
-            # inconclusive until the unchanged 15s lease window ends.
+            # A terminal operation may briefly lock the producer control row.
+            # A bounded lock timeout is inconclusive until the 15s lease ends.
             logging.getLogger(__name__).warning('Heartbeat check delayed by a bounded row lock')
             if time.monotonic()-last_alive<12:
                 continue

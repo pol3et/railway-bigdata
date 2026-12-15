@@ -129,6 +129,25 @@
           "preserve_publisher_flags": true,
           "null_is_not_zero": true
         }
+      },
+      {
+        "id": "b88f6a9b-9b1d-56e5-81cc-51d71e21997c",
+        "version": 1,
+        "status": "proposed",
+        "semantics_key": "flow_interurban_passengers_native",
+        "measure_kind": "flow",
+        "unit_code": "MIO_PAS",
+        "unit_dimension": "passenger_count",
+        "scale_to_base": "1000000",
+        "additive_axes": [
+          "time"
+        ],
+        "time_rollup": "sum",
+        "geo_rollup": "none",
+        "flag_rules": {
+          "preserve_publisher_flags": true,
+          "null_is_not_zero": true
+        }
       }
     ],
     "metric": [
@@ -167,6 +186,24 @@
         "label": "Rail freight tonne-kilometres",
         "definition": "Goods carried by rail multiplied by distance travelled, measured in million tonne-kilometres.",
         "semantics_id": "f004bcd0-b5f7-59cf-8306-f20872e92554"
+      },
+      {
+        "id": "d0e199f2-a7cf-592b-b66c-e91f7b64acd6",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.interurban_passenger_km",
+        "label": "Interurban rail passenger kilometres (KSH)",
+        "definition": "KSH train-only interurban passenger transport; not assumed equivalent to Eurostat reporting.",
+        "semantics_id": "697943e5-bbdb-5045-ab84-6ad73a91302c"
+      },
+      {
+        "id": "968774b4-f5b3-5079-8309-d2a04a2c175f",
+        "version": 1,
+        "status": "proposed",
+        "metric_key": "rail.interurban_passengers",
+        "label": "Interurban rail passengers (KSH)",
+        "definition": "KSH train-only interurban passenger counts, in native millions; not assumed equivalent to Eurostat reporting.",
+        "semantics_id": "b88f6a9b-9b1d-56e5-81cc-51d71e21997c"
       }
     ],
     "metric_binding": [
@@ -429,6 +466,68 @@
         "population_note": null,
         "definition_note": null,
         "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      },
+      {
+        "id": "a41e8c7a-b04d-5bb5-8643-b66e0a945ef9",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "ksh.sza0016.interurban_passenger_km",
+        "metric_id": "d0e199f2-a7cf-592b-b66c-e91f7b64acd6",
+        "dataset_id": "672967d5-fed0-54ea-85c3-d43553d3bb5f",
+        "native_filter": {
+          "freq": "A",
+          "unit": "MIO_PKM"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "697943e5-bbdb-5045-ab84-6ad73a91302c",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.passenger_km.interurban",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU"
+          ]
+        },
+        "population_note": "Interurban passenger transport",
+        "definition_note": "Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting.",
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
+      },
+      {
+        "id": "05f09436-495a-5975-8680-4f8cf5be1ad9",
+        "version": 1,
+        "status": "proposed",
+        "binding_key": "ksh.sza0016.interurban_passengers",
+        "metric_id": "968774b4-f5b3-5079-8309-d2a04a2c175f",
+        "dataset_id": "672967d5-fed0-54ea-85c3-d43553d3bb5f",
+        "native_filter": {
+          "freq": "A",
+          "unit": "MIO_PAS"
+        },
+        "dimension_map": {
+          "geo": "geo",
+          "time": "TIME_PERIOD",
+          "freq": "freq"
+        },
+        "frequency": "A",
+        "semantics_id": "b88f6a9b-9b1d-56e5-81cc-51d71e21997c",
+        "conversion_scale": "1",
+        "conversion_offset": "0",
+        "comparability_class": "rail.passengers.interurban",
+        "compiled_from_source_ids": [],
+        "default_codes": {
+          "geo": [
+            "HU"
+          ]
+        },
+        "population_note": "Interurban passenger transport",
+        "definition_note": "Train columns only. Interurban definition is not assumed equivalent to Eurostat annual or quarterly reporting.",
+        "rationale": "Hand-curated from the checkpoint source contract; acceptance requires published series metadata."
       }
     ],
     "preference_policy": [
@@ -493,6 +592,36 @@
         "tie_behaviour": "require_choice",
         "agreement_tolerance": "0",
         "rationale": "One comparable binding across requested geographies; native frequency only. No publisher check in this release."
+      },
+      {
+        "id": "6b551b77-5f49-5c80-b6ba-ea538e012d43",
+        "version": 1,
+        "status": "proposed",
+        "policy_key": "interurban_pkm_national",
+        "metric_id": "d0e199f2-a7cf-592b-b66c-e91f7b64acd6",
+        "scope": {
+          "primary_classes": {
+            "A": "rail.passenger_km.interurban"
+          }
+        },
+        "tie_behaviour": "require_choice",
+        "agreement_tolerance": "0",
+        "rationale": "National definition for separate native display; Eurostat is a second distinct metric, never a gap replacement."
+      },
+      {
+        "id": "882b4524-0c2c-527a-a852-ccdd6c92146c",
+        "version": 1,
+        "status": "proposed",
+        "policy_key": "interurban_passengers_national",
+        "metric_id": "968774b4-f5b3-5079-8309-d2a04a2c175f",
+        "scope": {
+          "primary_classes": {
+            "A": "rail.passengers.interurban"
+          }
+        },
+        "tie_behaviour": "require_choice",
+        "agreement_tolerance": "0",
+        "rationale": "National definition for separate native display; Eurostat is a second distinct metric, never a gap replacement."
       }
     ],
     "preference_rule": [
@@ -583,6 +712,28 @@
         },
         "version": 1,
         "status": "proposed"
+      },
+      {
+        "policy_id": "6b551b77-5f49-5c80-b6ba-ea538e012d43",
+        "binding_id": "a41e8c7a-b04d-5bb5-8643-b66e0a945ef9",
+        "status": "proposed",
+        "version": 1,
+        "use_when": "always",
+        "conditions": {
+          "frequency": "A"
+        },
+        "ordinal": 0
+      },
+      {
+        "policy_id": "882b4524-0c2c-527a-a852-ccdd6c92146c",
+        "binding_id": "05f09436-495a-5975-8680-4f8cf5be1ad9",
+        "status": "proposed",
+        "version": 1,
+        "use_when": "always",
+        "conditions": {
+          "frequency": "A"
+        },
+        "ordinal": 0
       }
     ],
     "term": [

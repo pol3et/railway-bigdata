@@ -31,6 +31,7 @@ def catalogue():
         for row in values:
             row["status"] = "accepted"
     snapshot.update(series=[], observations=[], projects=[])
+    native_series = set()
     for b in snapshot["bindings"]:
         b.update(
             publisher_id="fixture-publisher",
@@ -38,6 +39,10 @@ def catalogue():
             source_key="eurostat-statistics",
         )
         for geo in ["HU"] if b["binding_key"].startswith("ksh.") else ["HU", "AT"]:
+            identity = (b['dataset_id'], b['frequency'], json.dumps(b['native_filter'], sort_keys=True), geo)
+            if identity in native_series:
+                continue
+            native_series.add(identity)
             sid = b["binding_key"] + ":" + geo
             snapshot["series"].append(
                 {

@@ -1,0 +1,39 @@
+{
+  "schema_version": "railway-parsing-comparison/1",
+  "before_revision": "8ea5260fe4fc16d3b11f4e05567b01e4f33935ba",
+  "after_revision": "ede9b3987839ed30cbf1ee679699c3e76d54e59b",
+  "reader": "text_layer",
+  "reader_merge_revision": "0ef68a9250da31333c34ad711e38c5b3a8fb5381",
+  "same_scorer": true,
+  "same_labels": true,
+  "same_source_bytes": true,
+  "all_results_equal_except_generated_utc": true,
+  "before_matches_a1_probe": true,
+  "python": "3.12.15",
+  "packages": {
+    "pdfplumber": "0.11.10",
+    "pdfminer.six": "20260107",
+    "lingua-language-detector": "2.2.0",
+    "numpy": "2.5.5",
+    "pypdfium2": "5.15.2",
+    "pypdf": "7.1.0",
+    "Pillow": "13.0.0",
+    "jsonschema": "4.25.1",
+    "PyYAML": "6.0.3",
+    "pytest": "9.0.1",
+    "psycopg": "3.3.9",
+    "sqlparse": "0.6.0"
+  },
+  "input_sha256": {
+    "src/railway_engine/evaluation/documents/a1_score.py": "40befb037441fb5d926ff5d9755a900d8aab38bb19601dd18ccbbe46b2aa76a1",
+    "src/railway_engine/evaluation/documents/fixtures/a1-assignment.json": "a97325243e15b5c6443379a501dbed6e795f2b23e7f2de81a21c48a660ddd0d5",
+    "src/railway_engine/evaluation/documents/fixtures/a1-snippet-labels.json": "1783f126ec3c681e7b28535498c6185acc4954d3ff911562f6a43dd9a17d7ea6",
+    "src/railway_engine/evaluation/documents/fixtures/a1-sources.json": "f2af4c84fd1b8192ab9343cabcc0a20f86de61de4c306902909c7f3a461b43e3"
+  },
+  "artifacts_sha256": {
+    "after/results.json": "6b5d4f93f2e8412becc12c32765961b715571b73f516ad6338608cc66aaddd67",
+    "after/results.md": "6002a31585def5bd9628ab08051d3acbd4952a70a18d23189fe292a59db3aa00",
+    "before/results.json": "8da8957d1ec3c191615fbf21c7bb8b47aa6150c505d227770953e0c9dbc8f320",
+    "before/results.md": "6002a31585def5bd9628ab08051d3acbd4952a70a18d23189fe292a59db3aa00"
+  }
+}

@@ -14,6 +14,23 @@ def recipe_snapshot():
     """Add explicit synthetic single-year rows for the design's 2019/2022 cards."""
     from .arithmetic_fixtures import arithmetic_snapshot
     result = arithmetic_snapshot()
+    # Separate catalogue bindings can address one physical national series.
+    national_series = set()
+    for binding in result['bindings']:
+        if not binding['binding_key'].startswith('ksh.'):
+            continue
+        dimensions = binding['native_filter'] | {'geo': 'HU'}
+        identity = (binding['dataset_id'], tuple(sorted(dimensions.items())))
+        if identity in national_series:
+            continue
+        national_series.add(identity)
+        sid = str(uuid5(NAMESPACE_URL, 'recipe-national-' + str(identity)))
+        result['series'].append(dict(id=sid, dataset_id=binding['dataset_id'], frequency='A', dimensions=dimensions))
+        for year in range(2010, 2021):
+            record = str(uuid5(NAMESPACE_URL, sid + str(year)))
+            result['observations'].append(dict(series_id=sid, period_key=str(year), record_id=record,
+                evidence_id=str(uuid5(NAMESPACE_URL, 'recipe-evidence-' + record)), has_value=True,
+                value_num=str(year - 2000), value_status='observed', missing_reason=None, flags=[], cell_flags=[]))
     for row in list(result['observations']):
         if row['period_key'] != '2014': continue
         for year in ('2019', '2022'):
@@ -51,7 +68,7 @@ def test_recipe_cards_compile_every_accepted_ask_and_option():
     cards = sorted((folder / 'recipes').glob('*.yaml'))
     assert {p.stem for p in cards} == {'compare', 'rank', 'multilingual', 'not-held', 'partial', 'follow-up', 'ambiguity', 'no-total',
         'growth-top5','country-gap','ratio','published-share','cagr','trailing-window','quarterly-rollup','filter-sort','unweighted-statistic','wire-origins',
-        'time-statistics','requested-unit','yearly-growth'}
+        'time-statistics','requested-unit','yearly-growth','national-first'}
     counts = {}
     for path in cards:
         card = json.loads(path.read_text())
@@ -70,3 +87,4 @@ def test_recipe_cards_compile_every_accepted_ask_and_option():
             counts[path.stem] = len(pipeline.expected_cells)
     assert counts['compare'] == 12
     assert counts['rank'] == 32
+    assert counts['national-first'] == 22

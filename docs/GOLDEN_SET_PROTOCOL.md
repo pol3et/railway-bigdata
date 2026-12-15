@@ -1,4 +1,68 @@
-# GAP-043 Golden Set Protocol
+# Golden set protocol
+
+## Current engine defense set
+
+The canonical engine set is [defense-v1.json](../src/railway_engine/evaluation/golden/defense-v1.json).
+It retains 60 answer records: 55 confirmed cases across 15 families and five
+excluded records. One A3 passage-relevance pair is separate. Eight derived clean
+attack controls are execution inputs, not additional independent labels.
+
+| Round | Who and what | Recorded time | Provenance |
+|---|---|---|---|
+| Round 1 | 25 manually confirmed engine questions and expected values, refusals or effects. The committed record identifies a confirming actor UUID; its mapping to a named person is **to confirm**. | 16 November 2026 | Each original payload hash, `confirmed_by`, `confirmed_at`, corpus and state pins are retained. |
+| A2 | Andrey reviewed issued options and sources, could reword a question or supply an alternative answer, and marked realism and uncertainty. 30 of 35 returned cases are eligible. | Labels saved 8–9 December; export 9 December 2026 at 11:53:27Z | Issued case-file hashes, page-build hash, return hash, labeller hash and each original choice are retained. |
+| A3 | Andrey's Koralm relevance task supplies one independently confirmed, blind passage pair, counted separately from answer questions. | The set retains the return hash and label, but does not establish a labelling timestamp. **To confirm** from the original return. | Issued bundle identity, opened evidence and human-confirmation fields are retained. |
+
+The A2 task used English source cards beside original evidence. A selected option
+is a human confirmation of an assisted label, not proof that the person authored
+the question or answer unaided. Do not equate these labels with unassisted gold.
+See [the A2 task](../tasks/andrey/A2-golden-round-2.md) and
+[the importer](../src/railway_engine/evaluation/checkpoint/golden.py).
+
+Excluded records remain in the file, with their reason:
+
+- `r2-redo-conflict-hu-1`: unrealistic.
+- `r2-projects-corridor-missing-links`, `r2-projects-koralm-ridership`,
+  `r2-new-compare-hu-at-change`, `r2-new-notheld-at-network`: unsure.
+
+Answerability is explicitly true for 19 eligible cases, false for 11 and unknown
+for 25. Unknowns stay outside refusal denominators. Keep human `other` answers
+verbatim even when they disagree with the intended task; explain disagreements
+rather than silently rewriting the reference.
+
+## Held-out status and exposure limits
+
+The intended separation is development material for prompt/skill tuning and sealed
+cases for evaluation. The database's `guard_exposure` rejects tuning exposures
+(`prompt_manifest`, `proposer_version`, `few_shot`) for held-out cases.
+`guard_case` prevents exposed development cases or groups from promotion and
+keeps groups and twins in one set. Evaluation runs record exposure receipts;
+final qualification requires a verified three-arm gate. Labels and original
+source/state pins must not be rebound to fit a later answer.
+
+These controls establish the recorded workflow, not a complete historical proof
+of non-exposure. Questions and expected answers are committed and visible to
+maintainers. This documentation audit also read representative cases. Prior QA,
+demo and repair inputs must be reconciled with prompt manifests, skill revisions
+and exposure receipts before claiming every case was unseen during tuning.
+A sealed label alone does not establish that claim. Held-out audit outcome:
+<<RUN1:held_out_audit>>. Report exposed or unverified cases separately, and do not
+use them to claim an uncontaminated test score. The demo script is demonstration
+material, not evidence of held-out status.
+
+Before measurement, freeze model, prompts, skills, source and state hashes. Use
+identical pins for all arms; retain invalid, failed and no-response attempts.
+If a question or group was used to tune behavior, record that exposure and exclude
+it from the uncontaminated cohort. Report both the scheduled and eligible counts.
+Human judge agreement is a separate A5 task; it is not supplied by A2 or A3.
+See [evaluation](EVALUATION.md) and [the results skeleton](defense/REPORT.md).
+
+## Historical news protocol
+
+The following GAP-043 protocol concerns the retired news harness, not the current
+engine defense set. Its synthetic-fixture caveat does not describe defense-v1.
+
+# GAP-043 historical news protocol
 
 This protocol is for the future real labeled corpus. The current PR ships only
 the deterministic harness plus a small synthetic seed fixture. The synthetic

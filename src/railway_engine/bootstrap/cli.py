@@ -22,9 +22,14 @@ def main(argv=None):
     parser=argparse.ArgumentParser(prog='railway_engine bootstrap')
     sub=parser.add_subparsers(dest='command',required=True)
     sub.add_parser('load')
+    news = sub.add_parser('load-news', help='explicitly import retained opening news into keyword search')
+    news.add_argument('--lane', help='already-started quickstart lane')
     check=sub.add_parser('profile-check');check.add_argument('--record',required=True,type=Path)
     qualification=sub.add_parser('qualify');qualification.add_argument('--profile',required=True,choices=('hosted','course'))
     args=parser.parse_args(argv)
+    if args.command=='load-news':
+        from .quickstart_news import main as load_news
+        return load_news(['--lane', args.lane] if args.lane else [])
     if args.command=='profile-check':
         print(json.dumps(profile_check(args.record)));return 0
     if args.command=='qualify':

@@ -96,3 +96,28 @@ It owns only the `b-demo` stack, using ports 3000 and 55411.
 Preparation uses `scripts/images build --lane b-demo --output output/demo-images.json`
 with `RAIL_RAW_ROOT` and `RAIL_MODEL_CACHE_ROOT` configured on T9. Rebuild after
 changing image inputs. `RAIL_IMAGES_MANIFEST` can select another verified manifest.
+
+## Contributions and defense artifacts
+
+Start with [Why an LLM](tasks/team/defense-kit/why-an-llm.md),
+[the defense story](tasks/team/defense-kit/what-we-defend.md),
+[the talk outline](tasks/team/defense-kit/talk-outline.md),
+[the results report](docs/defense/REPORT.md),
+[Autonomy](docs/AUTONOMY.md), [the threat model](docs/THREAT_MODEL.md) and
+[label provenance](docs/GOLDEN_SET_PROTOCOL.md).
+
+Rows distinguish recorded work from tasks still needing each person's confirmation.
+Merged PR author means repository authorship, not a complete attribution of human
+versus assisted implementation. Each person should confirm their row under
+[T3](tasks/team/T3-readme-contributions.md).
+
+| Person | Recorded contribution and remaining confirmation | Evidence |
+|---|---|---|
+| Nikita Mazein (`pol3et`) | Author of merged engine/approval/evaluation fixes and team materials; final report, slides and exact personal scope **(to confirm)** | [Task list](tasks/nikita/README.md); merged PRs [#7](https://github.com/pol3et/railway-bigdata/pull/7), [#8](https://github.com/pol3et/railway-bigdata/pull/8), [#9](https://github.com/pol3et/railway-bigdata/pull/9), [#10](https://github.com/pol3et/railway-bigdata/pull/10), [#11](https://github.com/pol3et/railway-bigdata/pull/11), [#12](https://github.com/pol3et/railway-bigdata/pull/12), [#13](https://github.com/pol3et/railway-bigdata/pull/13), [#14](https://github.com/pol3et/railway-bigdata/pull/14), [#15](https://github.com/pol3et/railway-bigdata/pull/15), [#16](https://github.com/pol3et/railway-bigdata/pull/16), [#17](https://github.com/pol3et/railway-bigdata/pull/17), [#18](https://github.com/pol3et/railway-bigdata/pull/18), [#19](https://github.com/pol3et/railway-bigdata/pull/19), [#20](https://github.com/pol3et/railway-bigdata/pull/20), [#21](https://github.com/pol3et/railway-bigdata/pull/21) |
+| Andrey | A2 question review and A3 relevance return retained by evaluation; table labels, testing, judge check and re-check completion **(to confirm)** | [Task list](tasks/andrey/README.md); [set provenance](src/railway_engine/evaluation/golden/defense-v1.json); [A2](tasks/andrey/A2-golden-round-2.md), [A3](tasks/andrey/A3-koralm-passage.md) |
+| Lev (`LCDH997`, identity to confirm) | Author of merged Eurostat electrification profile; news/native and legacy parser work remains in open PRs; install receipt, measurement and safety review **(to confirm)** | [Task list](tasks/lev/README.md); merged [#2](https://github.com/pol3et/railway-bigdata/pull/2); open [#3](https://github.com/pol3et/railway-bigdata/pull/3), [#4](https://github.com/pol3et/railway-bigdata/pull/4) |
+
+The report retains measured-result placeholders until evidence is available.
+Slides, checked offline recording, rehearsal and the final freeze tag/revision
+remain pending: <<RUN1:slides>>, <<RUN1:backup_recording>>, <<RUN1:rehearsal>>,
+<<RUN1:freeze_revision>>. No placeholder is a claim of completion.

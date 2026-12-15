@@ -452,6 +452,14 @@
       "owner": "PA"
     },
     {
+      "file": "0054b_stream_heartbeat_lock.sql",
+      "owner": "ST"
+    },
+    {
+      "file": "0054c_stream_publication_fence.sql",
+      "owner": "ST"
+    },
+    {
       "file": "0055e_eval_passage_evidence.sql",
       "owner": "BL"
     }

@@ -44,3 +44,16 @@ def continuation_payload(processor_key, handoff):
         from railway_engine.documents.images import renderer_config
         return {'artifact_sha':handoff['artifact_sha256'], 'renderer_config':renderer_config()}
     return handoff
+
+
+def document_processors(media_type, trigger, *, fetch_processor='acq.fetch@1'):
+    """Native inputs use the registered parse pair; page images remain PDF-only."""
+    parse = 'doc.parse_on_request@1' if trigger == 'on_request' else 'doc.parse@1'
+    if trigger == 'on_request' and fetch_processor == 'acq.fetch@2':
+        parse = 'doc.parse_on_request@2'
+    if media_type == 'application/pdf':
+        return ['doc.page_images@1', parse]
+    if media_type == 'application/warc':
+        return [parse]
+    from railway_engine.documents.native.policy import enabled, media_types
+    return [parse] if enabled() and media_type in media_types() else []

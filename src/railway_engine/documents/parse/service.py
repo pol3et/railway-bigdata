@@ -81,7 +81,8 @@ class ParseService:
                     draft,
                     images,
                     self.reading_context,
-                    settings={"policy": self.policy, "hints": hints},
+                    settings={"policy": self.policy, "hints": hints,
+                              **getattr(self.parser, "recipe_settings", {})},
                     code_path=__file__,
                 )
                 with connection.cursor(row_factory=psycopg.rows.tuple_row) as cur:
@@ -234,6 +235,20 @@ def configured_service(ctx, payload):
     its normal job_runner capability. Provisioning roles is outside this package.
     Metadata reads use the explicitly configured read-only connection.
     """
+    if payload["media_type"] == "application/warc":
+        from railway_engine.documents.news.parse_service import configured_news_service
+
+        with configured_news_service(ctx, payload) as service:
+            yield service
+        return
+
+    from railway_engine.documents.native.admission import FORMATS
+    if payload["media_type"] in {f.media_type for f in FORMATS}:
+        from railway_engine.documents.native.service import configured_native_service
+        with configured_native_service(ctx, payload) as service:
+            yield service
+        return
+
     from railway_engine.documents.images import PageImages, renderer_config
     from railway_engine.documents.tables import ScanReader, TableNormalizer
     from railway_engine.storage import Storage

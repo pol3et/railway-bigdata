@@ -1,90 +1,84 @@
 # What we defend on 16 December
 
-Read this first. It is one page. Everyone on the team must be able to answer questions about every part.
-Numbers marked `[number from the 13 Dec run]` do not exist yet. They are filled after the 11 and 13 Dec runs.
+A researcher preparing a European railway briefing asks whether a statistic or
+project statement has enough evidence to include. We return held evidence with
+checked numbers or quotations, or explain what is missing. Read
+[why an LLM](why-an-llm.md) for the alternatives and reference examples.
 
-## The user and the decision
-
-- **User:** a researcher who prepares a briefing about European railways.
-- **Decision:** can a statement go into the briefing? Two kinds of statement:
-  - a statistic, for example "passenger-km in Hungary and Austria, 2010 to 2014";
-  - a project fact, for example "what did the audit say about Koralm railway cost and schedule?"
-- **What the system gives back:** an answer where every number can be checked, with a citation to the source,
-  a chart when it helps, or a clear statement that the data is not held.
-
-## Why an LLM, and not rules or a dashboard
-
-- Questions come as free text, in three languages, with typos ("hungurary"). A form or a dashboard needs the user to know
-  the table, the measure and the country code first.
-- The system must find the right table, compare sources, read German audit text and explain a gap. Fixed rules cannot cover that.
-- The model does not do the arithmetic and does not own the facts. Code reads the database, computes the numbers and checks
-  that every claim points to stored evidence. The model chooses tools and writes the explanation.
-- Output that code uses follows a JSON schema (`contracts/schema/answer.schema.json`). Invalid output is rejected.
-
-## The system in six boxes
+## What ships
 
 ```mermaid
 flowchart LR
-    RAW[Raw captures<br/>files stored by hash] --> DB[(Database<br/>Postgres + pgvector)]
-    DB --> TOOLS[Tools with contracts<br/>21 JSON schemas]
-    TOOLS --> LOOP[Agent loop with limits<br/>time, model calls, tool calls]
-    LOOP --> ANS[Answer<br/>checked numbers, citations, charts]
-    ANS --> WEB[Web app<br/>chat, source viewer, charts]
+    RAW[Unchanged captures] --> DB[(Postgres evidence)]
+    DB --> TOOLS[Tools scoped to the selected skill]
+    TOOLS --> LOOP[Bounded agent loop]
+    LOOP --> ANS[Checked answer and source links]
+    ANS --> WEB[Chat, saved charts and approval preview]
 ```
 
-1. **Raw captures.** Publisher files are stored unchanged and named by their content hash. Nothing is edited.
-2. **Database.** Statistics, documents, passages and a call log live in Postgres. Documents have optional BGE-M3 vectors.
-3. **Tools.** The model can only act through 21 tools, each with a written contract (`contracts/tools/`).
-4. **Agent loop.** Hand-written, about 7,400 lines with the model gateway. It stops at 45 seconds, 20 model calls or
-   16 tool calls (`config/evaluation/defense.json`). Pydantic AI is pinned but unused; moving to it is planned after the defense.
-5. **Answer.** Numbers come from code. Each claim carries evidence ids. The answer says "not held" when it is.
-6. **Web app.** Next.js chat with a source viewer. Saved reports can be reopened.
+The model interprets language and chooses permitted tools. Code executes
+statistics plans, arithmetic, quote checks and saved-work permissions. Raw
+captures retain content hashes. Search can use keyword retrieval and available
+vectors; do not claim vector coverage without the run's retrieval evidence.
+The actual model-visible tools and approval boundary are in
+[Autonomy](../../../docs/AUTONOMY.md).
 
-Search is Postgres keyword search, with vector search fused in when embeddings exist. Without embeddings it falls back to
-keyword only and says so in the answer limits.
+Merged delivery includes saved-work approval (#7), comparison and blind judging
+(#8, #10), document coverage (#9), label confirmation fixes (#11), chart sources
+and the demo harness (#12), visible model/cost and guard names (#13), evaluation
+alignment (#14), document-query and hosted-plan repairs (#15, #16), team boards
+and the course-model task (#17, #18, #21), clean-start fixes (#19), and approved
+country, period and chart-type edits (#20). These are implementation milestones,
+not proof that every live question succeeds. PR links are in the
+[README contributions](../../../README.md#contributions-and-defense-artifacts).
 
-## Sources disagree: no fixed ranking
+## Evidence and measurement
 
-The system does not rank publishers in code. At run time it shows each publisher's value, says which one it uses and why,
-and flags the disagreement. Whether the golden set covers this well is part of the error analysis.
+The engine answers from accepted Eurostat and KSH statistics and stored document
+passages. The committed [quickstart receipt](../../../output/evidence/quickstart-2026-12-14.json)
+records nine supported PDFs, 1,037 physical pages and 39,575 passages; the bundle's
+eleven PDFs are not eleven successfully parsed reports. These are inventory
+counts, not extraction accuracy or answer-quality scores.
 
-## The data we hold
+The [protocol](../../../docs/GOLDEN_SET_PROTOCOL.md) records 55 confirmed cases,
+five excluded records and a separate relevance pair. It also explains the
+unresolved held-out audit. Eight attacks have eight derived clean controls.
 
-| Kind | What | Status |
-|---|---|---|
-| Statistics | Eurostat rail passenger and freight tables for Hungary and Austria; a Hungarian statistics office table is configured | Loaded in the engine |
-| Documents | One German audit report on the Koralm railway; about 11 real PDFs planned (German, Hungarian, English) | Documents loading is planned for 8 Dec |
-| Not in the engine | Statistik Austria, World Bank, UIC statistics | Missing |
-| News | Captured but not published to the answers | Missing |
+[Evaluation](../../../docs/EVALUATION.md) compares `lexical` (keyword retrieval,
+one structured model call and binding checks), `bounded` (declared guard
+ablation) and `engine` (full declared guards). Statistics retains typed execution
+in both agent arms. This is an ablation, not a before/after-fixes experiment.
+The independent judge still needs a real A5 human-agreement result.
 
-Publisher flags are kept. A confidential cell (flag C) is marked suppressed, not shown as zero.
+All measured defense claims come from [REPORT.md](../../../docs/defense/REPORT.md):
+quality <<RUN1:quality_by_arm>>, first-try/repair validity <<RUN1:validity>>,
+guard effectiveness <<RUN1:attack_comparison>>, human agreement
+<<RUN1:judge_agreement>>, cost/latency <<RUN1:cost_latency>>. Unfilled slots are
+pending evidence and must not be spoken as results. Scripted runs establish
+mechanics only; earlier live QA is not the full frozen comparison.
 
-## How we measure
+## Demo story
 
-- **Golden set:** hand-labelled questions never used in prompts. Target is 50 or more `[number from the 13 Dec run]`.
-  Includes "not held" cases, conflicting sources and attacks.
-- **Three systems on the same set, one command:**
-  1. `lexical` = baseline: keyword search, one model call, no tools.
-  2. `bounded` = agent with tools and limits, no guards.
-  3. `engine` = the agent plus source isolation and claim checks.
-- **Judge check:** code scores numbers and ids. A model judge is compared with Andrey's labels
-  (agreement `[number from the 13 Dec run]`).
-- **Parsing check:** 10 real pages, 37 labelled boxes, labelled before any parser output was shown.
-- **Attacks:** documents with planted instructions. Compare `bounded` and `engine`.
-- **Also reported:** share of valid outputs, retrieval scored apart from the answer, cost and latency per question.
+Follow the [timed acceptance script](../../../tests/acceptance/demo/DEMO_SCRIPT.md):
+show a comparison and its original cell; propose an index edit and accept its
+preview; open a stored audit quotation and physical page; reload the report;
+show the selected model and cost. Approval leaves saved work unchanged until a
+person accepts. Broad chart edits shipped, but a passing second-device rehearsal
+must be supplied separately. Demo outcome: <<RUN1:demo_outcome>>.
 
-## The demo story
+## Known limits
 
-1. Compare Hungary and Austria passenger-km with a chart and the change per country.
-2. Ask about Koralm project cost; the answer cites a page of the German audit report.
-3. Ask for something we do not hold, or hit it with a planted instruction. It says not held, or refuses.
+These match the [board limits](../../../docs/status.json); planned work is not shipped evidence.
 
-## Known limits (say them first, before a grader finds them)
+- News is captured but not yet published for search; parser integration remains open.
+- Search results replay, but discovered web pages are not captured for later reuse.
+- English documents and language-aware search exist; publisher English editions are not linked or preferred.
+- Checked quotes and project links exist; promised-versus-actual claim-to-statistic comparisons do not yet ship.
+- Statistik Austria, World Bank and UIC collectors do not feed the answering catalogue.
+- The Eurostat electrification profile is manual; acceptance and scheduling are pending.
 
-- Every recorded run so far is scripted or synthetic. Real model results come from the 11 and 13 Dec runs.
-- Statistik Austria is not in the engine and news is not published.
-- The parsing gold is small: 10 pages, 37 boxes.
-- The course model is optional. If it is not reachable, results come from another model and we say which.
-- The agent loop and gateway are hand-written. Tracing with OpenTelemetry (spans to Phoenix) is planned, not built.
-- A human-approval step for exporting a report is planned and is not in the code yet.
-- The first measured numbers may be weak. The story is baseline, agent, agent with guards, then after fixes.
+Additional defense limits: parsing labels cover a small sample; no completed full
+live comparison, human judge agreement or independent safety review is asserted
+here. The application has one local user, no public export/publish feature and
+no demonstrated end-to-end secret-exfiltration defense. Quote identity checks do
+not prove entailment. See [the threat model](../../../docs/THREAT_MODEL.md).

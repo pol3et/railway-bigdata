@@ -11,6 +11,7 @@ from jsonschema import ValidationError
 import psycopg
 
 from . import Catalogue, CatalogueError, accept_reference, validate_reference
+from .reference import import_reference
 
 
 def main(argv=None):
@@ -24,6 +25,9 @@ def main(argv=None):
     )
     for name in ("actor-id", "workspace-id", "request-id", "reason"):
         accept.add_argument("--" + name, required=True)
+    proposal = commands.add_parser("import-proposal", help="Import and validate missing shipped reference proposals; no acceptance")
+    for name in ("actor-id", "workspace-id", "request-id", "reason"):
+        proposal.add_argument("--" + name, required=True)
     search = commands.add_parser("search")
     search.add_argument("query")
     search.add_argument(
@@ -53,6 +57,7 @@ def main(argv=None):
     variable = {
         "validate": "RAIL_ADMIN_RO_DATABASE_URL",
         "accept": "RAIL_MIGRATOR_DATABASE_URL",
+        "import-proposal": "RAIL_MIGRATOR_DATABASE_URL",
         "search": "RAIL_EVIDENCE_DATABASE_URL",
     }[args.command]
     url = os.environ.get(variable)
@@ -63,8 +68,8 @@ def main(argv=None):
         with psycopg.connect(url) as db:
             if args.command == "validate":
                 result = validate_reference(db)
-            elif args.command == "accept":
-                result = accept_reference(
+            elif args.command in ("accept", "import-proposal"):
+                result = (accept_reference if args.command == "accept" else import_reference)(
                     db,
                     actor_id=args.actor_id,
                     workspace_id=args.workspace_id,

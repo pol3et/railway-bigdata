@@ -107,3 +107,22 @@ def test_http_utf8_without_meta_preserves_hungarian_words():
         resolve_html_region(source.encode(), result["blocks"][0]["regions"][0])
         == result["blocks"][0]["text"]
     )
+
+
+def test_page_wide_form_preserves_article_and_excludes_controls():
+    from railway_engine.documents.news.html import resolve_html_region
+
+    source = '''<html lang="de"><body><form method="post">
+      <input type="hidden" value="internal state">
+      <nav><p>Navigation</p></nav>
+      <h1>Opening celebrations</h1><p>The two cities celebrate together.</p>
+      <select><option>Subscribe</option></select>
+      <textarea>Type a message</textarea><button>Submit</button>
+      <p hidden>Hidden copy</p><footer><p>Cookies</p></footer>
+    </form></body></html>'''
+    result = article(source)
+    assert [b["text"] for b in result["blocks"]] == [
+        "Opening celebrations", "The two cities celebrate together.",
+    ]
+    for block in result["blocks"]:
+        assert resolve_html_region(source.encode(), block["regions"][0]) == block["text"]

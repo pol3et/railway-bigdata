@@ -1,0 +1,24 @@
+{
+  "version": "legacy-conversion/1",
+  "original_sha256": "3b3f2861b2a171e297f954c2bb3c0ad994d7eddcd49bb0c1caf3d61a6b521e2f",
+  "converted_sha256": "96cec10509928cb62ef48d9553a7a9f46e90075024397b599f50c67076da3f82",
+  "converted_media_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "converter_version": "LibreOffice 7.4.7.2 40(Build:2)",
+  "mode": "native",
+  "native_failure": null,
+  "original_media_type": "application/vnd.ms-excel",
+  "image_digest": "sha256:cedbb4c57f1e8eb6158aea04eb1884ce888a95552edb060263fd17f5d044aeb8",
+  "policy": {
+    "version": "legacy-isolation/1",
+    "network": "none",
+    "memory_mib": 512,
+    "cpus": 1,
+    "pids": 64,
+    "wall_seconds": 60,
+    "file_bytes": 33554432,
+    "macro_execution": "disabled",
+    "input": "read_only"
+  },
+  "effective_strength": "text_layer_unchecked",
+  "numeric_eligibility": "unqualified"
+}

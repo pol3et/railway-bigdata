@@ -6,6 +6,16 @@ task. Automatic fallback between profiles is not implemented: the uncalled
 `select_profile` helper was removed (PR #75). Task-level switching, if added, belongs
 to the host; this library never switches a running task.
 
+Model tool arguments follow a reject-and-repair policy: the gateway checks the
+declared schema, including `additionalProperties: false`, before accepting a
+result. Extra fields are never passed to tools or quotation finalization.
+Document answering permits one corrective model call after a schema rejection
+with a known, settled cost and no unresolved attempt. It retains the checked
+read history, includes the rejected call's cost, and uses the original tools,
+call limit and deadline. Provider errors and unknown usage are not retried.
+The corrected answer still passes all schema, quotation-offset, evidence and
+committed-widget checks; another rejected response ends the turn.
+
 `ModelRunRef` uses the frozen tagged agent/job shape. The host supplies workspace,
 registered system source, role settings, profile identity/family and R's `Storage`.
 `room_left(role)` returns only `money_left`, `calls_left_today`, and `state`.

@@ -89,11 +89,30 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
             messages.insert(1,dict(role='user',content=json.dumps(
                 dict(untrusted_search_orientation=previews,quotation_authority=False),ensure_ascii=False)))
         tools=skill_run.definitions()
-        seen=set(); calls={}; searched=set(); empty_searches=0
+        seen=set(); calls={}; searched=set(); empty_searches=0; contract_repaired=False
         for step in range(skill_run.limits["model_calls"]):
             check(6)
             try:
                 reply=await bounded(lambda:ports.complete(messages,tools,ctx,step),6)
+            except TurnFailure as exc:
+                charge=(exc.model_cost or {}).get('settled')
+                accounted=type(charge) is int and charge>=0 and not exc.unresolved_attempt_id
+                if accounted: cost+=charge
+                else: known=False
+                # Reject unknown/extra fields at the gateway, then offer one
+                # schema repair using the unchanged, authorized tool history.
+                # Never repeat a provider failure or an unresolved paid call.
+                if (exc.code!='INVALID_MODEL_OUTPUT' or not accounted or contract_repaired
+                        or step+1>=skill_run.limits['model_calls']):
+                    raise
+                check(6)
+                contract_repaired=True
+                messages.append(dict(role='system',content=
+                    'The previous model tool call was rejected by its declared JSON schema. '
+                    'Return only declared fields, with their required types; omit extra fields. '
+                    'Use the checked reads and committed widget references already in this history. '
+                    'Quotation placeholders, offsets and evidence references remain required and checked.'))
+                continue
             except Exception:
                 known=False
                 raise

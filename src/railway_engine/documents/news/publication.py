@@ -4,9 +4,11 @@ import hashlib
 from copy import deepcopy
 from datetime import UTC, datetime
 from io import BytesIO
+from time import perf_counter
 
 from psycopg.pq import TransactionStatus
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
 from railway_engine.db.time import CanonicalWriter
 from railway_engine.storage.manifests import ManifestStore
@@ -20,6 +22,7 @@ from railway_engine.documents.parse.publication import canonical_json, stable_id
 
 from .claims import normalize, parse_date
 from .html import MAX_WARC, VERSION, read_warc
+from .preparation import parse_result
 
 
 def digest(value):
@@ -172,6 +175,7 @@ class NewsPublisher:
         input_manifest,
         family_update,
         reading_context=None,
+        prepared=None,
     ):
         validate("handoff", handoff)
         require_inputs(input_manifest, [(handoff["artifact_sha256"], "data")])
@@ -181,11 +185,25 @@ class NewsPublisher:
         if handoff["retention"] != "original_bytes" or handoff["display"] != "excerpt":
             raise ValueError("F19_requires_full_retention_excerpt_display")
         sha = handoff["artifact_sha256"]
-        with self.storage.open(
-            sha, {"purpose": "parse", "actor_context": handoff["context"]}
-        ) as stream:
-            data = stream.read(MAX_WARC + 1)
-        article = read_warc(data, handoff["source_url"], expected_sha=sha)
+        if prepared is None:
+            started = perf_counter()
+            with self.storage.open(
+                sha, {"purpose": "parse", "actor_context": handoff["context"]}
+            ) as stream:
+                data = stream.read(MAX_WARC + 1)
+            article = read_warc(data, handoff["source_url"], expected_sha=sha)
+            seconds = perf_counter() - started
+        else:
+            # Parsing happens before J's publication fence; do not decode twice.
+            validate("doc-model", prepared.model)
+            article, seconds = prepared.article, prepared.seconds
+            if (article["artifact_sha"] != sha
+                    or article["source_url"] != handoff["source_url"]
+                    or prepared.model["source"] != {
+                        key: handoff[key] for key in prepared.model["source"]
+                    }
+                    or prepared.model["parse"]["job_id"] != run_id):
+                raise ValueError("prepared_news_handoff_mismatch")
         config = digest(
             {
                 "pipeline": VERSION,
@@ -202,11 +220,13 @@ class NewsPublisher:
             version = reading_context["processor_version"]
             role = reading_context["role"]
             config = digest(
-                {"html": config, "context": reading_context["config_digest"]}
+                {"html": config, "context": reading_context["config_digest"],
+                 "job_result_adapter": "parse-result/1"}
             )
             if processor not in (
                 "doc.parse@1",
                 "doc.parse_on_request@1",
+                "doc.parse_on_request@2",
             ) or role not in ("primary", "shadow"):
                 raise ValueError("html_reading_context")
         _begin(self.db)
@@ -248,7 +268,9 @@ class NewsPublisher:
                     edition_id, processor, version, config, run_id=run_id, role=role
                 )
             )
-            model = document_model(article, handoff, run_id, reading)
+            model = (deepcopy(prepared.model) if prepared is not None
+                     else document_model(article, handoff, run_id, reading))
+            model["parse"]["parse_run_id"] = reading
             artifact = _store(self.storage, model, edition["source_id"], sha, run_id)
             existing = _one(
                 self.reader,
@@ -305,7 +327,7 @@ class NewsPublisher:
                     "pipeline_version": VERSION,
                     "policy": {"news": "F19"},
                     "reader_plan": {"metadata": metadata},
-                    "status": "text_ready",
+                    "status": model["parse"]["status"],
                     "counts": {
                         "blocks": len(model["blocks"]),
                         "tables": len(model["tables"]),
@@ -399,10 +421,12 @@ class NewsPublisher:
                 "passage_ids": passage_ids,
                 "source_url": handoff["source_url"],
                 "status": "text_ready" if passage_ids else "complete_with_flags",
+                "parse_result": parse_result(model, artifact["sha256"], seconds),
             }
             rows["counters"] = {"news_result": result}
             rows["input_manifest_sha"] = input_sha
-            writer.publish_reading(reading, rows)
+            # T owns validation; ParseResult telemetry remains JSON numeric data.
+            self.db.execute("SELECT core.publish_reading(%s,%s)", (reading, Jsonb(rows)))
             if role == "primary":
                 publish_rows(
                     self.db,

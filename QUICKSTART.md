@@ -178,6 +178,53 @@ The quotation must come from stored text, with its source document and page. Unr
 reported as gaps. To return to the scripted statistics example, set
 `RAIL_SCRIPTED_SCENARIO=statistics` and start again.
 
+## Optionally load the two retained opening articles
+
+News loading is an explicit command in the bootstrap command family. Starting
+the stack or running the PDF loader does not import news.
+
+The public `data-2026-12-14` archive described above **does not contain these two
+WARC captures**. This optional step requires the separately retained, approved
+captures. Obtain them from the course owner; it does not fetch the current pages
+or make a new rights decision. Keep the original filenames under
+`$RAIL_DATA_ROOT/eng-b/raw/sha256/<first-two>/<next-two>/<sha256>` (or the same
+hash-store path under `$RAIL_DATA_ROOT/raw/`). Required originals:
+
+| Capture | SHA-256 | Bytes |
+|---|---|---:|
+| Operator opening article | `fe28c1bb691c2531ff0b5968fca7f2220f8ed72ce6febeae5cf2a90a27abeb84` | 270,947 |
+| Broadcaster opening article | `10157c76017a1365418ff195a50be325fc300960893cfd413ea0e3715d4b183f` | 44,738 |
+
+With the same verified images, data root and running lane used above:
+
+```sh
+uv run --frozen python -m railway_engine bootstrap load-news --lane d-quick
+```
+
+The loader verifies the exact bytes, reviewed source identities and retained
+rights metadata before publication. Missing inputs or older sources registered
+as `document` are refused; the owner must review those identities before a new
+capture. It preserves the captured timestamps and original fetch/rights receipt
+IDs. Repeating the command reuses completed imports. Completion receipts are in
+`$RAIL_DATA_ROOT/quickstart/news.json`.
+
+Articles enter keyword search with exact DOM passage citations, excerpt display
+and original publisher links. They have no PDF page numbers. This import uses
+no OCR, dense embeddings, claim extraction or model calls. For a live model, ask
+in a new report:
+
+> What does the stored operator article say about the Koralm opening celebrations?
+
+Open its quotation citation to inspect the stored article passage and publisher
+link. Then ask:
+
+> How many passengers used the Koralm line after the opening?
+
+The opening articles do not establish a post-opening passenger total; the answer
+must say that the requested figure is not held. The scripted document example
+above still uses its fixed audit question; use a qualified live model to interpret
+arbitrary news questions.
+
 ## Stop and clean
 
 ```sh

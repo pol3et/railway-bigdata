@@ -209,3 +209,55 @@ T61's year-not-applicable limitation still fails closed. No model calls occur.
 `tests/engine/ED/snippet_smoke.py OUT` exercises the sampled comparison with
 explicit synthetic reader fixtures and renders a synthetic report. It never
 imports a human return or qualifies release.
+
+## A1 sampled parsing score
+
+The retained A1 return has ten development pages: 37 sampled text snippets,
+17 numeric annotations on four pages, free-text metric descriptions, and four
+human problem notes. Its bundle hash and item IDs match the saved blind A1
+assignment. The small fixtures in `fixtures/a1-*.json` preserve the original
+return and assignment; the source manifest contains only public document hashes,
+physical page identities, public titles, publishers and media types. The original assignment register does
+not need restoring.
+
+With the engine's document dependencies installed, run from the repository root:
+
+```sh
+RAIL_MODEL_PROFILE=scripted PYTHONPATH=src:. python -m railway_engine.evaluation.documents.a1_score
+```
+
+`RAIL_DATA_ROOT` defaults to `~/railway-data`. Sources are read only from
+`raw/sha256/<first two>/<next two>/<artifact hash>` and verified against that
+hash. Outputs are `defense/s-snippet/run/results.json` and `results.md` under the
+data root. `--data-root` and `--out` override those locations; `--assignment`,
+`--labels` and `--sources` accept another compatible saved return. No network,
+database, hosted model or source collection is involved. Use a fresh output
+folder for each additional run to retain earlier evidence.
+
+The command validates the original bundle, annotation hashes, unchanged snippet
+geometry and human confirmations through the existing snippet intake. It passes
+only document identity and numeric cell coordinates to `TextLayerReader`.
+Gold text, values, headers, units and metric names never enter the reader.
+
+Read the scores as **sampled extraction conditional on human-selected boxes**.
+They do not measure automatic table detection or complete tables. Snippet hits
+use the existing normalized text containment metric; printed cell exact match
+uses one-to-one geometry matches and normalized text equality. Numeric precision
+and recall compare exact decimal values, with precision restricted to predictions
+in labelled numeric boxes. Strict association recall also requires the labelled
+unit, row/column headers and any required year. Overall scores sum counts over
+scored pages; unsupported denominators are null, not 100%.
+
+The PDF reader cannot score the two native HTML control pages. A scan with no
+text layer records misses when parsing completes. Every assigned page appears
+as scored or unscorable with a reason. Human metric descriptions remain in JSON,
+but metric-name extraction is explicitly unscorable because this reader has no
+metric-name field. Do not substitute translated headers or infer agreement.
+The four problem notes remain verbatim error-analysis rows requiring
+adjudication; potentially non-table numbers remain in the original labels.
+
+Targeted tests: `python -m pytest tests/engine/ED/test_a1_score.py -q`.
+
+The measured before/after counts, exclusions, original annotation caveats and
+commands for both code versions are in
+[`docs/defense/parsing-score.md`](../../../../docs/defense/parsing-score.md).

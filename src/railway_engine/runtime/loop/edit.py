@@ -25,7 +25,7 @@ from .ports import TurnFailure
 
 EDIT_TOOLS = ('final_answer','catalog_search','stats_query','step_rescale','step_append','widget_annotate','widget_reconfigure')
 MUTATIONS = ('step_rescale','step_append','widget_annotate','widget_reconfigure')
-ACTIVE_MS = 15000
+ACTIVE_MS = 30000
 FINISH_RESERVE = 6
 
 
@@ -124,9 +124,9 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 pinned = {k: selected[0][k] for k in ('widget_id','version','render_hash')}
             else:
                 pinned = selected_edit(selected, allow_chart_context=True)
-        # Task state budgets 15s of active work. Ports.complete reserves another
-        # six seconds for finishing; including it inside 15s accidentally left
-        # only 9s for snapshot + admission + hosted generation + mutation.
+        # The skill budgets active work separately from the finishing reserve.
+        # A country/period edit needs planning, a checked query and a proposal;
+        # all remain bounded by the original absolute turn deadline.
         ports.deadline = min(deadline, start + max(0, (active_ms - used_ms) / 1000) + FINISH_RESERVE)
         ports.expires_at = (datetime.now(UTC) + timedelta(seconds=max(0,ports.deadline-time.monotonic()))).isoformat()
         full = await ports.widget(ctx, pinned['widget_id'], None)
@@ -209,7 +209,20 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     break
                 check()
                 offered_tools = tools
-                if not queried and any(o.kind in ('series','filter_period')
+                pending_ops = [o for o in scope.operations if outcomes[o.id]['state']=='pending']
+                if pending_ops and all(o.kind in ('view','series','filter_period') for o in pending_ops):
+                    # The typed plan already pins the definition and desired
+                    # grid. Offer only the next executable phase: check its
+                    # observations, then propose the change for human consent.
+                    # Rediscovery and final narration cannot complete this work.
+                    next_tool = ('stats_query' if pending_ops[0].kind != 'view' and not queried
+                                 else 'widget_reconfigure')
+                    offered_tools = [deepcopy(t) for t in tools if t['name']==next_tool]
+                    if next_tool == 'stats_query':
+                        # Native periods are already the row grain, not an
+                        # optional grouping dimension. Offer only series keys.
+                        offered_tools[0]['parameters']['properties']['group_by']['items']['enum'] = list(scope.per)
+                elif not queried and any(o.kind in ('series','filter_period')
                         and outcomes[o.id]['state'] == 'pending' for o in scope.operations):
                     # Saved source handles do not authorize a replacement grid.
                     # Offer that mutation only after this task checked its query.

@@ -1,0 +1,721 @@
+{
+  "mode": "blind",
+  "pool": "dev",
+  "items": [
+    {
+      "item_id": "01a1e99f-d90f-7eff-9062-ff7254ad7597",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "DE1",
+          "page_no": 45,
+          "regions": [
+            {
+              "id": "DE1-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.76632,
+                0.28962,
+                0.79533,
+                0.29989
+              ]
+            },
+            {
+              "id": "DE1-s02",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.82675,
+                0.32611,
+                0.86382,
+                0.33637
+              ]
+            },
+            {
+              "id": "DE1-s03",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.39162,
+                0.45439,
+                0.59226,
+                0.46693
+              ]
+            },
+            {
+              "id": "DE1-s04",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.48429,
+                0.54447,
+                0.59307,
+                0.55758
+              ]
+            },
+            {
+              "id": "DE1-s05",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.17969,
+                0.67161,
+                0.20629,
+                0.68358
+              ]
+            }
+          ],
+          "language": "de",
+          "revision": 1,
+          "page_kind": "table",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "58703265dbb766ccdc2f3fd441a1a874d73cdb0cb5bc88b78a60de9747754062",
+          "artifact_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "84a877dd8620341b39ca016d1ff30fe4617a0e2b020a726c2ac94dd3b451da69"
+    },
+    {
+      "item_id": "01a1e99f-d913-758c-9dee-48ea5fb77a62",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "DE2",
+          "page_no": 44,
+          "regions": [
+            {
+              "id": "DE2-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.56487,
+                0.25599,
+                0.70749,
+                0.27081
+              ]
+            },
+            {
+              "id": "DE2-s02",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.39968,
+                0.58096,
+                0.5552,
+                0.5935
+              ]
+            },
+            {
+              "id": "DE2-s03",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.56567,
+                0.77936,
+                0.75665,
+                0.79418
+              ]
+            }
+          ],
+          "language": "de",
+          "revision": 1,
+          "page_kind": "text",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "143ffa1c2c0d53ed002f71441579698f326a57287cc53364f37f6ae58a3be695",
+          "artifact_sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "4e259b05675522e505ef2522c228ef6eea906a1d7f5051918e9938da593b11c6"
+    },
+    {
+      "item_id": "01a1e99f-d915-7c9a-b769-4b937c0fd8f9",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "HU1",
+          "page_no": 8,
+          "regions": [
+            {
+              "id": "HU1-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.51249,
+                0.16467,
+                0.54956,
+                0.1755
+              ]
+            },
+            {
+              "id": "HU1-s02",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.85818,
+                0.29573,
+                0.89605,
+                0.30655
+              ]
+            },
+            {
+              "id": "HU1-s03",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.34811,
+                0.38462,
+                0.40532,
+                0.3943
+              ]
+            },
+            {
+              "id": "HU1-s04",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.76229,
+                0.52536,
+                0.79452,
+                0.53561
+              ]
+            },
+            {
+              "id": "HU1-s05",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.12651,
+                0.55726,
+                0.24013,
+                0.56752
+              ]
+            },
+            {
+              "id": "HU1-s06",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.85173,
+                0.62165,
+                0.89444,
+                0.63191
+              ]
+            }
+          ],
+          "language": "hu",
+          "revision": 1,
+          "page_kind": "table",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "037a4a242ca1ef911772fa9689ff77f6e3de36fac4fbd12ef7cfa008fdea51dc",
+          "artifact_sha256": "a0845beae564171eb36b8bad6775c49f22fa322c7f96eed19b57499c58b12861",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "210222e5710c7a26d03daa20edc207703f0a85ede9dbaa7af7b7dc354abb2b59"
+    },
+    {
+      "item_id": "01a1e99f-d917-7f57-b6b3-579aa7ee7b7f",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "HU2",
+          "page_no": 9,
+          "regions": [
+            {
+              "id": "HU2-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.7639,
+                0.23362,
+                0.80097,
+                0.24444
+              ]
+            },
+            {
+              "id": "HU2-s02",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.39162,
+                0.24672,
+                0.41821,
+                0.25698
+              ]
+            },
+            {
+              "id": "HU2-s03",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.7639,
+                0.45983,
+                0.80016,
+                0.47009
+              ]
+            },
+            {
+              "id": "HU2-s04",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.75504,
+                0.64103,
+                0.79855,
+                0.65128
+              ]
+            },
+            {
+              "id": "HU2-s05",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.74859,
+                0.70712,
+                0.80097,
+                0.71795
+              ]
+            },
+            {
+              "id": "HU2-s06",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.87429,
+                0.93903,
+                0.91136,
+                0.94986
+              ]
+            }
+          ],
+          "language": "hu",
+          "revision": 1,
+          "page_kind": "table",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "6a620b2e3077dd77582f093799f080ca5f578230bb306042723de5d377563c42",
+          "artifact_sha256": "a0845beae564171eb36b8bad6775c49f22fa322c7f96eed19b57499c58b12861",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "2b74715adfe4de0f2d2c8f0c7c061e98d98ebf2594e9c0e782ace24cf4b60506"
+    },
+    {
+      "item_id": "01a1e99f-d91a-74ec-8e7c-76d2d1a5fc87",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "EN1",
+          "page_no": 16,
+          "regions": [
+            {
+              "id": "EN1-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.58985,
+                0.19669,
+                0.61563,
+                0.2041
+              ]
+            },
+            {
+              "id": "EN1-s02",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.58985,
+                0.21722,
+                0.61563,
+                0.2252
+              ]
+            },
+            {
+              "id": "EN1-s03",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.47462,
+                0.30331,
+                0.5004,
+                0.31072
+              ]
+            },
+            {
+              "id": "EN1-s04",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.47462,
+                0.34607,
+                0.5004,
+                0.35348
+              ]
+            },
+            {
+              "id": "EN1-s05",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.6527,
+                0.34607,
+                0.6672,
+                0.35348
+              ]
+            }
+          ],
+          "language": "en",
+          "revision": 1,
+          "page_kind": "table",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "7d7de470a873d28b72676144ea1f5dd8319f864dd3a09dfd1475cffbad3ee6f8",
+          "artifact_sha256": "af50ba00dcbb47d2b09a1b162484e9230e3dafcf98ffe9f8afe07f024f710ff4",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "c46c58cf9ad2cf2c0a6f2d18be94b211a5e33b9e39e84622608cadc5c1336ca7"
+    },
+    {
+      "item_id": "01a1e99f-d91c-7e66-9ef8-3b8e7c38be91",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "EN2",
+          "page_no": 51,
+          "regions": [
+            {
+              "id": "EN2-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.1927,
+                0.2087,
+                0.29989,
+                0.2224
+              ]
+            },
+            {
+              "id": "EN2-s02",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.50855,
+                0.39887,
+                0.60148,
+                0.41499
+              ]
+            },
+            {
+              "id": "EN2-s03",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.64937,
+                0.56164,
+                0.70924,
+                0.57776
+              ]
+            }
+          ],
+          "language": "en",
+          "revision": 1,
+          "page_kind": "mixed",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "653312079148c8ab3ad113e6a9aed1fee2876a4e41b5262d731e931bfb5aea97",
+          "artifact_sha256": "af50ba00dcbb47d2b09a1b162484e9230e3dafcf98ffe9f8afe07f024f710ff4",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "41762bec0fbc292472202c7c73ff8308ce4f96b7ed22300f494ba5dede6e575e"
+    },
+    {
+      "item_id": "01a1e99f-d91e-7b72-96ee-e1d016582604",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "SC1",
+          "page_no": 3,
+          "regions": [
+            {
+              "id": "SC1-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.38626,
+                0.46606,
+                0.75022,
+                0.50937
+              ]
+            }
+          ],
+          "language": "hu",
+          "revision": 1,
+          "page_kind": "scan",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "39d96db7b6ff36ae6fc6d236e02604c40305f8b415e646c99ee55a91edecc161",
+          "artifact_sha256": "196b9eab145ad2c9bc7c8010c5550358dd805a93003404737f94260b5276ec04",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "9c24a7d24544ec783931352a9971bee988007fa7a1464162839929c2626a8bf9"
+    },
+    {
+      "item_id": "01a1e99f-d920-78aa-889f-4fc4d554715e",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "CH1",
+          "page_no": 3,
+          "regions": [
+            {
+              "id": "CH1-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.44561,
+                0.18814,
+                0.49073,
+                0.19954
+              ]
+            },
+            {
+              "id": "CH1-s02",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.59226,
+                0.29247,
+                0.82031,
+                0.30445
+              ]
+            },
+            {
+              "id": "CH1-s03",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.04915,
+                0.54219,
+                0.12248,
+                0.55188
+              ]
+            },
+            {
+              "id": "CH1-s04",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.72039,
+                0.84036,
+                0.73247,
+                0.85063
+              ]
+            }
+          ],
+          "language": "hu",
+          "revision": 1,
+          "page_kind": "mixed",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "7ebc042ac799311de0906dea72142b3adefd0c78e6288e2a6be82a146c4b0dc7",
+          "artifact_sha256": "0ed46dbeb31f3c14f90186804eadfa1a3a4aa5d78a5f526b57a6cb71512b4e50",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "efee0cd3ba544d62319eda040932f03eb7842f56bd889aee2451ec1e445437a5"
+    },
+    {
+      "item_id": "01a1e99f-d922-7341-b9c9-7821dbf16df8",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "WEB1",
+          "page_no": 1,
+          "regions": [
+            {
+              "id": "WEB1-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.15926,
+                0.43715,
+                0.24414,
+                0.44023
+              ]
+            },
+            {
+              "id": "WEB1-s02",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.10186,
+                0.46481,
+                0.17219,
+                0.46742
+              ]
+            }
+          ],
+          "language": "de",
+          "revision": 1,
+          "page_kind": "text",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "6e0299721c2463d78481bb76de966eb9b80d3be26cb32b9f8e1fba480a6c803c",
+          "artifact_sha256": "fe28c1bb691c2531ff0b5968fca7f2220f8ed72ce6febeae5cf2a90a27abeb84",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "30ae75783f936161b449ae34a719027502c3efed25b3460d12b3e7a1adfedac2"
+    },
+    {
+      "item_id": "01a1e99f-d923-7fca-aa7e-38edb296fdf6",
+      "payload": {
+        "data": {
+          "pool": "dev",
+          "cells": [],
+          "page_id": "WEB2",
+          "page_no": 1,
+          "regions": [
+            {
+              "id": "WEB2-s01",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.41818,
+                0.14942,
+                0.54364,
+                0.15308
+              ]
+            },
+            {
+              "id": "WEB2-s02",
+              "kind": "text",
+              "text": "",
+              "bbox_norm": [
+                0.09727,
+                0.84552,
+                0.24818,
+                0.84971
+              ]
+            }
+          ],
+          "language": "de",
+          "revision": 1,
+          "page_kind": "text",
+          "confirmed_at": null,
+          "confirmed_by": null,
+          "reading_order": [],
+          "image_sha_view": "845a6538d5c00d9a706e349df071fd4b8c623af25a9e14740fd0c5e9a1cff057",
+          "artifact_sha256": "10157c76017a1365418ff195a50be325fc300960893cfd413ea0e3715d4b183f",
+          "human_confirmed": false
+        },
+        "kind": "pages"
+      },
+      "revision": 1,
+      "item_kind": "parse.page_gold",
+      "label_space": [
+        "confirmed",
+        "unsure"
+      ],
+      "payload_sha256": "b0ca0691a191f7dfaa1a80fa6ff2abecbd8842c92f309a9e37e24123e8e7bcb9"
+    }
+  ],
+  "assignee": "01a1e46e-e8cd-716f-88c7-63f72e9229c7",
+  "bundle_id": "04799afe-281c-469e-8717-e7254c256f44",
+  "created_at": "2026-11-17T13:08:49.578637Z",
+  "assignee_role": "reviewer",
+  "bundle_sha256": "e82cdb0b2fd101fc8e44d9c69be1dc4a7f7323a7ffdb21c39abdb4dea6997155",
+  "audit_fraction": "0.05",
+  "schema_version": "railway-review-bundle-v1",
+  "minimum_audit_items": 1
+}

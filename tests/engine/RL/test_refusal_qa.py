@@ -3,6 +3,8 @@
 The provider wire encoder restores nullable fields omitted by persisted host
 arguments. No model or network calls are made. Routing corrections are tested
 separately: a scripted route is not evidence of live model classification.
+Catalogue review identities are refreshed explicitly for scripted replays; the
+immutable trace predates newly accepted measures. This is not a live model review.
 """
 import asyncio
 from copy import deepcopy
@@ -21,7 +23,7 @@ PLANS = [(ident, turn) for ident, turn in TURNS
          if any(c['name'] in ('decline', 'report_not_held') for c in turn['calls'])]
 
 
-def replay_calls(turn):
+def replay_calls(turn, reviewed_metric_ids):
     calls = []
     for recorded in turn['calls']:
         if recorded['name'] in ('route_decision', 'catalogue_search'):
@@ -32,8 +34,10 @@ def replay_calls(turn):
         if recorded['name'] == 'decline':
             for alt in args['alternatives']:
                 alt['ask'] = encode_ask(alt['ask'])
-        if recorded['name'] == 'report_not_held' and args['answerable_ask']:
-            args['answerable_ask'] = encode_ask(args['answerable_ask'])
+        if recorded['name'] == 'report_not_held':
+            args['reviewed_metric_ids'] = list(reviewed_metric_ids)
+            if args['answerable_ask']:
+                args['answerable_ask'] = encode_ask(args['answerable_ask'])
         calls.append(dict(name=recorded['name'], arguments=args))
     return calls
 
@@ -58,10 +62,10 @@ def install_route(monkeypatch, turn):
 
 @pytest.mark.parametrize('ident,turn', PLANS, ids=[ident for ident, _ in PLANS])
 def test_recorded_unavailable_scope_survives_planning(db, ctx, monkeypatch, ident, turn):
-    stream, boot, _ = setup(db, ctx)
+    stream, boot, ids = setup(db, ctx)
     route = install_route(monkeypatch, turn)
     events, live, ports, observation = asyncio.run(harness.run_request(db, stream,
-        harness.text_request(boot, turn['input']), replay_calls(turn),
+        harness.text_request(boot, turn['input']), replay_calls(turn, ids),
         route=route['skill_id'], second_choice=route['second_choice']))
     assert events[-1]['data']['finish_reason'] not in ('NO_VALID_OPTIONS', 'INVALID_MODEL_OUTPUT', 'INTERNAL_ERROR', 'PLANNING_FAILED', 'CHECK_FAILED'), observation
     answer = next(e['data'] for e in events if e['type'] == 'data-answer')
