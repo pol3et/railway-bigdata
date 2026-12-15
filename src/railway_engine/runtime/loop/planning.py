@@ -106,7 +106,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
         trusted_context[key] = list(dict.fromkeys(proof))
         compile_context['trusted_context'][key] = deepcopy(trusted_context[key])
     # Keep all metadata and examples while reserving space for bounded repairs.
-    messages = [dict(role='system', content=skill_run.instructions), dict(role='user', content=question),
+    messages = [dict(role='system', content=skill_run.instructions),
         dict(role='system', content=json.dumps(dict(catalogue=metadata(catalogue.catalogue),
             lookup_sha256=catalogue.lookup_sha256, trusted_context=trusted_context,
             selected_ask=selected, selected_charts=selected_charts, references=getattr(ports,'conversation_references',()),
@@ -114,8 +114,9 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
     if selected_charts:
         messages.append(dict(role='system', content=
             'selected_charts is checked current state, even without a selected_ask. '
-            'For unchanged measures, frequency and same years use its displayed scope and origin_key, '
-            'unless the user names an earlier comparison. Country ordinals come from ordered comparison '
+            'Resolve the current request first: explicit changes override all remembered scope. '
+            'Inherit only unspecified fields from the displayed scope, using origin_key for those fields. '
+            'Keep explicit values grounded in the current question. Country ordinals come from ordered comparison '
             'references, not sorted chart countries. Context origin_keys and conversation run_ids are '
             'never Ask IDs. A new statistics question needs a complete Ask; patches require the exact '
             'selected_ask.stored_ask_ref.'))
@@ -126,6 +127,9 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             'immediately when offered as second choice, before lookups or submit_plan. Adding a country for '
             'the same years is a chart edit. Preserve its other parts through that approved edit. '
             'Use statistics plans for new analyses or calculations.'))
+    # Checked context precedes the active request; it supplies defaults rather
+    # than replacing the user's requested changes with the saved chart's scope.
+    messages.append(dict(role='user', content=question))
     seen = set()
     lookup_cache = {}
     last_ask = None

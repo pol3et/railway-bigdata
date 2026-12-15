@@ -30,7 +30,7 @@ def test_current_chart_reaches_router_and_statistics_switch(monkeypatch, questio
                                selected=True, base=base, question=question)
     outcome = asyncio.run(run())
     assert outcome.switch == 'widget-edit' and not ports.compiles
-    context = json.loads(ports.calls[0][0][2]['content'])
+    context = json.loads(ports.calls[0][0][1]['content'])
     assert context['selected_charts'][0]['chart'] == current
 
 
@@ -59,9 +59,10 @@ def test_unpublished_approved_chart_proves_current_years_for_a_new_statistics_an
                                question='And Austria for those same years?')
     result = asyncio.run(run())
     assert result.frozen is not None
+    assert ports.calls[0][0][-1] == dict(role='user', content='And Austria for those same years?')
     proof = ports.compile_contexts[0]['trusted_context']['selection.1']
     assert {'CZ','2016','2018','2016/2018','rail.passenger_km','A'} <= set(proof)
-    context = json.loads(ports.calls[0][0][2]['content'])
+    context = json.loads(ports.calls[0][0][1]['content'])
     assert context['selected_ask'] is None
     assert context['selected_charts'][0]['origin_key']=='selection.1'
 
