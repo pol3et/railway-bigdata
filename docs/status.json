@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-15T06:26:00Z",
+  "updated": "2026-12-15T08:41:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
@@ -117,9 +117,9 @@
       "state": "all four fixes merged; code frozen at 06:25Z (b550b604)"
     },
     {
-      "text": "Measured run: reliability fix under test, then a 20-case rerun and run 1",
+      "text": "Final numbers into the report, README and defense kit",
       "owner": "agent",
-      "state": "final run started on the frozen version; graded results by 10:30Z",
+      "state": "final run done; report fill running (numbers copied only from the run files), demo and team slots after the live round",
       "tasks": [
         "I7"
       ],
@@ -130,7 +130,7 @@
           "label": "Complete the real baseline and two-version comparison"
         }
       ],
-      "detail": "The 14 Dec sample failed 34 of 40 runs (document search timeouts and the 45-second clock). The fix keeps the same visibility rules and stays inside the time limits."
+      "detail": "Honest reading: the run passed its reliability gate, but answer quality is low (about 3 in 10 correct for the agent). The plain-search baseline answered nothing correctly. The cases were seen during development, so there is no unseen-set claim."
     },
     {
       "text": "Promised versus actual: one integration lane",
@@ -157,9 +157,9 @@
       ]
     },
     {
-      "text": "Demo fixes: chart follow-ups keep their context; the opening answer shows no false warnings",
+      "text": "Third live round on the frozen version: every demo journey, demo script 3 times with video",
       "owner": "agent",
-      "state": "second live round: opening 5/5 and news 2/2 pass; long chart conversations 27/63, simple statistics 11/22, quotations 0/3; three fix lanes running, merged before the 06:30Z freeze",
+      "state": "running until 16:30; misses become stated limits, no more code changes",
       "tasks": [],
       "phase": "Live checks",
       "closes": [
@@ -321,7 +321,7 @@
     {
       "text": "Freeze settings; final measured run with traces",
       "owner": "Team",
-      "when": "Tue 10:00",
+      "when": "done Tue 12:38",
       "tasks": [
         "I18"
       ],
@@ -512,6 +512,10 @@
     }
   ],
   "done": [
+    {
+      "text": "Final measured run on the frozen version: 189 of 189 trials finished, 52 technical failures (27.5%, limit 50%). Graded accuracy: plain search 0 of 55, agent 16 of 55, guarded agent 15 of 55; statistics lookups 8 of 8 (agent). Hosted cost 0.20 USD",
+      "group": "Measure"
+    },
     {
       "text": "Document answers: quotations complete, numbers and dates never cut, honest answer when a document is not held, source-instruction attacks refused plainly, Hungarian source details shown",
       "group": "Documents",
