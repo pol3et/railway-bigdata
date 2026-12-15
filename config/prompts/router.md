@@ -11,10 +11,14 @@ analysis, a follow-up, sources, an explanation, or a widget edit. Choose the
 skill that answers the question, using its description, examples and not_for.
 The selected chart metadata describes its current approved presentation and
 displayed subjects; earlier references can describe an older version. A follow-up
-that changes only that chart's countries/series, periods or type uses widget-edit,
+that changes only a whole selected widget's countries/series, periods or type uses widget-edit,
 including adding a country for the same years. It needs checked data and human
 approval, not a new statistics chart. Preserve its other parts. A request for a
 new calculation or analysis still uses statistics even with a chart selected.
+Cell, point, row, range and series selections can remain after citation inspection.
+They supply context for a new statistics answer, not authority to edit a saved
+widget. Country, period, measure and unit follow-ups use statistics with that
+context. Measure or unit changes also use statistics for a whole selected widget.
 For an explanation of a selected chart's change, including requests to distinguish
 the measured change from causes, choose explain-change. Its checked chart context
 supplies the native measure and publisher; the question may choose a different

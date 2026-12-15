@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass, fields, replace
 from decimal import Decimal, InvalidOperation
 
 from railway_engine.catalogue.service import periods
-from railway_engine.runtime.routing.edit_request import EditSlots, EditOperation, resolve_edit_request
+from railway_engine.runtime.routing.edit_request import EditSlots, EditOperation, resolve_edit_request, chart_change
 from railway_engine.statistics.types import ScopeError
 
 
@@ -57,7 +57,7 @@ def bind_edit_scope(slots: EditSlots, *, widget: dict, source: dict, manifest_ha
                 or widget['presentation']['render_hash'] != slots.render_hash):
             raise ScopeError('STALE_VERSION', 'The selected widget has changed.')
         derived=source['kind']=='analysis' and bool(extra.get('pipeline_sha256'))
-        if derived and any(op.kind not in ('status','unsupported','filter_period','swap_measure') for op in slots.operations):
+        if derived and any(op.kind not in ('view','status','unsupported','filter_period','swap_measure') for op in slots.operations):
             mismatch('Select the original native series for arithmetic edits; this analysis supports status marks.')
         if (source['kind'] not in ('stats_query','analysis') or (source['kind']=='analysis' and not derived)
                 or spec['sources'][0]['handle'] != source['handle']
@@ -137,11 +137,11 @@ def check_append_query(scope, a):
 
 
 def check_append_source(scope, source, handle):
-    chart = next((o for o in scope.operations if o.kind in ('series','filter_period') and (o.kind!='filter_period' or o.period_from or o.period_to)),None)
-    if chart:
+    chart = chart_change(scope.operations)
+    if chart and chart['kind'] != 'view':
         from railway_engine.widgets.versions.reconfigure import check_source, query_scope
         expected = dict(asdict(scope),geos=list(scope.geos))
-        target = query_scope(expected,'series' if chart.kind=='series' else 'period',chart.geos,chart.period_from,chart.period_to)
+        target = query_scope(expected,chart['kind'],chart['geos'],chart['period_from'],chart['period_to'])
         if source['handle'] != handle: mismatch()
         check_source(expected,source,target,scope.manifest_handle)
         return
@@ -178,30 +178,31 @@ def check_append_source(scope, source, handle):
 
 def admit_edit_call(scope: EditScope, outcomes: dict, name: str, arguments: dict, *, source: dict | None) -> Admission:
     a = arguments
-    chart = next((o for o in scope.operations if o.kind in ('view','series','filter_period') and outcomes[o.id]['state']=='pending'), None)
+    pending = [o for o in scope.operations if o.kind in ('view','series','filter_period') and outcomes[o.id]['state']=='pending']
+    chart = chart_change(pending)
     if chart is not None and name in ('widget_reconfigure','stats_query','catalog_search'):
         from railway_engine.widgets.versions.reconfigure import check_query, check_source, query_scope
         from dataclasses import asdict
         expected = dict(asdict(scope), geos=list(scope.geos))
-        kind = {'view':'view','series':'series','filter_period':'period'}[chart.kind]
-        target = None if kind=='view' else query_scope(expected,kind,chart.geos,chart.period_from,chart.period_to)
+        kind = chart['kind']
+        target = None if kind=='view' else query_scope(expected,kind,chart['geos'],chart['period_from'],chart['period_to'])
         if name == 'stats_query':
             if target is None: mismatch('A view change needs no new observations.')
             check_query(expected,a,target)
         elif name == 'catalog_search':
             if target is None or a['metric_id'] not in (None,scope.metric_id) or a['binding_id'] not in (None,scope.binding_id,scope.binding_version_id) or a['as_of'] is not None: mismatch()
         else:
-            if kind == 'period' and (a['period_from'] is not None or a['period_to'] is not None):
+            if kind in ('series', 'period') and (a['period_from'] is not None or a['period_to'] is not None):
                 a = a | dict(period_from=a['period_from'] or scope.period_from, period_to=a['period_to'] or scope.period_to)
-            if (a['widget_id'] != scope.widget_id or a['kind'] != kind or a['preset'] != chart.preset
-                    or (tuple(sorted(a['geos'])) if a['geos'] else None) != chart.geos
-                    or a['period_from'] != chart.period_from or a['period_to'] != chart.period_to): mismatch()
+            if (a['widget_id'] != scope.widget_id or a['kind'] != kind or a['preset'] != chart['preset']
+                    or (tuple(sorted(a['geos'])) if a['geos'] else None) != chart['geos']
+                    or a['period_from'] != chart['period_from'] or a['period_to'] != chart['period_to']): mismatch()
             if target is None:
                 if a['handle'] is not None: mismatch()
             else:
                 if source is None or source['handle'] != a['handle']: mismatch()
                 check_source(expected,source,target,scope.manifest_handle)
-        return Admission(chart.id,deepcopy(a),name)
+        return Admission(pending[0].id,deepcopy(a),name)
     kind = {'step_rescale': 'index', 'step_append': 'append', 'stats_query': 'append',
             'catalog_search': 'append', 'widget_annotate': 'status'}.get(name)
     pending = [o for o in scope.operations if o.kind == kind and outcomes[o.id]['state'] == 'pending']

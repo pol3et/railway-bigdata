@@ -1,0 +1,44 @@
+{
+  "measures": [
+    {
+      "from": {
+        "heard": "rail passenger-km"
+      },
+      "metric": "rail.passenger_km"
+    }
+  ],
+  "geos": [
+    {
+      "id": "CZ",
+      "from": {
+        "heard": "Czechia"
+      }
+    },
+    {
+      "id": "AT",
+      "from": {
+        "heard": "Austria"
+      }
+    }
+  ],
+  "period": {
+    "to": "2016",
+    "from": "2016",
+    "origin": {
+      "heard": "in 2016"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "heard": "annual"
+    }
+  },
+  "publisher": {
+    "id": "7bf19d3e-f3f8-5e73-95a3-ae14cba2c5a1",
+    "from": {
+      "heard": "Eurostat"
+    }
+  },
+  "evidence": "Retained a1 replay-final-prefix, long-CZ-1-native-trace.json; checked submit_plan subjects only."
+}

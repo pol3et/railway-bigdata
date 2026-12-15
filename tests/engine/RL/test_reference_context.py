@@ -27,6 +27,34 @@ def test_reference_projection_keeps_order_and_proof_but_omits_untrusted_prose():
     assert ask==before
 
 
+def test_recorded_opening_has_explicit_country_positions_and_series_scope():
+    from pathlib import Path
+    from railway_engine.runtime.loop.references import reference_subjects
+    ask=json.loads((Path(__file__).parents[2]/'fixtures/RL/recorded-cz-opening-subjects.json').read_text())
+    subjects,proof=reference_subjects(ask,'conversation.1')
+    assert subjects['country_positions']==[dict(position=1,geo='CZ'),dict(position=2,geo='AT')]
+    assert subjects['series']==[dict(position=i,metric='rail.passenger_km',geo=geo,
+        period={'from':'2016','to':'2016'},frequency='A',publisher=ask['publisher']['id'])
+        for i,geo in enumerate(('CZ','AT'),1)]
+    assert proof['conversation.1'].count('AT')==1
+
+
+def test_ordered_reference_binding_reaches_planning_without_a_chart(monkeypatch):
+    from railway_engine.runtime.loop.references import reference_subjects
+    from .test_agentic_planning import fixture,submit
+    subjects,_=reference_subjects(dict(measures=[{'metric':'rail.passenger_km'}],
+        geos=[{'id':'CZ'},{'id':'AT'}],period={'from':'2016','to':'2016'},frequency={'value':'A'}),'conversation.1')
+    run,ports,_,_=fixture(monkeypatch,[submit()],question='And the second country in 2017?')
+    ports.conversation_references=[dict(origin_key='conversation.1',subjects=subjects,widgets=[])]
+    asyncio=__import__('asyncio');asyncio.run(run())
+    messages=ports.calls[0][0]
+    context=json.loads(messages[1]['content'])
+    assert context['references'][0]['subjects']['country_positions'][1]==dict(position=2,geo='AT')
+    guidance=' '.join(m['content'] for m in messages if m['role']=='system')
+    assert 'country_positions' in guidance and 'explicit values in the current question override' in guidance
+    assert messages[-1]==dict(role='user',content='And the second country in 2017?')
+
+
 def test_followup_uses_the_durable_ordered_subject_without_selection(db,ctx):
     import asyncio
     from uuid import uuid4

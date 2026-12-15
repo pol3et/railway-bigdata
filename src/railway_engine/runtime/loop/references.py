@@ -7,6 +7,14 @@ def reference_subjects(ask, key):
     subjects = dict(measures=[m['metric'] for m in ask['measures']], geos=[g['id'] for g in ask['geos']],
         period=period, frequency=ask['frequency']['value'],
         publisher=ask['publisher']['id'] if ask.get('publisher') else None)
+    # Ask order expresses the comparison order; chart rows can be sorted for
+    # display. Keep ordinal binding separate from that presentation order.
+    subjects['country_positions'] = [dict(position=i, geo=geo)
+        for i, geo in enumerate(subjects['geos'], 1)]
+    subjects['series'] = [dict(position=i, metric=metric, geo=geo, period=deepcopy(period),
+        frequency=subjects['frequency'], publisher=subjects['publisher'])
+        for i, (metric, geo) in enumerate(
+            ((metric, geo) for metric in subjects['measures'] for geo in subjects['geos']), 1)]
     values = [*subjects['measures'], *subjects['geos'], subjects['frequency']]
     values.extend(v for v in period.values() if isinstance(v,str))
     if period.get('from') and period.get('to'):

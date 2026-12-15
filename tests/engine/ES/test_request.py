@@ -74,17 +74,13 @@ def test_index_with_only_base_period_defaults_visibly_to_100(base):
     assert plan == original
 
 
-def test_typed_chart_operation_can_target_the_widget_behind_a_selected_cell():
-    pin=SELECTION[0]|dict(kind='cell',row_ids=['saved-row'],column='value',keys={'geo':'CZ','period':'2018'})
-    slots=resolve([op('view',preset='bar')],[pin])
-    assert slots.widget_id==pin['widget_id']
-    with pytest.raises(ScopeError):resolve([INDEX],[pin])
-    with pytest.raises(ScopeError):resolve([op('status',status='estimated')],[pin])
-
-
-def test_typed_country_append_can_use_the_widget_behind_a_selected_cell():
-    pin=SELECTION[0]|dict(kind='cell',row_ids=['saved-row'],column='value',keys={'geo':'CZ','period':'2018'})
-    assert resolve([op('append',geo='DE')],[pin]).operations[0].geo=='DE'
+@pytest.mark.parametrize('operation', [op('view', preset='bar'), op('series', geos=['CZ']),
+    op('filter_period', period_from='2016'), op('append', geo='DE'), INDEX, STATUS])
+def test_cell_selection_cannot_authorize_saved_widget_edit(operation):
+    pin = SELECTION[0] | dict(kind='cell', row_ids=['saved-row'], column='value',
+        keys={'geo':'CZ', 'period':'2018'})
+    with pytest.raises(ScopeError, match='whole saved widget'):
+        resolve([operation], [pin])
 
 
 @pytest.mark.parametrize('values',[dict(period_from='2016',period_to=None),dict(period_from=None,period_to='2019')])

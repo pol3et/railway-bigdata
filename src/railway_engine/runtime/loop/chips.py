@@ -161,12 +161,15 @@ async def selected_reading(ports, request, context, *, turn):
             and entry['event']['data']['widget_id']==item['widget_id']
             and entry['event']['data']['version']<=item['version'] and entry['run_id'] in readings]
         if not matches:
-            return None  # Legacy widget: new Ask or explicit edit switch only.
+            # Approval can save a chart before the turn publishes an Ask. Its
+            # checked current scope still grounds a new statistics question;
+            # it does not authorize patching an invented saved Ask identity.
+            return dict(selected_charts=charts) if charts else None
         ref = readings[matches[-1]['run_id']]
         if ref not in refs:
             refs.append(ref)
     if len(refs) != 1:
-        return None  # Never silently select one of several different readings.
+        return dict(selected_charts=charts) if charts else None
     record = await stored_call(ports, turn, store.load, refs[0], caller(request, context, turn))
     return dict(stored_ask_ref=deepcopy(refs[0]), ask=deepcopy(record['ask']),
                 compile_context=deepcopy(record['compile_context']), selected_charts=charts)

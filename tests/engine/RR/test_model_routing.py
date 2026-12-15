@@ -54,11 +54,11 @@ def test_missing_capability_and_empty_registry_fail_closed():
         api.eligible_skills(replace(reg, skills={}), api.RoutingFacts())
 
 
-def test_selected_point_keeps_chart_edits_but_excludes_source_actions():
+def test_selected_point_keeps_statistics_but_excludes_saved_widget_actions():
     api=routing()
     facts=api.RoutingFacts(widgets=({'kind':'point','widget_id':'w','version':1,'render_hash':'a'*64},),
                            evidence=frozenset({'statistics'}))
-    assert {s.id for s in api.eligible_skills(registry(),facts)}=={'statistics','refusal','capabilities','widget-edit'}
+    assert {s.id for s in api.eligible_skills(registry(),facts)}=={'statistics','refusal','capabilities'}
 
 
 def test_route_schema_is_fresh_closed_and_narrowed():
@@ -75,7 +75,7 @@ def test_route_schema_is_fresh_closed_and_narrowed():
 
 
 @pytest.mark.parametrize('change', [
-    {'skill_id':'foreign'}, {'second_choice':'statistics'}, {'lookups':[{'text':'x','kind':'document'}]},
+    {'skill_id':'foreign'}, {'second_choice':'foreign'}, {'lookups':[{'text':'x','kind':'document'}]},
     {'lookups':[{'text':'','kind':'geo'}]}, {'lookups':[{'text':'x'*241,'kind':'geo'}]},
     {'lookups':[{'text':str(i),'kind':'geo'} for i in range(9)]},
     {'lookups':[{'text':'HU','kind':'geo'}]*2}, {'extra':True},
@@ -95,6 +95,20 @@ def test_bad_decisions_do_not_become_fallbacks(change):
 def test_missing_or_duplicate_fields_are_invalid(value):
     with pytest.raises((ValueError, TypeError, ValidationError)):
         routing().decode_route(value, ('statistics','refusal'))
+
+
+@pytest.mark.parametrize('encoded', [False, True])
+def test_redundant_second_choice_is_normalized_without_mutating_provider_output(encoded):
+    value = dict(skill_id='statistics', second_choice='statistics', lookups=[])
+    before = deepcopy(value)
+    changes = []
+    actual = routing().decode_route(json.dumps(value) if encoded else value,
+                                   ('statistics', 'refusal'), normalizations=changes,
+                                   normalize_redundant_second_choice=True)
+    assert actual == before | {'second_choice': None}
+    assert value == before
+    assert changes == [dict(field='second_choice', code='REDUNDANT_SECOND_CHOICE',
+                            original='statistics', normalized=None)]
 
 
 def test_router_projection_does_not_expose_source_text():
@@ -182,12 +196,12 @@ def test_unqualified_route_stops_before_model_accounting_or_dispatch(qualificati
     assert ports.calls==[] and ports.records==[] and ports.lookups==[]
 
 
-def test_chart_edits_remain_eligible_from_one_checked_cell_context():
+def test_citation_cell_does_not_authorize_saved_chart_edits():
     from railway_engine.runtime.routing.model import RoutingFacts, eligible_skills
     from railway_engine.skills.registry import load_registry
     facts=RoutingFacts(widgets=({'widget_id':'saved','version':1,'render_hash':'a'*64,'kind':'cell'},),
         evidence=frozenset({'statistics'}),model=frozenset({'named_tools','forced_plan'}))
-    assert 'widget-edit' in {s.id for s in eligible_skills(load_registry(),facts)}
+    assert 'widget-edit' not in {s.id for s in eligible_skills(load_registry(),facts)}
     assert 'widget-undo' not in {s.id for s in eligible_skills(load_registry(),facts)}
 
 

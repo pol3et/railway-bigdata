@@ -13,7 +13,6 @@ from jsonschema import Draft202012Validator, ValidationError
 from railway_engine.skills.selection import Selection
 from railway_engine.runtime.loop.ports import TurnFailure
 from .service import ROOT, router_messages, selected_chart
-from .edit_request import CHART_CONTEXT_KINDS
 
 
 @dataclass(frozen=True)
@@ -67,11 +66,8 @@ def eligible_skills(registry, facts):
         if selection == 'none' and facts.widgets:
             continue
         if selection == 'widget':
-            # A chart control operates on the saved widget behind one checked
-            # numeric selection. Its typed edit binder still requires whole-widget
-            # selection for arithmetic and annotations.
-            kinds = CHART_CONTEXT_KINDS if skill.id == 'widget-edit' else ('widget',)
-            if len(facts.widgets) != 1 or facts.widgets[0].get('kind') not in kinds:
+            # A citation click is answer context, not saved-widget edit intent.
+            if len(facts.widgets) != 1 or facts.widgets[0].get('kind') != 'widget':
                 continue
         if not set(requires['evidence']) <= facts.evidence:
             continue
@@ -103,7 +99,7 @@ def routing_schema_sha256():
                              separators=(',', ':')).encode()).hexdigest()
 
 
-def decode_route(arguments, skill_ids):
+def decode_route(arguments, skill_ids, *, normalizations=None, normalize_redundant_second_choice=False):
     def unique(pairs):
         value = {}
         for key, item in pairs:
@@ -116,12 +112,18 @@ def decode_route(arguments, skill_ids):
             raise ValueError('Oversized routing response')
         arguments = json.loads(arguments, object_pairs_hook=unique)
     Draft202012Validator(route_schema(skill_ids)).validate(arguments)
-    if arguments['second_choice'] == arguments['skill_id']:
-        raise ValueError('Second choice must differ from the primary skill')
     signatures = [(item['kind'], item['text']) for item in arguments['lookups']]
     if len(set(signatures)) != len(signatures):
         raise ValueError('Duplicate lookup')
-    return deepcopy(arguments)
+    result = deepcopy(arguments)
+    if result['second_choice'] == result['skill_id']:
+        if not normalize_redundant_second_choice:
+            raise ValueError('Redundant second choice')
+        if normalizations is not None:
+            normalizations.append(dict(field='second_choice', code='REDUNDANT_SECOND_CHOICE',
+                                       original=result['second_choice'], normalized=None))
+        result['second_choice'] = None
+    return result
 
 
 @dataclass
@@ -131,6 +133,7 @@ class RouteResult:
     context: dict
     lookups: list = field(default_factory=list)
     reply: dict = field(default_factory=dict)
+    normalizations: list = field(default_factory=list)
 
 
 def switch_selection(result, skill_id, *, registry, facts):
@@ -170,6 +173,9 @@ async def select(request, *, ports, context, registry, facts, turn=None, observa
                                turn=turn, phase=phase, on_selection=on_selection, catalogue=catalogue)
         if observation is not None:
             observation.record['lookups'].extend(deepcopy(result.lookups))
+            for change in result.normalizations:
+                observation.record.setdefault('checks', []).append(dict(id='route.normalization', passed=True,
+                    reason=json.dumps(change, sort_keys=True), evidence_refs=[]))
         return result
     except BaseException as exc:
         if phase is not None:
@@ -213,8 +219,10 @@ async def _select(request, *, ports, context, registry, facts, turn=None, phase=
     if (not isinstance(call, dict) or reply.get('tool_calls') or call.get('name') != 'route_decision'
             or not isinstance(call.get('call_id'), str) or not call['call_id']):
         raise TurnFailure('INVALID_MODEL_OUTPUT', 'Routing requires exactly one route_decision call.')
+    normalizations = []
     try:
-        args = decode_route(call.get('arguments'), ids)
+        args = decode_route(call.get('arguments'), ids, normalizations=normalizations,
+                            normalize_redundant_second_choice=True)
     except (ValueError, TypeError, ValidationError):
         raise TurnFailure('INVALID_MODEL_OUTPUT', 'The route decision does not match its contract.') from None
     index = turn.tool('route_decision') if turn is not None else None
@@ -224,7 +232,7 @@ async def _select(request, *, ports, context, registry, facts, turn=None, phase=
     shortlist = (args['skill_id'],) + ((args['second_choice'],) if args['second_choice'] else ())
     selection = Selection(registry.skills[args['skill_id']], registry.digest, route_name(args['skill_id']),
                           'model', 'route_decision', shortlist=shortlist)
-    result = RouteResult(selection, args['second_choice'], ctx, reply=reply)
+    result = RouteResult(selection, args['second_choice'], ctx, reply=reply, normalizations=normalizations)
     if phase is not None:
         phase['accepted'] = True
     if on_selection is not None:

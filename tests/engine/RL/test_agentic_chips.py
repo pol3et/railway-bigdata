@@ -124,6 +124,28 @@ def test_selected_reading_comes_from_authorized_widget_history(monkeypatch):
     assert 'parts' not in loaded and turn.models==[]
 
 
+def test_approved_chart_without_published_ask_keeps_checked_followup_context(monkeypatch):
+    from railway_engine.runtime.loop import chips
+    class Store:
+        def __init__(self, db): pass
+        def sql(self, name, context, report):
+            return dict(conversation_id='conversation', parts=[])
+    monkeypatch.setattr(chips, 'AskStore', Store)
+    async def widget(*args):
+        return dict(ok=True, spec=dict(version=2, view=dict(preset='table'), sources=[dict(query_ref=dict(
+            metric_id='rail.passenger_km', binding_id='native', frequency='A'))]),
+            presentation=dict(render_hash='hash'), execution=dict(table=[
+                dict(values=dict(geo='CZ', period=str(y), value='999999')) for y in range(2016,2019)]))
+    turn=TurnState(deadline=time.monotonic()+45,cancel=asyncio.Event())
+    ports=BudgetedPorts(SimpleNamespace(api='api',widget=widget,check=lambda reserve=0:None),turn)
+    request=REQUEST|dict(selection=[dict(widget_id=str(UUID(int=10)),version=2,render_hash='hash',kind='cell')])
+    loaded=asyncio.run(chips.selected_reading(ports,request,{'conversation_id':'conversation'},turn=turn))
+    assert loaded is not None
+    assert 'stored_ask_ref' not in loaded
+    assert loaded['selected_charts'][0]['chart']['period_to']=='2018'
+    assert '999999' not in str(loaded)
+
+
 def test_repeated_cancellation_joins_store_worker_before_return():
     from threading import Event
     from railway_engine.runtime.loop.chips import stored_call
