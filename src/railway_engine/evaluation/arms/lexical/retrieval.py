@@ -16,6 +16,11 @@ from .prompt import FINISHING_RESERVE, MAX_PASSAGE_CHARS, MAX_QUERY_CHARS, TOP_K
 from .types import Retrieved
 
 
+# Keep each authenticated membership join within the short SQL statement cap.
+# Every batch still carries the complete admitted corpus, never a new allowlist.
+PASSAGE_BATCH_SIZE = 512
+
+
 def retrieve(connection, query, pins, *, deadline, cancel):
     if not isinstance(query, str) or not query.strip() or len(query) > MAX_QUERY_CHARS:
         raise ValueError("INVALID_INPUT")
@@ -55,21 +60,25 @@ def retrieve(connection, query, pins, *, deadline, cancel):
             }
             if not set(pins.reading_ids) <= active:
                 raise ValueError("CORPUS_MISMATCH: missing reading")
-            passages = rows(
-                """WITH selected_passages AS MATERIALIZED (
-                SELECT * FROM agent_v.passages WHERE id=ANY(%s::uuid[]) AND reading_id=ANY(%s::uuid[])
-                ), selected_evidence AS MATERIALIZED (
-                SELECT * FROM agent_v.passage_evidence(%s,%s,%s::uuid[])
-                ), selected_pages AS MATERIALIZED (
-                SELECT * FROM agent_v.pages WHERE reading_id=ANY(%s::uuid[])
-                ) SELECT p.*,pg.width_pt,pg.height_pt,e.selector,
-                e.retention AS evidence_retention,e.display AS evidence_display,e.strength AS evidence_strength
-                FROM selected_passages p JOIN selected_evidence e ON e.id=p.evidence_id
-                LEFT JOIN selected_pages pg ON (pg.reading_id,pg.page_no)=(p.reading_id,p.page_no)""",
-                (list(pins.passage_ids), list(pins.reading_ids),
-                 Jsonb(json.loads(pins.scope.context_json)), pins.scope.corpus_json,
-                 list(pins.passage_ids), list(pins.reading_ids)),
-            )
+            passages = []
+            scope_context = Jsonb(json.loads(pins.scope.context_json))
+            # Authenticate even an empty corpus through the same scoped port.
+            for offset in range(0, max(1, len(pins.passage_ids)), PASSAGE_BATCH_SIZE):
+                batch = list(pins.passage_ids[offset:offset + PASSAGE_BATCH_SIZE])
+                passages.extend(rows(
+                    """WITH selected_passages AS MATERIALIZED (
+                    SELECT * FROM agent_v.passages WHERE id=ANY(%s::uuid[]) AND reading_id=ANY(%s::uuid[])
+                    ), selected_evidence AS MATERIALIZED (
+                    SELECT * FROM agent_v.passage_evidence(%s,%s,%s::uuid[])
+                    ), selected_pages AS MATERIALIZED (
+                    SELECT * FROM agent_v.pages WHERE reading_id=ANY(%s::uuid[])
+                    ) SELECT p.*,pg.width_pt,pg.height_pt,e.selector,
+                    e.retention AS evidence_retention,e.display AS evidence_display,e.strength AS evidence_strength
+                    FROM selected_passages p JOIN selected_evidence e ON e.id=p.evidence_id
+                    LEFT JOIN selected_pages pg ON (pg.reading_id,pg.page_no)=(p.reading_id,p.page_no)""",
+                    (batch, list(pins.reading_ids), scope_context, pins.scope.corpus_json,
+                     batch, list(pins.reading_ids)),
+                ))
             if {str(p["id"]) for p in passages} != set(pins.passage_ids):
                 raise ValueError("CORPUS_MISMATCH: missing passage")
             eligible_passages = set()

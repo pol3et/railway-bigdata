@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-15T01:32:00Z",
+  "updated": "2026-12-15T04:42:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
@@ -104,9 +104,22 @@
   },
   "now": [
     {
+      "text": "Fixes from the second live round",
+      "owner": "agent",
+      "tasks": [],
+      "phase": "Live checks",
+      "closes": [
+        {
+          "criterion": 5,
+          "label": "Finish and demonstrate broad approved chart edits"
+        }
+      ],
+      "state": "statistics and evaluation fixes merged; chart follow-ups (17/18 on the Czech conversation, was 6/18) and document answers in the last merge check before the 06:30Z freeze"
+    },
+    {
       "text": "Measured run: reliability fix under test, then a 20-case rerun and run 1",
       "owner": "agent",
-      "state": "full run 2 running on main with every fix of the night; graded results by about 05:00Z; final run after the 06:30Z freeze",
+      "state": "the keyword-search fault that stopped run 2 is fixed and merged; the final run starts on the frozen version at 07:00Z",
       "tasks": [
         "I7"
       ],
@@ -131,7 +144,7 @@
     {
       "text": "News answers with quotations",
       "owner": "agent",
-      "state": "merged; live quotation answer replays in tonight's second round",
+      "state": "second live round passed: original quote shown and the follow-up honestly says the totals are not held",
       "tasks": [
         "L1"
       ],
@@ -146,7 +159,7 @@
     {
       "text": "Demo fixes: chart follow-ups keep their context; the opening answer shows no false warnings",
       "owner": "agent",
-      "state": "both merged; each fix is replayed live in the second round",
+      "state": "second live round: opening 5/5 and news 2/2 pass; long chart conversations 27/63, simple statistics 11/22, quotations 0/3; three fix lanes running, merged before the 06:30Z freeze",
       "tasks": [],
       "phase": "Live checks",
       "closes": [
@@ -499,6 +512,16 @@
     }
   ],
   "done": [
+    {
+      "text": "Keyword-search comparison works again: it read every passage in one query, which ran past the database time limit; now read in batches (6 of 6 test questions ran, no timeouts)",
+      "group": "Evaluation",
+      "pr": 45
+    },
+    {
+      "text": "Held statistics answered again: simple Eurostat questions no longer refused as not held (live replay 8/8, was 0/8)",
+      "group": "Statistics",
+      "pr": 41
+    },
     {
       "text": "Evaluation run reliability: scoped evidence reads (security review fixed), save retry, late summary gate, separate delivery classification",
       "group": "Evaluation",

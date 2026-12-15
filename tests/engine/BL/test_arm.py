@@ -39,6 +39,23 @@ def test_normal_five_sources_one_synthesis(rig):
     assert any(r["kind"] == "response" and r["attempt_id"] for r in rig["records"])
 
 
+@pytest.mark.parametrize('error', ['QueryCanceled', 'LockNotAvailable'])
+def test_bounded_retrieval_failure_is_typed_before_model_dispatch(rig, monkeypatch, error):
+    import psycopg
+
+    def unavailable(*args, **kwargs):
+        raise getattr(psycopg.errors, error)('synthetic bounded SQL read failure')
+
+    monkeypatch.setattr(rig['service'], 'retrieve', unavailable)
+    events = rig['run']()
+    result = terminal(events)
+    assert result['status'] == 'failed'
+    assert result['finish_reason'] == 'RETRIEVAL_UNAVAILABLE'
+    assert result['spend_micros'] == 0
+    assert not rig['gateway'].calls
+    assert not any(e['type'] == 'data-answer' for e in events)
+
+
 def test_profile_pin_and_truth_free_prompt(rig):
     rig["request"]["message"]["text"] = "Question only"
     assert terminal(rig["run"]())["finish_reason"] == "answered"

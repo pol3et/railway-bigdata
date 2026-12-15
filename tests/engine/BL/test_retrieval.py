@@ -35,6 +35,48 @@ def test_top_five_ties_deduplicated_and_no_vectors(corpus, reader):
     assert reader.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
 
 
+def test_scoped_reads_are_bounded_and_preserve_the_full_projection(corpus, reader, monkeypatch):
+    from railway_engine.evaluation.arms.lexical import retrieval
+
+    pins = corpus[0]
+    expected = search(reader, pins)
+    batches = []
+
+    class ObservedCursor(psycopg.Cursor):
+        def execute(self, query, params=None, **kwargs):
+            if 'agent_v.passage_evidence' in str(query):
+                batches.append(tuple(params[4]))
+                # Every batch authenticates the same full, admitted corpus.
+                assert params[3] == pins.scope.corpus_json
+                assert params[2].obj == json.loads(pins.scope.context_json)
+            return super().execute(query, params, **kwargs)
+
+    monkeypatch.setattr(retrieval, 'PASSAGE_BATCH_SIZE', 3, raising=False)
+    monkeypatch.setattr(reader, 'cursor_factory', ObservedCursor)
+    assert search(reader, pins) == expected
+    assert max(map(len, batches)) <= 3
+    assert [ident for batch in batches for ident in batch] == list(pins.passage_ids)
+    assert reader.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
+    # A missing pin after the first batch must still reject the entire read.
+    with pytest.raises(ValueError, match='CORPUS_MISMATCH: missing passage'):
+        search(reader, replace(pins, passage_ids=(*pins.passage_ids, str(uuid4()))))
+    assert reader.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
+
+
+def test_empty_read_still_authenticates_the_admitted_scope(corpus, reader):
+    from railway_engine.evaluation.arms.lexical.types import EvaluationScope
+    from railway_engine.review import canonical
+
+    pins = corpus[0]
+    context = json.loads(pins.scope.context_json)
+    context.update(origin='control', agent_run_id=None, task_id=None, turn_id=None)
+    empty = replace(pins, passage_ids=(), reading_ids=(), sources={},
+        scope=EvaluationScope(canonical(context), pins.scope.corpus_json))
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        search(reader, empty)
+    assert reader.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
+
+
 def test_document_retrieval_does_not_enumerate_canonical_records(corpus,reader,db):
     # The retained corpus has many unrelated canonical records. A document-only
     # lookup must not evaluate that stream to prove passage evidence visibility.

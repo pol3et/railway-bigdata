@@ -181,13 +181,19 @@ def make_arm(*, binding: TrialBinding, connection, gateway, record):
                     ),
                 }
             )
-            found = await settled_worker(
-                lambda signal: retrieve(
-                    connection, query, binding.pins, deadline=deadline, cancel=signal
-                ),
-                cancel,
-                deadline - prompt.FINISHING_RESERVE,
-            )
+            try:
+                found = await settled_worker(
+                    lambda signal: retrieve(
+                        connection, query, binding.pins, deadline=deadline, cancel=signal
+                    ),
+                    cancel,
+                    deadline - prompt.FINISHING_RESERVE,
+                )
+            except (psycopg.errors.QueryCanceled, psycopg.errors.LockNotAvailable):
+                # A bounded SQL read can fail while the turn still has time.
+                # Do not misreport it as an expired turn or dispatch synthesis.
+                check(cancel, deadline - prompt.FINISHING_RESERVE)
+                raise Failure("RETRIEVAL_UNAVAILABLE") from None
             check(cancel, deadline - prompt.FINISHING_RESERVE)
             sources = []
             for p in found.passages:

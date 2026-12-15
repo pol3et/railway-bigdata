@@ -132,6 +132,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             alternative_context={'catalogue.alternative':alternative_ids},
             instruction='Alternative context is only for explicit ask_user or decline alternatives; never silently substitute a submitted plan.'), default=str, separators=(',', ':'))))
     first = True
+    held_handoff = False
     phase = 'plan'
     proposal_repairs = 0
     rejected_plans = set()
@@ -267,7 +268,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             return await recovery(deadline_limited=True)
         allowed_second = second_choice if first and not turn.switches else None
         definitions = [tool for tool in plan_tools(policy.operations, phase=phase, second_choice=allowed_second)
-                       if tool['name'] in skill_run.tools]
+                       if tool['name'] in skill_run.tools
+                       and (not held_handoff or tool['name'] == 'wrong_skill')]
         notes=getattr(skill_run.skill,'manifest',{}).get('tools',{}).get('notes',{})
         for definition in definitions:
             if definition['name'] in notes: definition['description']=notes[definition['name']]
@@ -295,7 +297,8 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 args = decode_plan_call(name, call.get('arguments'), second_choice=allowed_second)
             except (ValueError, TypeError, KeyError):
                 raise TurnFailure('INVALID_MODEL_OUTPUT', 'The planning call does not match its contract.') from None
-            first = False
+            if name not in ('catalogue_search', 'catalogue_coverage'):
+                first = False
             ctx = await ports.record(ctx, 0, name, args)
             if name in ('catalogue_search', 'catalogue_coverage'):
                 from railway_engine.catalogue.service import CatalogueError
@@ -316,6 +319,12 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                 phase_row['accepted'] = True
                 if name == 'catalogue_search':
                     remember_lookup(result)
+                if (name == 'catalogue_coverage' and skill_run.skill.id == 'refusal'
+                        and allowed_second == 'statistics' and result.get('cells_observed', 0) > 0):
+                    # The model supplied a typed scope and the frozen host
+                    # found cells. Refusal has no execution grant; require its
+                    # already authorized destination rather than publish absence.
+                    held_handoff = True
                 tool_history(messages, call, dict(result=result,repeated=repeated,
                     alternative_context={'catalogue.alternative': alternative_ids},
                     instruction='Use this context only for explicit ask_user or decline alternatives. It never authorizes a silent submit_plan substitution.'))
@@ -476,7 +485,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     raise invalid_proposals[0]
                 phase_row['accepted'] = True
                 disclosure = ' '.join(label+' is not held.' for label in unheld_labels[:3])
-                return PlanOutcome(options=options, context=ctx, unavailable=scope_answer(question),
+                return PlanOutcome(options=options, context=ctx, unavailable=scope_answer(question, proven=bool(unheld_labels)),
                                    question=(disclosure+' ' if disclosure else '')+'Choose a checked rail alternative.',
                                    compile_context=deepcopy(compile_context), explanations=option_explanations[:8])
             except InvalidProposal as exc:
