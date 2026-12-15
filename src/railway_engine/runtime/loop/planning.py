@@ -103,6 +103,11 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
         proof = [*current['countries'], current['period_from'], current['period_to'],
                  current['period_from']+'/'+current['period_to']]
         proof.extend(value for source in current['sources'] for value in source.values())
+        for source in current['sources']:
+            for binding in catalogue.catalogue.get('bindings', []):
+                if (source.get('binding_id') and source['binding_id'] in (binding.get('binding_key'), binding.get('id'))
+                        and binding.get('status','accepted') == 'accepted' and binding.get('publisher_id')):
+                    proof.append(binding['publisher_id'])
         trusted_context[key] = list(dict.fromkeys(proof))
         compile_context['trusted_context'][key] = deepcopy(trusted_context[key])
     # Keep all metadata and examples while reserving space for bounded repairs.

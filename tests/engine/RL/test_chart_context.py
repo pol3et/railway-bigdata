@@ -81,3 +81,21 @@ def test_planner_does_not_offer_a_patch_without_an_authorized_saved_ask(monkeypa
         **{'from':'2016','to':'2016'}, origin={'heard':'2016'})}),
                    base_ref=dict(ask_id='00000000-0000-4000-8000-000000000001',version=1))
     assert not Draft202012Validator(schema).is_valid(foreign)
+
+
+def test_current_chart_proves_only_its_bound_publisher(monkeypatch):
+    from .test_agentic_planning import submit
+    selected = dict(widget_id='w',version=3,render_hash='a'*64,kind='cell',chart=chart())
+    run, ports, _, _ = fixture(monkeypatch, [submit()], base=dict(selected_charts=[selected]))
+    original = ports.planning_context
+    async def catalogue(ctx):
+        result = await original(ctx)
+        result.catalogue['bindings'] = [
+            dict(binding_key='eurostat.rail_pa_total.mio_pkm',publisher_id='bound-publisher'),
+            dict(binding_key='other-binding',publisher_id='foreign-publisher')]
+        return result
+    monkeypatch.setattr(ports,'planning_context',catalogue)
+    asyncio.run(run())
+    proof = ports.compile_contexts[0]['trusted_context']['selection.1']
+    assert 'bound-publisher' in proof
+    assert 'foreign-publisher' not in proof
