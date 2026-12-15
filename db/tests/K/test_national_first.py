@@ -15,14 +15,14 @@ def test_import_is_proposed_idempotent_and_acceptance_preserves_old_versions(db,
     request = actor(db)
     imported = import_reference(db, **request)
     assert imported['imported_rows'] == 9
-    assert imported['validated_bindings'] == 10
+    assert imported['validated_bindings'] == 14
     assert import_reference(db, **request) == imported
     assert import_reference(db, **actor(db))['imported_rows'] == 0
     assert not Catalogue.from_connection(db).bindings
     with pytest.raises(ValueError, match='payload mismatch'):
         import_reference(db, **(request | {'reason': 'changed'}))
     accepted = accept_reference(db, **actor(db))
-    assert accepted['accepted_bindings'] == 10
+    assert accepted['accepted_bindings'] == 14
     assert accept_reference(db, **actor(db))['appended'] is False
     assert validate_reference(db)['ok']
     assert all(db.execute('SELECT 1 FROM catalog.metric_binding WHERE id=%s', row).fetchone() for row in before)
@@ -95,7 +95,7 @@ def test_import_rejects_unreviewed_graph_or_invalid_unit(db, tmp_path, monkeypat
     elif mutation == 'table':
         graph['tables']['unreviewed'] = []
     elif mutation == 'scale':
-        graph['tables']['column_semantics'][-1]['scale_to_base'] = '1000'
+        next(row for row in graph['tables']['column_semantics'] if row['unit_code'] == 'MIO_PAS')['scale_to_base'] = '1000'
     else:
         graph['tables']['metric'][-1]['semantics_id'] = str(uuid4())
     monkeypatch.setattr('railway_engine.catalogue.reference.reference_config', lambda: graph)

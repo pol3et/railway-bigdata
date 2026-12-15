@@ -1,4 +1,4 @@
-# Eurostat railway electrification — proposed HU/AT profile
+# Eurostat railway electrification — retained HU/AT profile
 
 `profile.json` and `recipe.json` use the generic SDMX-CSV registry. Imports use an explicit manual recipe; catalogue acceptance and scheduling are separate.
 
@@ -45,6 +45,10 @@ The oracle was authored with stdlib CSV/Decimal/date, without importing the prod
 decoder, and supplemented by manually inspected historical endpoints. It is not a
 human-labelled course golden set. Tests never regenerate it.
 
-Catalogue proposal: `config/catalogue/proposals/rail_if_line_tr.json`. It is stored
-as proposed JSON and has **not** been applied to DB or added to the accepted
-reference graph. After import, resolve the dataset UUID from the exact source, code and release before applying the proposal. The PostgreSQL fixture test in `db/tests/A/test_electrification_intake.py` covers rollback, repeat imports, units, flags and source replay.
+Reviewed catalogue seed: `db/migrations/0055a_line_length_reference.sql`, mirrored in
+`config/catalogue/reference.json` and `config/catalogue/proposals/rail_if_line_tr.json`.
+The seed adds proposed stock semantics, three metrics and default bindings, policies
+and multilingual terms. Quickstart imports the pinned recipe in
+`bootstrap/demo-captures.json` through the existing original-byte importer, then
+validates and records audited acceptance. Scheduling remains manual. The retained
+annual reference day is not asserted; no time roll-up or daily comparison is allowed. The PostgreSQL fixture test in `db/tests/A/test_electrification_intake.py` covers rollback, repeat imports, units, flags and source replay.

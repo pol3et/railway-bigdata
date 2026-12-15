@@ -464,6 +464,11 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 if any(reference.is_aggregate(g) for g in geos):
                     assumptions.append(dict(code='PUBLISHED_AGGREGATE', text='Showing the publisher aggregate as published; its geographic scope differs from a country total.', material=True, alternative=None))
             first, last, freq = root_first, root_last, root_freq
+            # All measures may override the implicit root period, including
+            # checked undo candidates. Use the first resolved native scope for
+            # pipeline metadata; each source retains its own range/frequency.
+            if sources and (first is None or last is None):
+                first, last, freq = (sources[0]['period_from'], sources[0]['period_to'], sources[0]['frequency'])
             identities=[(s['binding_version_id'],s['frequency'],s['period_from'],s['period_to'],tuple(s['geos'])) for s in sources]
             if len(identities)!=len(set(identities)):
                 raise CompileError('APPEND_OVERLAP' if any(s['op']=='append' for s in a['steps']) else 'DUPLICATE_SOURCES')

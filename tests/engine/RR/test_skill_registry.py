@@ -24,7 +24,7 @@ def registry_tree(tmp_path):
 
 def test_manifest_inputs_keep_legacy_pins_and_declare_approval_drafts():
     from railway_engine.runtime.loop.service import TOOL_NAMES, TOOL_DESCRIPTIONS
-    from railway_engine.runtime.loop.edit import EDIT_TOOLS, ACTIVE_MS
+    from railway_engine.runtime.loop.edit import EDIT_TOOLS
     from railway_engine.runtime.loop.document import TOOLS
     baseline = json.loads((ROOT/'tests/fixtures/skills/inputs.json').read_text())
     registry = load_registry()
@@ -44,7 +44,8 @@ def test_manifest_inputs_keep_legacy_pins_and_declare_approval_drafts():
     assert 'requires a person to accept its preview' in TOOL_DESCRIPTIONS['render_widget']
     assert tuple(registry.skills['stats-lookup'].manifest['tools']['allowed']) == TOOL_NAMES
     assert tuple(registry.skills['widget-edit'].manifest['tools']['allowed']) == ('plan_edit', *EDIT_TOOLS)
-    assert registry.skills['widget-edit'].manifest['limits']['active_ms'] == ACTIVE_MS
+    # Chart follow-ups use the versioned 30-second active budget.
+    assert registry.skills['widget-edit'].manifest['limits']['active_ms'] == 30000
     assert tuple(registry.skills['document-question'].manifest['tools']['allowed']) == TOOLS
 
 

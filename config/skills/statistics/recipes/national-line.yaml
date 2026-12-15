@@ -1,0 +1,210 @@
+{
+  "id": "national-line",
+  "status": "draft",
+  "truth_basis": "synthetic",
+  "when": "Unqualified single-country railway line length with held national and Eurostat scopes. Use separate native outputs, national first; named publisher or selected source remains binding. Only use two distinct metrics when a separate national metric is held for this country; otherwise output Eurostat alone.",
+  "question": "Show railway line length for Hungary for all years as a chart",
+  "asks": [
+    "recipes/national-line.ask.json"
+  ],
+  "trusted_context": {},
+  "patches": [],
+  "common_mistake": "Keep the first national source on the root full_range period and give the second Eurostat measure its own scope.period full_range and annual frequency. Never splice populations or share the first source range. Keep early source nulls and name the KSH 2016 population change. Cross-country comparisons retain the common Eurostat metric; add a national panel only where held. The word years explicitly requests annual frequency: use frequency origin heard years, not an invented annual assumption. If no national metric is held, emit only rail.route_km; never duplicate one metric. Scope definitions come from the host; add no redundant material assumption.",
+  "wire_examples": [
+    {
+      "question": "Show railway line length for Hungary for all years as a chart",
+      "arguments": {
+        "ask": {
+          "schema": "ask/2",
+          "skill": "statistics",
+          "measures": [
+            {
+              "metric": "rail.operated_standard_gauge_route_km",
+              "from": {
+                "heard": "railway line length"
+              },
+              "scope": null,
+              "scope_present": false
+            },
+            {
+              "metric": "rail.route_km",
+              "from": {
+                "heard": "railway line length"
+              },
+              "scope": {
+                "frequency": "A",
+                "frequency_origin_kind": "heard",
+                "frequency_origin_value": "years",
+                "period_origin_kind": "default",
+                "period_origin_value": "period.full_range",
+                "period_from": null,
+                "period_from_present": false,
+                "period_to": null,
+                "period_to_present": false,
+                "period_anchor": "full_range",
+                "period_anchor_present": true
+              },
+              "scope_present": true
+            }
+          ],
+          "geos": [
+            {
+              "id": "HU",
+              "from": {
+                "heard": "Hungary"
+              }
+            }
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "references": null,
+          "period": {
+            "from": null,
+            "to": null,
+            "anchor": "full_range",
+            "origin": {
+              "default": "period.full_range"
+            }
+          },
+          "frequency": {
+            "value": "A",
+            "origin": {
+              "heard": "years"
+            }
+          },
+          "publisher": null,
+          "normalization": null,
+          "steps": [],
+          "outputs": [
+            {
+              "show": "series",
+              "source": {
+                "value": 0
+              }
+            },
+            {
+              "show": "series",
+              "source": {
+                "value": 1
+              }
+            }
+          ],
+          "missing": "keep_gaps",
+          "not_applied": [],
+          "assumptions": [],
+          "requested": [
+            {
+              "operation": "series",
+              "source": 0,
+              "geos": [],
+              "references": [],
+              "start": null,
+              "end": null,
+              "frequency": null,
+              "unit": null,
+              "fn": null,
+              "across": null,
+              "order": null,
+              "input_operation": null,
+              "n": null
+            },
+            {
+              "operation": "series",
+              "source": 1,
+              "geos": [],
+              "references": [],
+              "start": null,
+              "end": null,
+              "frequency": null,
+              "unit": null,
+              "fn": null,
+              "across": null,
+              "order": null,
+              "input_operation": null,
+              "n": null
+            }
+          ]
+        },
+        "patch": null,
+        "base_ref": null
+      }
+    },
+    {
+      "question": "Show railway line length for Austria for all years as a chart",
+      "arguments": {
+        "ask": {
+          "schema": "ask/2",
+          "skill": "statistics",
+          "measures": [
+            {
+              "metric": "rail.route_km",
+              "from": {
+                "heard": "railway line length"
+              },
+              "scope": null,
+              "scope_present": false
+            }
+          ],
+          "geos": [
+            {
+              "id": "AT",
+              "from": {
+                "heard": "Austria"
+              }
+            }
+          ],
+          "geo_set": null,
+          "highlight": [],
+          "references": null,
+          "period": {
+            "from": null,
+            "to": null,
+            "anchor": "full_range",
+            "origin": {
+              "default": "period.full_range"
+            }
+          },
+          "frequency": {
+            "value": "A",
+            "origin": {
+              "heard": "years"
+            }
+          },
+          "publisher": null,
+          "normalization": null,
+          "steps": [],
+          "outputs": [
+            {
+              "show": "series",
+              "source": {
+                "value": 0
+              }
+            }
+          ],
+          "missing": "keep_gaps",
+          "not_applied": [],
+          "assumptions": [],
+          "requested": [
+            {
+              "operation": "series",
+              "source": 0,
+              "geos": [],
+              "references": [],
+              "start": null,
+              "end": null,
+              "frequency": null,
+              "unit": null,
+              "fn": null,
+              "across": null,
+              "order": null,
+              "input_operation": null,
+              "n": null
+            }
+          ]
+        },
+        "patch": null,
+        "base_ref": null
+      }
+    }
+  ]
+}

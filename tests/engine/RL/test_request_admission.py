@@ -92,6 +92,15 @@ def test_real_statistics_request_reaches_transport(recording_gateway):
     assert input_token_bound(requests[0]) <= gateway.profile.capabilities['input_token_upper_bound']
     assert {'submit_plan', 'ask_user', 'decline'} <= {t['name'] for t in requests[0]['tools']}
     assert 'Hungary' in json.dumps(requests[0])
+    # Compact transport must retain every catalogue row and recipe example.
+    from railway_engine.runtime.loop.planning import metadata
+    fixture = json.loads(FIXTURE.read_text())
+    payload = requests[0]
+    assert any(m.get('content') == selected('statistics').instructions for m in payload['input'])
+    context = next(json.loads(m['content']) for m in payload['input']
+                   if m.get('content', '').startswith('{"catalogue"'))
+    assert context['catalogue'] == metadata(fixture['catalogue'])
+    assert context['recipes'] == list(selected('statistics').skill.recipes)
 
 
 def test_real_statistics_request_retains_unicode_and_repair_headroom(recording_gateway):
@@ -103,7 +112,8 @@ def test_real_statistics_request_retains_unicode_and_repair_headroom(recording_g
     # Two bounded repair responses plus feedback; never relax gateway sizing.
     payload['input'].extend([{'role':'assistant', 'content':'🚆'*2048},
                              {'role':'system', 'content':'Repair: '+'x'*4096}] * 2)
-    assert input_token_bound(payload) <= gateway.profile.capabilities['input_token_upper_bound']
+    assert next(m['content'] for m in payload['input'] if m['role'] == 'user') == '🚆'*20000
+    assert input_token_bound(payload) <= gateway.profile.capabilities['input_token_upper_bound'] - 3072
 
 
 def test_oversized_input_still_refuses_before_io(recording_gateway):

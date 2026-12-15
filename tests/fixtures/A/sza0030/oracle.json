@@ -1,0 +1,131 @@
+{
+  "basis": "Independently selected source column using stdlib csv, no product decoder",
+  "data_sha256": "db05a4967e5ad584f7df753d2a77e719403bf5bd70b15191bc0aa22b7622bb4f",
+  "cells": [
+    {
+      "period": "2001",
+      "value_raw": "..",
+      "value_num": null
+    },
+    {
+      "period": "2002",
+      "value_raw": "..",
+      "value_num": null
+    },
+    {
+      "period": "2003",
+      "value_raw": "..",
+      "value_num": null
+    },
+    {
+      "period": "2004",
+      "value_raw": "..",
+      "value_num": null
+    },
+    {
+      "period": "2005",
+      "value_raw": "..",
+      "value_num": null
+    },
+    {
+      "period": "2006",
+      "value_raw": "..",
+      "value_num": null
+    },
+    {
+      "period": "2007",
+      "value_raw": "7 577",
+      "value_num": "7577"
+    },
+    {
+      "period": "2008",
+      "value_raw": "7 113",
+      "value_num": "7113"
+    },
+    {
+      "period": "2009",
+      "value_raw": "7 113",
+      "value_num": "7113"
+    },
+    {
+      "period": "2010",
+      "value_raw": "7 275",
+      "value_num": "7275"
+    },
+    {
+      "period": "2011",
+      "value_raw": "7 092",
+      "value_num": "7092"
+    },
+    {
+      "period": "2012",
+      "value_raw": "7 107",
+      "value_num": "7107"
+    },
+    {
+      "period": "2013",
+      "value_raw": "7 017",
+      "value_num": "7017"
+    },
+    {
+      "period": "2014",
+      "value_raw": "7 017",
+      "value_num": "7017"
+    },
+    {
+      "period": "2015",
+      "value_raw": "7 049",
+      "value_num": "7049"
+    },
+    {
+      "period": "2016",
+      "value_raw": "7 438",
+      "value_num": "7438"
+    },
+    {
+      "period": "2017",
+      "value_raw": "7 441",
+      "value_num": "7441"
+    },
+    {
+      "period": "2018",
+      "value_raw": "7 441",
+      "value_num": "7441"
+    },
+    {
+      "period": "2019",
+      "value_raw": "7 443",
+      "value_num": "7443"
+    },
+    {
+      "period": "2020",
+      "value_raw": "7 441",
+      "value_num": "7441"
+    },
+    {
+      "period": "2021",
+      "value_raw": "7 558",
+      "value_num": "7558"
+    },
+    {
+      "period": "2022",
+      "value_raw": "7 558",
+      "value_num": "7558"
+    },
+    {
+      "period": "2023",
+      "value_raw": "7 395",
+      "value_num": "7395"
+    },
+    {
+      "period": "2024",
+      "value_raw": "7 395",
+      "value_num": "7395"
+    },
+    {
+      "period": "2025",
+      "value_raw": "7 353",
+      "value_num": "7353"
+    }
+  ]
+}

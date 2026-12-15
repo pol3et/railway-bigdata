@@ -460,6 +460,14 @@
       "owner": "ST"
     },
     {
+      "file": "0055a_line_length_reference.sql",
+      "owner": "K"
+    },
+    {
+      "file": "0055b_ksh_line_length_term.sql",
+      "owner": "K"
+    },
+    {
       "file": "0055e_eval_passage_evidence.sql",
       "owner": "BL"
     }

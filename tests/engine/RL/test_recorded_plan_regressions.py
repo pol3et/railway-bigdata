@@ -1,6 +1,7 @@
 """Offline QA trace replays; provider calls are scripted, database paths are real."""
 import asyncio
 from copy import deepcopy
+from datetime import datetime, timedelta
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -28,10 +29,21 @@ def scripted_trace_repairs(monkeypatch):
     monkeypatch.setattr(runtime,'ScriptedPorts',Repairs)
 
 
-@pytest.mark.parametrize('case_id', ['QA003','QA014','QA027','QA030','QA033','QA036','QA038'])
-def test_old_trace_submission_is_rejected_then_corrected_without_losing_intent(db,ctx,monkeypatch,case_id):
+@pytest.mark.parametrize('case_id,host_clock_ahead', [
+    pytest.param(ident, 0, id=ident) for ident in ('QA003','QA014','QA027','QA030','QA033','QA036','QA038')
+] + [pytest.param('QA003', 60, id='QA003-host-clock-ahead')])
+def test_old_trace_submission_is_rejected_then_corrected_without_losing_intent(db,ctx,monkeypatch,case_id,host_clock_ahead):
     from .intent_fixtures import annotated, corrected
     from .recorded_cells import publish_recorded_cells
+    if host_clock_ahead:
+        from . import recorded_cells
+        class Ahead(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return super().now(tz) + timedelta(seconds=host_clock_ahead)
+        # Exercise the historical host-clock dependency without altering the
+        # stream's real database cut or its future-value guard.
+        monkeypatch.setattr(recorded_cells, 'datetime', Ahead, raising=False)
     scripted_trace_repairs(monkeypatch)
     case=CASES[case_id]; publish_recorded_cells(db,case)
     calls=[dict(name='submit_plan',arguments=dict(ask=encode_ask(a),patch=None,base_ref=None))

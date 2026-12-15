@@ -1,0 +1,101 @@
+{
+  "schema": "ask/2",
+  "skill": "statistics",
+  "measures": [
+    {
+      "metric": "rail.operated_standard_gauge_route_km",
+      "from": {
+        "heard": "railway line length"
+      }
+    },
+    {
+      "metric": "rail.route_km",
+      "from": {
+        "heard": "railway line length"
+      },
+      "scope": {
+        "frequency": {
+          "value": "A",
+          "origin": {
+            "heard": "years"
+          }
+        },
+        "period": {
+          "anchor": "full_range",
+          "origin": {
+            "default": "period.full_range"
+          }
+        }
+      }
+    }
+  ],
+  "geos": [
+    {
+      "id": "HU",
+      "from": {
+        "heard": "Hungary"
+      }
+    }
+  ],
+  "geo_set": null,
+  "highlight": [],
+  "period": {
+    "anchor": "full_range",
+    "origin": {
+      "default": "period.full_range"
+    }
+  },
+  "frequency": {
+    "value": "A",
+    "origin": {
+      "heard": "years"
+    }
+  },
+  "publisher": null,
+  "steps": [],
+  "outputs": [
+    {
+      "show": "series",
+      "source": 0
+    },
+    {
+      "show": "series",
+      "source": 1
+    }
+  ],
+  "missing": "keep_gaps",
+  "not_applied": [],
+  "assumptions": [],
+  "requested": [
+    {
+      "operation": "series",
+      "source": 0,
+      "geos": [],
+      "references": [],
+      "start": null,
+      "end": null,
+      "frequency": null,
+      "unit": null,
+      "fn": null,
+      "across": null,
+      "order": null,
+      "input_operation": null,
+      "n": null
+    },
+    {
+      "operation": "series",
+      "source": 1,
+      "geos": [],
+      "references": [],
+      "start": null,
+      "end": null,
+      "frequency": null,
+      "unit": null,
+      "fn": null,
+      "across": null,
+      "order": null,
+      "input_operation": null,
+      "n": null
+    }
+  ]
+}
