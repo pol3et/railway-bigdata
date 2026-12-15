@@ -4,11 +4,11 @@ Use the frozen release `b550b604` on the shared demo, with hosted `gpt-6-luna`
 and low effort. Begin each repetition in a fresh browser context. The chart is
 saved automatically; confirm the Saved indicator before editing it.
 
-Observed shared-demo replay: **2/3 clean**, in 98.866, 98.093 and 101.078 seconds.
-The quotation candidate first passed 3/3 fresh-report trials. In the third full
-repetition, the quotation ended partial with `TIMEOUT`; no full quotation or page
-citation was returned. Every other check passed in all three repetitions. The
-backup recording is clean run 2. Three consecutive clean repetitions remain unproven.
+Observed shared-demo replay (set B): **3/3 clean**, in 120.475, 100.262
+and 101.372 seconds. Each repetition passed all 13 checks, including the full
+quotation and its source page. The backup recording is set B run 2. An earlier
+set A using the Koralm audit quotation passed 2/3: its first run failed the
+opening endpoint summary and exceeded the 300-second run limit.
 
 Run these steps in this exact order:
 
