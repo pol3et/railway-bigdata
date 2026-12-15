@@ -254,8 +254,8 @@ def preview_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: 
 def compile_statistics(db, ctx, turn, ask, *, question, trusted_context, skill: SkillPolicy,
                        expires_at, cancel=None):
     validate_proposal(ask)
-    # A lifecycle heartbeat can update run_control after our repeatable-read
-    # cut. Only a fresh transaction can acquire the write fence in that case.
+    # Serialization conflicts invalidate the entire repeatable-read cut.
+    # Retry with fresh guards and the original expiry, never just the write.
     for attempt in range(3):
         try:
             return _compile_statistics_once(db, ctx, turn, ask, question=question,
