@@ -16,11 +16,11 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-15T10:47:00Z",
+  "updated": "2026-12-15T14:12:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
-    "label": "Live checks",
-    "summary": "Closing push (Mon 23:40): Lev's parsers and the defense documents are in main. Running now: the measured run, promised versus actual (four build units), news answers, parsing before and after, two demo fixes and Andrey's request for longer national series. Runtime freeze Tue 10:30, tag Tue 20:00.",
+    "label": "Freeze",
+    "summary": "Tue 18:30: code frozen at b550b604; final numbers, live rounds and the demo evidence are in main; architecture doc rewritten. Slides rebuilt around the system diagrams; a person-paced demo recording passes every check. Promised versus actual gets a general fix on its own branch tonight (not in the release). Tag Tue 20:00.",
     "stations": [
       {
         "label": "Build",
@@ -32,7 +32,7 @@
       {
         "label": "Live checks",
         "when": "now",
-        "state": "now",
+        "state": "done",
         "detail": "Re-test every demo journey live on main, land Lev's parsers and decide promised versus actual.",
         "workstreams": [
           "W3",
@@ -42,7 +42,7 @@
       {
         "label": "Measure",
         "when": "Mon night, Tue",
-        "state": "next",
+        "state": "done",
         "detail": "Run 1 tonight after the reliability fix, then a human check of the grader by Andrey (Tue 08:00 to 11:00). Runtime freeze Tue 10:30; the final run starts at 11:00 on the frozen code.",
         "workstreams": [
           "W1",
@@ -52,7 +52,7 @@
       {
         "label": "Freeze",
         "when": "Tue 20:00",
-        "state": "next",
+        "state": "now",
         "detail": "Write the case with the final numbers, finish the slides and the backup recording, rehearse, then tag main at 20:00.",
         "workstreams": [
           "W5",
@@ -104,41 +104,13 @@
   },
   "now": [
     {
-      "text": "Fixes from the second live round",
+      "text": "Promised versus actual: general fix on its own branch",
       "owner": "agent",
-      "tasks": [],
-      "phase": "Live checks",
-      "closes": [
-        {
-          "criterion": 5,
-          "label": "Finish and demonstrate broad approved chart edits"
-        }
-      ],
-      "state": "all four fixes merged; code frozen at 06:25Z (b550b604)"
-    },
-    {
-      "text": "Promised versus actual: one integration lane",
-      "owner": "agent",
-      "state": "not in the frozen release: it picked the wrong source in 16 of 17 check cases; the main case works and stays on its branch as next work",
+      "state": "running: request lock built; quotation and answer fixes next; full 26-case test overnight; not in the release",
       "tasks": [],
       "phase": "Live checks",
       "closes": [],
       "detail": "First probes found three gaps (the ERA sentence spans three stored passages, the threshold line needs a visible label, the skill needs its tool profile). The plan was adjusted and the units restarted at 23:35."
-    },
-    {
-      "text": "News answers with quotations",
-      "owner": "agent",
-      "state": "second live round passed: original quote shown and the follow-up honestly says the totals are not held",
-      "tasks": [
-        "L1"
-      ],
-      "phase": "Live checks",
-      "closes": [
-        {
-          "criterion": 3,
-          "label": "Rerun parsing after the reviewed readers land"
-        }
-      ]
     },
     {
       "text": "Third live round on the frozen version: every demo journey, demo script 3 times with video",
@@ -339,7 +311,7 @@
     {
       "text": "Course-model check, 10 cases",
       "owner": "Lev",
-      "when": "Tue 12:00",
+      "when": "pending (course model needs VPN)",
       "tasks": [
         "L4"
       ],
@@ -349,7 +321,7 @@
     {
       "text": "Report, README rows, slides, backup recording",
       "owner": "Team",
-      "when": "report and README done; slides drafted, owner finalises",
+      "when": "done; slides rebuilt Tue",
       "tasks": [
         "I14",
         "T3",
@@ -383,7 +355,7 @@
     {
       "text": "Rehearsal with question drill",
       "owner": "Team",
-      "when": "Tue 17:00",
+      "when": "Tue evening",
       "tasks": [
         "T4"
       ],
@@ -496,6 +468,28 @@
     }
   ],
   "done": [
+    {
+      "text": "Demo recording redone at a presenter's pace (5 min, every check passes; 2x copy for the talk)",
+      "group": "Live checks"
+    },
+    {
+      "text": "Slides rebuilt around the system, data and one-question diagrams from the PRDs (14 slides)",
+      "group": "Defense kit"
+    },
+    {
+      "text": "PRD comparison: 87 designed mechanisms checked against the shipped code",
+      "group": "Docs"
+    },
+    {
+      "text": "Defense documents aligned with the measured results (limits, live round 3, glossary)",
+      "group": "Docs",
+      "pr": 51
+    },
+    {
+      "text": "Architecture document rewritten to describe the shipped engine; every path checked against the code",
+      "group": "Docs",
+      "pr": 52
+    },
     {
       "text": "Report, README and defense kit carry the final numbers, the third live round and the demo evidence; pending team checks are stated as pending",
       "group": "Docs",
@@ -3251,10 +3245,10 @@
     {
       "id": "news",
       "rank": 1,
-      "title": "News is captured but not yet published for search",
-      "state": "build-now",
-      "recommendation": "Build now: finish the parser integration already in progress, then verify two news captures.",
-      "today": "Lev's parsers are in main (#23). A lane is adding opt-in news loading and checking a live question about the Koralm opening with its quotation.",
+      "title": "News is published for search and quoted in answers",
+      "state": "done",
+      "recommendation": "Done: news passages are searchable and answers quote the original article.",
+      "today": "Lev's parsers (#23) and news publishing (#28) are in main; the second live round showed the original quote and an honest refusal for totals the article does not hold.",
       "effort": "3 to 5 h",
       "plan": [
         "Finish integrating Lev's PRs #3 and #4; keep the PDF path unchanged",
@@ -3318,10 +3312,10 @@
       "id": "promised-vs-actual",
       "rank": 4,
       "title": "Promised versus actual: a quoted claim next to the matching statistic",
-      "state": "build-now",
-      "recommendation": "Building now in four parallel units. It merges only if every release check passes by Tue 10:00; otherwise it stays a stated limit.",
-      "today": "One verified pair so far (EU passenger-km 2020: -46.2% against \"over 45%\"); a corpus search looks for more. The other claims get an honest \"no comparable statistic\".",
-      "effort": "narrow version, parallel lanes",
+      "state": "branch",
+      "recommendation": "Not in the release. A general fix is being built tonight on its own branch and measured separately; the release stays b550b604.",
+      "today": "The main case works (EU passenger-km 2020: -46.2% against 'over 45%'). The last full test passed 4 of 26: ten failures were model outages, the rest picked the wrong claim, cut a quotation, or produced no comparison. The fix locks what the user asked (publisher, subject, measure, period), completes quotations across passages, and always ends in a checked comparison or a clear question.",
+      "effort": "about 14 to 19 h, overnight lanes",
       "plan": [
         "Start with the stored Koralm documents",
         "Add a typed comparison with checks for entity, unit, period and baseline",
