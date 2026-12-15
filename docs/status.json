@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-15T04:42:00Z",
+  "updated": "2026-12-15T06:26:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
@@ -114,12 +114,12 @@
           "label": "Finish and demonstrate broad approved chart edits"
         }
       ],
-      "state": "statistics and evaluation fixes merged; chart follow-ups (17/18 on the Czech conversation, was 6/18) and document answers in the last merge check before the 06:30Z freeze"
+      "state": "all four fixes merged; code frozen at 06:25Z (b550b604)"
     },
     {
       "text": "Measured run: reliability fix under test, then a 20-case rerun and run 1",
       "owner": "agent",
-      "state": "the keyword-search fault that stopped run 2 is fixed and merged; the final run starts on the frozen version at 07:00Z",
+      "state": "final run started on the frozen version; graded results by 10:30Z",
       "tasks": [
         "I7"
       ],
@@ -512,6 +512,16 @@
     }
   ],
   "done": [
+    {
+      "text": "Document answers: quotations complete, numbers and dates never cut, honest answer when a document is not held, source-instruction attacks refused plainly, Hungarian source details shown",
+      "group": "Documents",
+      "pr": 42
+    },
+    {
+      "text": "Chart follow-ups in long conversations: new country or years answered as a new chart, several chart changes at once, view changes keep every value (Czech 18-turn conversation 17/18, was 6/18)",
+      "group": "Charts",
+      "pr": 43
+    },
     {
       "text": "Keyword-search comparison works again: it read every passage in one query, which ran past the database time limit; now read in batches (6 of 6 test questions ran, no timeouts)",
       "group": "Evaluation",
