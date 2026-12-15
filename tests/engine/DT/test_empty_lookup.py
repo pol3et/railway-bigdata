@@ -62,3 +62,31 @@ def test_empty_query_in_a_held_collection_can_be_refined(window, stored, hit, dr
         assert events[-1]['data']['status']=='completed',events
         assert ports.calls==['docs_search','docs_search','docs_read','render_widget']
     asyncio.run(exercise())
+
+
+def test_typed_missing_edition_names_held_catalogue_without_searching(window, stored, hit, draft, search_args):
+    from copy import deepcopy
+    from railway_engine.runtime.loop.document import run
+    class MissingEdition(Ports):
+        async def freeze(self,c,**kwargs):
+            result=await super().freeze(c,**kwargs)
+            result['document_selection']=dict(searched_documents=1,total_documents=1,considered=[
+                dict(document_id=window['document_id'],title='ERA railway safety report 2022')])
+            return result
+        async def complete(self,messages,tools,c,step):
+            self.model_calls+=1
+            args=deepcopy(self.draft)
+            args.update(claims=[],document_outcome='not_held',related_document_ids=[window['document_id']])
+            return dict(cost=dict(settled=0),tool_call=dict(call_id='missing',name='final_answer',arguments=args))
+    async def exercise():
+        ports=MissingEdition(window,stored,hit,draft,search_args,'normal')
+        context=dict(agent_run_id=str(uuid4()),conversation_id=str(uuid4()),source_asof='2026-11-16T00:00:00Z')
+        request=dict(message=dict(text='Quote the ERA railway safety report for 2030; do not substitute an earlier report'))
+        events=[e async for e in run(ports,request,context,asyncio.Event(),time.monotonic()+30)]
+        assert events[-1]['data']['finish_reason']=='DOCUMENT_NOT_HELD'
+        assert ports.model_calls==1 and ports.calls==[]
+        answer=next(e['data'] for e in events if e['type']=='data-answer')
+        assert not answer['claims']
+        note=' '.join(answer['limitations'])
+        assert 'not held' in note and 'ERA railway safety report 2022' in note
+    asyncio.run(exercise())
