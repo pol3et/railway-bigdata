@@ -144,7 +144,7 @@ Follow `QUICKSTART.md` for the supported clean-laptop path. Lev's independent in
 
 **Q22. Is every model call traced?**
 Every model call is stored in the `ops.model_call` table with model, tokens, latency and status. OpenTelemetry spans to Phoenix are
-planned and are not built yet. The final run's traces go into the repo.
+planned and are not built yet. The final run's bulky traces are omitted from the repository; the roughly 85 MB run's omitted filenames and hashes are recorded in `output/evaluation/final/omitted-files.json`.
 - Where to look: `db/migrations/0005_ops.sql`, `src/railway_engine/models/ledger.py`
 - First / backup: Nikita / Lev
 
@@ -191,7 +191,10 @@ The README links merged PR authors and retained label provenance, and marks unco
 - First / backup: Andrey / Lev
 
 **Q30. What does not work?**
-Use all six limits in `what-we-defend.md` and the board: news publication, web-page reuse, English-edition linking, promised-versus-actual comparisons, missing publishers and manual electrification. Also disclose exposure uncertainty, small samples and absent final live results.
+Use the six board limits in `what-we-defend.md`: news publication, web-page reuse, English-edition linking, promised-versus-actual comparisons, missing publishers and manual electrification. The final frozen-runtime results are published in `docs/defense/REPORT.md`; disclose exposure uncertainty and small samples as well.
+
+- Repair defect (R35): if the model first plans a wrong operation, such as converting tonne-km to tonnes or comparing two countries instead of each country’s change, the host refuses it but retains the first declaration. A corrected retry cannot recover and the answer ends partial. See `src/railway_engine/runtime/loop/planning.py` and `src/railway_engine/ask/requirements.py`. The demo uses precise wording to avoid it.
+- Cross-passage quotation (R36): a sentence spanning two stored passages is cut at the passage boundary (Koralm audit, physical page 17). The demo uses a sentence within one passage (Baltic-Adriatic work plan, physical page 13 / printed 7).
 - Where to look: `tasks/team/defense-kit/what-we-defend.md`
 - First / backup: Nikita / Andrey
 

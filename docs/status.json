@@ -2004,7 +2004,7 @@
           "label": "Pass the integrated live demo from a second device",
           "state": "partial",
           "evidence": "tests/acceptance/demo/run_live.py; PR #15; PR #16; local run, 14 Dec",
-          "note": "Earlier three live rehearsals all failed; the merged chart edits scored 4/8 and the latest document replay 2/8. No complete current-main or shared second-device pass exists.",
+          "note": "The final script passed 3/3 clean in a row and 7/9 across the day on the shared demo. Andrey’s second-device check is pending.",
           "due": "2026-12-15T20:00:00+04:00",
           "steps": [
             {

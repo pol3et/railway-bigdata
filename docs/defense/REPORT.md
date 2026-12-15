@@ -109,6 +109,10 @@ The six [board limits](../status.json) apply: unpublished news; discovered web
 pages not stored for reuse; unlinked English editions; no shipped
 promised-versus-actual comparison; missing Statistik Austria, World Bank and UIC
 answering data; manual electrification profile awaiting acceptance/scheduling.
+
+- Repair defect (R35): when the model first plans a wrong operation, such as converting tonne-km to tonnes or comparing two countries instead of each country’s change, the host refuses it but retains the first declaration. A corrected retry cannot recover and the answer ends partial. See `src/railway_engine/runtime/loop/planning.py` and `src/railway_engine/ask/requirements.py`. The demo uses precise wording to avoid it.
+- Cross-passage quotation (R36): a sentence spanning two stored passages is cut at the passage boundary (Koralm audit, physical page 17). The demo uses a sentence within one passage (Baltic-Adriatic work plan, physical page 13 / printed 7).
+
 Additional limits are incomplete historical exposure proof, assisted reference
 labels, unknown answerability, a small parsing sample and attack cohort, pending
 human judge agreement and safety review, and no end-to-end disclosure proof.
