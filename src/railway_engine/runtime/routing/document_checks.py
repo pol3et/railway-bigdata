@@ -8,6 +8,9 @@ from railway_engine.calculations.contracts import validator
 from railway_engine.tools.evidence.quotes import _available
 
 
+UNSUPPORTED_PREMISE_NOTICE = ('The held documents do not support the requested conclusion. '
+    'The quotations below show what they do say; they are not proof of that conclusion.')
+
 
 def is_document_choice(text):
     """A user-selected report starts a fresh, explicitly scoped document task."""

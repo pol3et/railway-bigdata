@@ -8,7 +8,11 @@ from railway_engine.runtime.routing.checks import claim_template
 def resolve_document_display(answer,quote,reads,*,document_selection=None):
     """Recheck exact frozen text before persisting any display segments."""
     import asyncio
-    from railway_engine.runtime.routing.document_checks import document_display
+    from railway_engine.runtime.routing.document_checks import document_display, UNSUPPORTED_PREMISE_NOTICE
+    from copy import deepcopy
+    answer=deepcopy(answer)
+    if answer['status']=='partial' and answer['limitations'][:1]==[UNSUPPORTED_PREMISE_NOTICE]:
+        answer['limitations']=answer['limitations'][1:]
     ids={w['document_id'] for w in reads.values()}
     if not ids: raise ValueError('Document reads must identify a frozen report')
     if document_selection:
