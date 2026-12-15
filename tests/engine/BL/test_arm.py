@@ -486,3 +486,12 @@ def test_shared_public_profile_identity_is_pinned(rig, field, value):
     setattr(rig["gateway"].profile, field, value)
     assert terminal(rig["run"]())["finish_reason"] == "CORPUS_MISMATCH"
     assert rig["gateway"].calls == []
+
+
+def test_registered_scope_must_match_current_runtime_context(rig):
+    from railway_engine.evaluation.arms.lexical.types import EvaluationScope
+    from railway_engine.review import canonical
+    scope = EvaluationScope(canonical(rig['ctx'] | {'agent_run_id': uid(9999)}), '{}')
+    binding = replace(rig['binding'], pins=replace(rig['binding'].pins, scope=scope))
+    assert terminal(rig['run'](bind=binding))['finish_reason'] == 'CORPUS_MISMATCH'
+    assert rig['gateway'].calls == []

@@ -40,11 +40,19 @@ class _Sources(Mapping):
 
 
 @dataclass(frozen=True)
+class EvaluationScope:
+    """Canonical host context and corpus authenticated by the admitted SQL receipt."""
+    context_json: str
+    corpus_json: str
+
+
+@dataclass(frozen=True)
 class CorpusPins:
     corpus_sha256: str
     reading_ids: tuple[str, ...]
     passage_ids: tuple[str, ...]
     sources: Mapping[str, StreamSource]
+    scope: EvaluationScope | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "reading_ids", tuple(self.reading_ids))

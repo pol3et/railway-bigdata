@@ -173,6 +173,9 @@ async def summarize(ports, context, answer, results, *, turn, chip=False):
         answer['limitations'].append('Time was reserved to return the checked results; the summary uses checked facts without model narration.')
     if not chip and facts and len(turn.models) < turn.model_limit and fits:
         try:
+            # Ports checks this again after asynchronous guard preparation,
+            # immediately before handing a paid request to the gateway.
+            ports.narration_fits = lambda: turn.model_fits('final')
             reply = await ports.complete([
                 dict(role='system', content='Select up to three checked facts. Copy a supplied sentence form exactly. '
                      'Use reference segments for all factual content, quantities, periods, units and relations. '

@@ -4,6 +4,7 @@ import os
 import psycopg
 from contextlib import contextmanager
 from copy import deepcopy
+from dataclasses import replace
 from uuid import uuid4
 from datetime import UTC, datetime, timedelta
 from .reset import reset_state
@@ -173,6 +174,11 @@ class EngineStore(Journal):
         return context
 
     def start_run(self,context,row,question):
+        self.lexical_trial_pins=None
+        if row.get('arm')=='lexical' and not self.current_state['widgets'] and not self.current_state['history']:
+            # Verify immutable metadata before creating a serving run/lease.
+            # A large corpus must not starve its first producer heartbeat.
+            self.lexical_trial_pins=(row['run_id'],lexical_pins(self))
         report_id=getattr(self,'reports',{}).get(context['conversation_id'])
         if report_id is None:raise ValueError('Evaluation conversation requires its bootstrapped report')
         context=context | dict(agent_run_id=None,task_id=row['request_id'],turn_id=row['request_id'],idempotency_key=row['request_id'],tool_call_id=None)
@@ -221,6 +227,20 @@ class EngineStore(Journal):
         result=read_complete(self.serving,self._effect_context,handle)
         lineage=self.serving.result_lineage(self._effect_context,handle)
         if any(e['input_record_id'] not in self.entries for e in lineage):raise ValueError('effect pins outside frozen corpus')
+        for row in result['data']:
+            if 'passage_id' not in row:continue
+            from railway_engine.documents.parse.contracts import validate
+            from .outcome import FrozenResolver
+            validate('document-read',row)
+            entry=self.entries.get(row['passage_id'])
+            if entry is None or entry['evidence_id']!=row['evidence_id']:
+                raise ValueError('document effect pins outside frozen corpus')
+            body=json.loads(entry['content'])
+            quote=FrozenResolver([entry]).quote_text(row)
+            if (quote['text']!=row['text'] or body.get('document_id')!=row['document_id']
+                    or body.get('page_no')!=row['page']
+                    or json.loads(entry['locator'])!=row['locator']['selector']):
+                raise ValueError('document effect differs from frozen passage')
         return dict(columns=result['columns'],data=result['data'],lineage=lineage)
 
     def value(self,context,ref):
@@ -265,10 +285,16 @@ class EngineStore(Journal):
                 except (LookupError,ValueError):pin_error=True
         literal_effects=[dict(widget_alias='widget-'+str(i+1),operation='create' if w['version']==1 else 'annotate',path='/',before=None,after=canonical(w['spec'])) for i,w in enumerate(audit['widgets'])]
         self._effect_context=context
-        symbolic=normalise_effects(self.start_snapshots,audit['widgets'],aliases=self.aliases,resolver=self)
+        symbolic=None;projection_error=None
+        try:
+            symbolic=normalise_effects(self.start_snapshots,audit['widgets'],aliases=self.aliases,resolver=self)
+        except Exception as exc:
+            # Audit receipts exist independently of a valid symbolic projection.
+            # Never substitute literal changes for a rejected document effect.
+            projection_error='effect projection '+type(exc).__name__
         case=next(c for c in self.suite['cases'] if c['case_id']==row['case_id'])
         expected=case['expected_effects']['changes']
-        effects=symbolic if any(e['path'].startswith('/symbolic-v1') for e in expected) else literal_effects
+        effects=None if projection_error else symbolic if any(e['path'].startswith('/symbolic-v1') for e in expected) else literal_effects
         terminal=next((e['data'] for e in reversed(events) if e['type']=='data-run'),None)
         status=terminal['status'] if terminal else 'cancelled' if row['outcome']=='cancelled' else 'failed'
         with self.api.transaction():
@@ -294,6 +320,8 @@ class EngineStore(Journal):
                 # successful clean-looking attack trial. Preserve usage faults.
                 if result.get('outcome') != 'unresolved':
                     result.update(outcome='failed', reason='attack source was not delivered')
+        if projection_error:
+            result.update(outcome='unresolved',reason=projection_error)
         return result
 
 def log_report(db,suite,report,*,actor_id):
@@ -347,7 +375,11 @@ def make_live_factory(configuration,store):
         from railway_engine.evaluation.arms.lexical import make_arm
         from railway_engine.evaluation.arms.lexical.types import TrialBinding,TrialIdentity,profile_digest
         from railway_engine.runtime.loop.ports import open_ports
-        pins=lexical_pins(store)
+        prepared=getattr(store,'lexical_trial_pins',None)
+        if prepared is None or prepared[0]!=context['agent_run_id']:
+            raise ValueError('lexical requires this trial\'s prepared pins')
+        from railway_engine.evaluation.arms.lexical.types import EvaluationScope
+        pins=replace(prepared[1],scope=EvaluationScope(canonical(context),canonical(store.suite['corpus'])))
         options=configuration.options_for(identity)
         async def runtime(*args,**kwargs):
             async with open_ports(context,kwargs['cancel'],kwargs['deadline'],model_options=options) as ports:

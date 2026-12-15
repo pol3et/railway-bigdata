@@ -342,6 +342,12 @@ def corpus(publication, db, request):
         tuple(p["passage_id"] for p in ps),
         {p["evidence_id"]: source(p) for p in ps},
     )
+    from dataclasses import replace
+    from .test_scope import register_scope
+    from railway_engine.evaluation.arms.lexical.types import EvaluationScope
+    from railway_engine.review import canonical
+    scope_context, corpus_json = register_scope(db, pins.passage_ids)
+    pins = replace(pins, scope=EvaluationScope(canonical(scope_context), corpus_json))
     db.commit()
     return pins, rows, search, ctx
 

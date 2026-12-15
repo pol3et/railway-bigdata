@@ -1,5 +1,6 @@
 """Synthetic regression cases for paid campaign dispatch and sampling."""
 import asyncio
+import pytest
 from test_comparison import Host, factory
 from railway_engine.evaluation.checkpoint.defense import selected_rows
 from railway_engine.evaluation.checkpoint.runner import run_suite
@@ -59,6 +60,30 @@ def test_technical_fallbacks_count_towards_the_failure_gate():
     assert technical_failure(dict(outcome='completed',reason='NO_VALID_OPTIONS'))
     assert technical_failure(dict(outcome='timed_out',reason='TIMEOUT'))
     assert not technical_failure(dict(outcome='completed',reason='NO_EVIDENCE'))
+
+
+@pytest.mark.parametrize('code',['INVALID_MODEL_OUTPUT','NO_VALID_OPTIONS','PLANNING_FAILED','NO_PROGRESS','BUDGET_REACHED'])
+def test_detailed_technical_terminal_retains_its_failure_class(code):
+    from railway_engine.evaluation.checkpoint.defense import technical_failure
+    assert technical_failure(dict(outcome='completed',reason=code+':P-ENT-1'))
+
+
+def test_detailed_evidence_refusal_is_not_assumed_to_be_a_technical_error():
+    from railway_engine.evaluation.checkpoint.defense import technical_failure
+    assert not technical_failure(dict(outcome='completed',reason='NO_EVIDENCE:held scope'))
+
+def test_never_dispatched_cancellations_cannot_replace_the_original_stop_reason():
+    from railway_engine.evaluation.checkpoint.defense import technical_failure
+    assert not technical_failure(dict(outcome='cancelled',reason='not dispatched after cancellation or unresolved work'))
+    assert technical_failure(dict(outcome='cancelled',reason='host cancellation'))
+
+
+def test_campaign_reports_admitted_cancellation_as_a_stop():
+    from railway_engine.evaluation.checkpoint.defense import execution_stop_reason
+    assert execution_stop_reason(dict(outcome='cancelled',reason='CANCELLED'))=='cancelled trial: CANCELLED'
+    assert execution_stop_reason(dict(outcome='cancelled',reason='not dispatched after cancellation or unresolved work')) is None
+    assert execution_stop_reason(dict(outcome='unresolved',reason='provider usage unresolved',liability={'accounted':True})) is None
+    assert execution_stop_reason(dict(outcome='unresolved',reason='finish ValueError'))=='unresolved trial: finish ValueError'
 
 
 def test_large_private_replay_does_not_relax_the_import_limit(suite,tmp_path):

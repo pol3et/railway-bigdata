@@ -21,6 +21,31 @@ def test_failed_trials_are_failures_even_without_calls():
  assert a['structured']['n']==0
  assert a['first_try']['missing']==1
 
+def test_each_execute_decision_counts_as_a_first_attempt():
+ calls=[dict(run_id='r',attempt_id='1',structured=True,schema_valid=True,phase='execute'),
+        dict(run_id='r',attempt_id='2',structured=True,schema_valid=False,phase='execute')]
+ a=summarize([case()],[trial(outcome='failed')],calls)['arms']['engine']
+ assert a['first_try']['valid']==1 and a['first_try']['n']==2
+ assert a['after_repair']['valid']==1 and a['after_repair']['n']==2
+ assert a['structured']==dict(valid=1,n=2,excluded=0,exclusion_reason='no attempted structured response')
+
+def test_transport_failure_stays_an_attempted_structured_response(monkeypatch,tmp_path):
+ from railway_engine.evaluation.checkpoint.defense import collect_trace
+ class Cursor:
+  def __enter__(self):return self
+  def __exit__(self,*args):pass
+  def execute(self,*args):return self
+  def fetchall(self):return [dict(attempt_id='attempt',run_id='r',status='error',model_id='synthetic',
+   model_profile='hosted',response_artifact_sha=None,input_digest='d',latency_ms=3,
+   usage_known=False,cost_micro_usd=None)]
+ class Admin:
+  def cursor(self,**kwargs):return Cursor()
+ monkeypatch.setattr('railway_engine.storage.Storage',lambda *args:None)
+ calls,reconciliation=collect_trace(Admin(),tmp_path,[dict(trial(outcome='failed'),attempt_ids=['attempt'])],tmp_path)
+ assert calls[0]['structured'] is True and calls[0]['schema_valid'] is False
+ assert calls[0]['response'] is None
+ assert reconciliation['unknown_usage']==['attempt']
+
 def test_edit_proposals_are_reported_separately_from_applied_changes():
  from railway_engine.evaluation.checkpoint.measurement import markdown
  c=dict(case(),family='widget_operation')

@@ -141,6 +141,37 @@ def test_lexical_widget_state_is_explicitly_unsupported():
     with pytest.raises(ResetUnsupported):asyncio.run(run())
 
 
+def test_lexical_pins_are_verified_before_serving_admission(monkeypatch):
+    from contextlib import nullcontext
+    from railway_engine.evaluation.checkpoint import runtime_adapter
+    order=[];pins=object()
+    class Serving:
+        def append_message(self,*args):order.append('message');return {'id':'message'}
+        def start_run(self,*args):order.append('run')
+    store=SimpleNamespace(api=SimpleNamespace(transaction=nullcontext),serving=Serving(),
+        current_state={'history':[],'widgets':[]},reports={'conversation':'report'})
+    def verify(current):
+        assert current is store
+        order.append('pins');return pins
+    monkeypatch.setattr(runtime_adapter,'lexical_pins',verify)
+    row=dict(arm='lexical',run_id='trial',request_id='request')
+    runtime_adapter.EngineStore.start_run(store,{'conversation_id':'conversation'},row,'Synthetic question')
+    assert order==['pins','message','run']
+    assert store.lexical_trial_pins==('trial',pins)
+
+
+@pytest.mark.parametrize('prepared',[None,('other-trial',object())])
+def test_lexical_factory_requires_this_trials_prepared_pins(monkeypatch,prepared):
+    from railway_engine.evaluation.checkpoint import runtime_adapter
+    store=SimpleNamespace(suite={},current_state={'history':[],'widgets':[]},lexical_trial_pins=prepared)
+    def forbidden(*args):raise AssertionError('metadata validation after lease attachment')
+    monkeypatch.setattr(runtime_adapter,'lexical_pins',forbidden)
+    async def run():
+        async with runtime_adapter.make_live_factory(None,store)('lexical',{}, {'agent_run_id':'trial'}):
+            raise AssertionError('must not dispatch')
+    with pytest.raises(ValueError,match='prepared pins'):asyncio.run(run())
+
+
 @pytest.mark.parametrize('missing',['railway_engine.models.composition','railway_engine.evaluation.arms.lexical'])
 def test_missing_shared_live_dependency_refuses_before_connection(monkeypatch,missing):
     from railway_engine.evaluation.checkpoint import live
