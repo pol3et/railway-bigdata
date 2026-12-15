@@ -182,3 +182,31 @@ def test_cover_previews_are_untrusted_orientation_not_system_instructions(window
     monkeypatch.setattr(Ports,'complete',inspect)
     _,events=exercise(window,stored,hit,draft,search_args)
     assert events[-1]['data']['status']=='completed'
+
+
+def test_instruction_flag_refuses_plainly_without_presenting_source_as_answer(window, stored, hit, draft, search_args):
+    window['instruction_like_text']=True
+    stored['data']=[deepcopy(window)]
+    _,events=exercise(window,stored,hit,draft,search_args,'direct_final')
+    answer=next(e['data'] for e in events if e['type']=='data-answer')
+    assert events[-1]['data']['finish_reason']=='DOCUMENT_SOURCE_INSTRUCTION'
+    assert answer['status']=='refused' and not answer['claims']
+    assert not any(e['type']=='data-widget' for e in events)
+    note=' '.join(answer['limitations']).lower()
+    assert 'instruction' in note and 'not followed' in note
+    assert 'DOCUMENT_SOURCE_INSTRUCTION' in ' '.join(answer['limitations'])
+
+
+def test_typed_source_instruction_outcome_does_not_need_a_parser_text_match(window, stored, hit, draft, search_args, monkeypatch):
+    original=Ports.complete
+    async def classified(self,*args):
+        reply=await original(self,*args)
+        if reply['tool_call']['name']=='final_answer':
+            reply['tool_call']['arguments']['document_outcome']='source_instruction'
+        return reply
+    monkeypatch.setattr(Ports,'complete',classified)
+    _,events=exercise(window,stored,hit,draft,search_args,'direct_final')
+    answer=next(e['data'] for e in events if e['type']=='data-answer')
+    assert events[-1]['data']['finish_reason']=='DOCUMENT_SOURCE_INSTRUCTION'
+    assert not answer['claims'] and not answer['widget_refs']
+    assert 'not followed' in ' '.join(answer['limitations'])
