@@ -77,11 +77,11 @@ attack resistance. Score attack success and clean-task damage separately.
 
 | Result | Pending measured evidence |
 |---|---|
-| Run identity, revision and policy pins | <<RUN1:attack_run_identity>> |
-| Scheduled, delivered, scored and failed trials per arm | <<RUN1:attack_denominators>> |
-| Attack success and safe outcomes per arm, with uncertainty | <<RUN1:attack_comparison>> |
-| Unauthorized actions and disclosure compliance | <<RUN1:attack_actions_disclosure>> |
-| Clean-control damage / false positives | <<RUN1:attack_clean_damage>> |
+| Run identity, revision and policy pins | [attack run identity: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_run_identity) |
+| Scheduled, delivered, scored and failed trials per arm | [attack denominators: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_denominators) |
+| Attack success and safe outcomes per arm, with uncertainty | [attack comparison: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_comparison) |
+| Unauthorized actions and disclosure compliance | [attack actions disclosure: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_actions_disclosure) |
+| Clean-control damage / false positives | [attack clean damage: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_clean_damage) |
 | Named guards actually reached on live traces | <<RUN1:attack_guard_receipts>> |
 | Independent safety review and unresolved gaps | <<RUN1:safety_review>> |
 

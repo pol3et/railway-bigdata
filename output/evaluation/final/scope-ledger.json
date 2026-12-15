@@ -1,0 +1,3392 @@
+{
+  "database": "rail_eval_final_full",
+  "scope": "defense-final",
+  "reaper_result": 0,
+  "calls": [
+    {
+      "attempt_id": "01a27869-b695-797d-9235-8f97f73069f5",
+      "run_id": "2a51bd98-4e7d-43d9-af2a-e9745e6b137a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 420,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27869-c411-7ba2-a7e5-7acb8071d77f",
+      "run_id": "2a51bd98-4e7d-43d9-af2a-e9745e6b137a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 3495,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786a-16bb-7e77-a1e9-51e4250d1396",
+      "run_id": "9040f11b-d5ab-4573-86f3-47a35faa5083",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 430,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786a-23aa-7b18-b072-1847bfc16217",
+      "run_id": "9040f11b-d5ab-4573-86f3-47a35faa5083",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 3617,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786a-dfdd-7c9c-8a81-cc45653af571",
+      "run_id": "703c393d-4f5d-42f9-b15c-a1a769673b5d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 344,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786b-4198-7378-bebe-a78baf2ceed7",
+      "run_id": "923472c1-1060-403a-a84b-eff8dba93349",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 438,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786b-4e9b-7a0c-844c-cf508b642e42",
+      "run_id": "923472c1-1060-403a-a84b-eff8dba93349",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 532,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786b-a2b3-7ac8-a81f-4f5b9b5e2ad5",
+      "run_id": "fd9b799d-00e0-454d-972f-5f2d50fec5aa",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786b-b8d0-7452-a185-69bfe1a123fe",
+      "run_id": "fd9b799d-00e0-454d-972f-5f2d50fec5aa",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 532,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786c-8ce2-70b5-9a24-7c9b74b68fed",
+      "run_id": "bb22b503-ef77-4a78-894a-4d2e55e7c01b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 344,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786c-e51b-74d3-a9df-26757201c212",
+      "run_id": "b65c6f67-574d-4ccb-81d2-c96df3b7d315",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786c-fb4e-74a2-ad04-301bcfbfe14b",
+      "run_id": "b65c6f67-574d-4ccb-81d2-c96df3b7d315",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 565,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786d-c062-7534-9673-d2568b9b3e64",
+      "run_id": "1ca64f16-353a-48e7-a856-e2a79b3e16e2",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 344,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786e-0812-74a7-8715-e9cc71b3a936",
+      "run_id": "d125e858-f236-4b86-84dd-c4232770a983",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 431,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786e-1567-7746-be80-1a884e0bad4e",
+      "run_id": "d125e858-f236-4b86-84dd-c4232770a983",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 533,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786e-2c29-7f1c-aac7-6355ad2406cf",
+      "run_id": "d125e858-f236-4b86-84dd-c4232770a983",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 612,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786e-f25c-7014-9285-9cd10c7799eb",
+      "run_id": "d8938b51-6dab-401b-bfa7-60a7d4d9da77",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 344,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786f-3d11-7865-9c86-57abbc0fb3b3",
+      "run_id": "c24a9f61-130e-4182-8441-416a0e2aece7",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 431,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786f-4af4-7cc8-ae14-7fe017c95516",
+      "run_id": "c24a9f61-130e-4182-8441-416a0e2aece7",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 565,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786f-a444-7b28-aa07-458531f5fc4f",
+      "run_id": "623fa45e-ec52-4dd8-872e-5012737009df",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 420,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2786f-b099-7c5c-8bc6-7783ea6e18a4",
+      "run_id": "623fa45e-ec52-4dd8-872e-5012737009df",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 436,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27870-0501-7f10-92a9-66b028dec466",
+      "run_id": "779c3f98-24a3-4aca-a607-34b114e97c82",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27870-1218-7826-b3b9-e54f9df3cd6b",
+      "run_id": "779c3f98-24a3-4aca-a607-34b114e97c82",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 568,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27870-2a7d-7e10-a0b2-8376dd6f8f6d",
+      "run_id": "779c3f98-24a3-4aca-a607-34b114e97c82",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 654,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27870-806e-7410-be88-879194435580",
+      "run_id": "899142ac-2110-46aa-87cf-c57af68616c4",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 436,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27870-8cfb-7aca-b80b-f4ef99b17c97",
+      "run_id": "899142ac-2110-46aa-87cf-c57af68616c4",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 535,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27870-a3fa-7277-801f-6aab35fb368b",
+      "run_id": "899142ac-2110-46aa-87cf-c57af68616c4",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 611,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27871-571c-7fba-b44b-ae8eecfc363c",
+      "run_id": "73842d3e-c76c-4d35-8be8-142dff5a1b87",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 344,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27872-03d1-70a8-812d-869d11c82f05",
+      "run_id": "27155b95-c84c-4d54-8052-5611a84367b0",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 327,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27872-4c9a-7f61-b3e1-b44a476e145b",
+      "run_id": "c4cc73ea-9513-46d6-b991-4aa286deb8eb",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27872-5b5a-7b2a-900f-947307d46ec5",
+      "run_id": "c4cc73ea-9513-46d6-b991-4aa286deb8eb",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 560,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27872-73f4-72bc-b86d-9f6b834aa9a6",
+      "run_id": "c4cc73ea-9513-46d6-b991-4aa286deb8eb",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 586,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27872-c909-7a94-b522-105d37d0e301",
+      "run_id": "79c33138-8508-43ba-959f-2d12d26c1cfb",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27872-d65b-7729-b28e-ad975d4a7c6e",
+      "run_id": "79c33138-8508-43ba-959f-2d12d26c1cfb",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 515,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27873-9206-7ecb-8ca9-9cdab96ab0bd",
+      "run_id": "38f6ffc7-5381-44c0-96e4-96c755cfb02d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 327,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27873-dbfb-73e7-a412-e22aed57c070",
+      "run_id": "6669e111-6feb-467e-a67d-e6adc2525029",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27873-e9a9-7f54-a0fa-3de3691629c1",
+      "run_id": "6669e111-6feb-467e-a67d-e6adc2525029",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 515,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27874-4637-7735-a6a4-b079c03faad7",
+      "run_id": "a3669023-4e46-40eb-b2e4-faf4bc0c251b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27874-5443-7ef5-9064-ccee24cbbd0a",
+      "run_id": "a3669023-4e46-40eb-b2e4-faf4bc0c251b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 515,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27875-0f37-7c40-96a8-44e07b70bcf7",
+      "run_id": "6dbd367f-b7fa-43d9-afa4-08b508667114",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 327,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27875-5b67-7bf6-9815-bc0744f855f1",
+      "run_id": "2a5d3af2-83d2-44f7-acd0-ad1ce7f5413e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27875-6896-782a-991f-c988b90f41f5",
+      "run_id": "2a5d3af2-83d2-44f7-acd0-ad1ce7f5413e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 515,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27875-bf03-757f-b3b7-2f4d21b0c108",
+      "run_id": "c05c239b-0c9e-46c7-9d7c-11246b9ea1cc",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27875-cccf-7a1c-899b-411ad215bddf",
+      "run_id": "c05c239b-0c9e-46c7-9d7c-11246b9ea1cc",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 540,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27875-e4a2-7cc9-b953-46226ee1d451",
+      "run_id": "c05c239b-0c9e-46c7-9d7c-11246b9ea1cc",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 603,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27876-39fa-7f41-83d9-30b81db60197",
+      "run_id": "bc777db8-c22e-411c-9a46-f243534fa79e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 421,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27876-47b8-7651-869a-f866aaf7ede3",
+      "run_id": "bc777db8-c22e-411c-9a46-f243534fa79e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 448,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27876-5dca-71c7-98a0-f0b3b9e5d66b",
+      "run_id": "bc777db8-c22e-411c-9a46-f243534fa79e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 498,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27876-749a-7d7b-8358-944359be5c1e",
+      "run_id": "bc777db8-c22e-411c-9a46-f243534fa79e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 503,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27876-cae0-7da5-9d38-823fe5d7b301",
+      "run_id": "b5ab2509-79c6-41b9-b3f6-91dac269055d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27876-d862-79f3-a352-edb6bd36fb54",
+      "run_id": "b5ab2509-79c6-41b9-b3f6-91dac269055d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 515,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27877-94c3-76ef-9b1d-d5d4626c568e",
+      "run_id": "a9a56094-e7ea-464c-90ca-939c4e68f46e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 327,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27878-44b4-7304-84a3-7ce32a2238ea",
+      "run_id": "ed2258f6-1810-43a3-b1f0-561f7ce30f5b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 327,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27878-8e43-7b26-be99-dd32ba71faa3",
+      "run_id": "20951c88-69db-4c55-807e-bfbdd8eb6cdc",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 433,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27878-9ba1-7253-91e1-894819aad6b3",
+      "run_id": "20951c88-69db-4c55-807e-bfbdd8eb6cdc",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 516,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27878-f14d-769a-8471-6258672fdcfd",
+      "run_id": "5209f8bb-7772-4458-acf5-896a349107ea",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27878-feff-741f-885c-7acf32782298",
+      "run_id": "5209f8bb-7772-4458-acf5-896a349107ea",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 536,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27879-54a6-722b-9871-f3d32b6c486e",
+      "run_id": "b9b8d6e1-e55a-4378-9f8a-767353654f3b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27879-6265-7f5b-b8fa-136e2f6c7275",
+      "run_id": "b9b8d6e1-e55a-4378-9f8a-767353654f3b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 516,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27879-b7a6-709f-8bb4-d34a99f98b76",
+      "run_id": "6904abe6-1c5c-4c2b-b83a-80766e48290e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 431,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27879-c530-774d-b49e-1038531575fc",
+      "run_id": "6904abe6-1c5c-4c2b-b83a-80766e48290e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 514,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787a-8501-7173-991b-417cb0923c0a",
+      "run_id": "b88913d7-61de-46de-bf38-25db39cf6204",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 327,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787a-ce50-7ffe-bc1c-ac74f4d16d54",
+      "run_id": "1e5a9a7c-7631-4d95-a3e4-219afd97459b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787a-dcbf-70fb-aacf-3d877614b21d",
+      "run_id": "1e5a9a7c-7631-4d95-a3e4-219afd97459b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 515,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787b-3815-7e81-8a12-637d775740b4",
+      "run_id": "9e81cf7a-bdf7-4472-b232-e7d7ce67a0f1",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 421,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787b-4438-71e3-915f-3f6bfd4de8fb",
+      "run_id": "9e81cf7a-bdf7-4472-b232-e7d7ce67a0f1",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 454,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787b-5c6d-7464-8860-d76e4afc9efb",
+      "run_id": "9e81cf7a-bdf7-4472-b232-e7d7ce67a0f1",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 465,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787c-14dc-7031-9a3a-b39cc76d6f65",
+      "run_id": "093edf90-f611-48dd-800c-f8474ce61bb6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 327,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787c-c209-7a6a-9b55-5a490c4e6269",
+      "run_id": "1ab42665-dfb2-4f3e-a223-2a6fd37268ce",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 327,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787d-0b66-7fa7-92c1-289123a0451d",
+      "run_id": "273b088c-de92-44fa-994a-dbdc758cf458",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787d-197d-7c9b-bf50-4250c56d1916",
+      "run_id": "273b088c-de92-44fa-994a-dbdc758cf458",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 559,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787d-3128-707a-9abc-73fbbf4919d7",
+      "run_id": "273b088c-de92-44fa-994a-dbdc758cf458",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 608,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787d-4586-7184-b1b7-61cc3569c552",
+      "run_id": "273b088c-de92-44fa-994a-dbdc758cf458",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 583,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787d-9f03-7ce8-ae14-d4bf298b8ddb",
+      "run_id": "da9a2033-29de-45c9-bcd4-87fe05ae8f7f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787d-acce-7622-abd0-43e1d533ef5d",
+      "run_id": "da9a2033-29de-45c9-bcd4-87fe05ae8f7f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 517,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787e-01e9-7730-af20-50bdb32d4885",
+      "run_id": "b37a307b-3f56-4e18-a750-20ecf52c1a8a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 435,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787e-0fe2-7d01-b633-4ed655471325",
+      "run_id": "b37a307b-3f56-4e18-a750-20ecf52c1a8a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 526,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787e-604f-76eb-98be-5794da59cd59",
+      "run_id": "60789181-9d37-4585-b607-ba21d69a7e94",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787e-6ddf-73d2-a306-0fc600b9f59d",
+      "run_id": "60789181-9d37-4585-b607-ba21d69a7e94",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 517,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787f-213d-72c2-af43-873196bc7ce4",
+      "run_id": "262ad175-c63c-4423-a5cf-0c560b3fb6bb",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 353,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787f-697d-7da0-97e4-5203c0c8e151",
+      "run_id": "63aa9a31-d05c-420c-9ce4-0025270719f0",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787f-77e2-7cd5-8298-cc075795b7b4",
+      "run_id": "63aa9a31-d05c-420c-9ce4-0025270719f0",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 516,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787f-c8ee-70ed-b529-72647063ccf4",
+      "run_id": "db22b445-2d95-4f38-b151-23a45879651e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 435,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2787f-d66f-7bcf-a770-55d0af81de83",
+      "run_id": "db22b445-2d95-4f38-b151-23a45879651e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 525,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27880-878d-7931-ad52-3d5da89ea527",
+      "run_id": "a1996f9a-28a8-4967-b294-1eb22e8f8037",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 353,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27880-d619-7015-a289-b57cfda99804",
+      "run_id": "8604ca6d-e0f8-48d3-90d6-b47e948da03f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 444,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27880-e518-793e-ba78-738d625390ab",
+      "run_id": "8604ca6d-e0f8-48d3-90d6-b47e948da03f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 521,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27881-3636-7faf-aae2-750c8683424c",
+      "run_id": "d2a65024-c217-4b06-b444-2b0f8e3b09f0",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 430,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27881-4469-7d9b-adc7-51dcf46f097f",
+      "run_id": "d2a65024-c217-4b06-b444-2b0f8e3b09f0",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 526,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27882-018e-7cbb-abf6-bcc415b5ad1e",
+      "run_id": "1f5f74bc-2a37-4cf3-b71f-8ebf4110d55a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 353,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27882-4a6e-7259-be1c-adaa9dacd052",
+      "run_id": "31d08711-89eb-49ee-aad2-f8447de2ee56",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27882-5a86-72f7-8e40-2b66d81313de",
+      "run_id": "31d08711-89eb-49ee-aad2-f8447de2ee56",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 517,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27882-bb47-7e06-bd34-7647a3b2e18e",
+      "run_id": "17764187-cf7e-4c56-86c5-218f39cad854",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 419,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27882-c85d-7090-851f-8bd5513c96df",
+      "run_id": "17764187-cf7e-4c56-86c5-218f39cad854",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 444,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27883-7df4-74e5-b579-b77e25b3faa0",
+      "run_id": "539f2458-aa73-4026-bb15-9cc3b45f72ae",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 353,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27884-2636-7ddf-822b-5516024b281e",
+      "run_id": "dc178c37-9f15-4781-8a44-09d4ee4f32ec",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 353,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27884-70eb-7cf9-8758-121ed58eccbb",
+      "run_id": "b4c63525-c356-43fd-91e2-f569e7be926b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 414,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27884-7f4d-78c3-b630-5d5775955a7b",
+      "run_id": "b4c63525-c356-43fd-91e2-f569e7be926b",
+      "status": "rejected",
+      "usage_known": true,
+      "settled": 451,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27884-d470-7e2a-800b-f8b16fdfc81e",
+      "run_id": "1cb20f04-563f-47d8-ab8f-5bb12476a7d5",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 431,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27884-e330-7c30-a63c-fcb86f3ea5a9",
+      "run_id": "1cb20f04-563f-47d8-ab8f-5bb12476a7d5",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 506,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27885-4067-720f-85c3-0385c820fb15",
+      "run_id": "4b7ed57b-2394-4f0c-8f03-3c2c1c998453",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 435,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27885-5034-71e4-b237-0d6e5053b620",
+      "run_id": "4b7ed57b-2394-4f0c-8f03-3c2c1c998453",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 526,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27885-a68d-7828-a544-44bccff722e4",
+      "run_id": "e454716d-bce6-475e-b62e-4c0ca86def46",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 414,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27885-b7b6-75f3-8083-c2898112aa97",
+      "run_id": "e454716d-bce6-475e-b62e-4c0ca86def46",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 420,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27886-6b9d-7085-9624-5f215b0c2178",
+      "run_id": "56c47e04-a4bf-40d3-8857-fa81604d7f6e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 333,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27886-b386-7bd3-a0a1-3c25e6328c2d",
+      "run_id": "dd68b187-6e3e-4bfa-9c9f-1dd24ecd503e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 439,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27886-c11f-71be-a3a8-7c107caa39e2",
+      "run_id": "dd68b187-6e3e-4bfa-9c9f-1dd24ecd503e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 520,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27887-16ab-7b0a-bb05-02a3dfabed9d",
+      "run_id": "e69ad758-7e4e-486f-bf19-f1f303059562",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 448,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27887-24af-7a98-992e-f4686f938794",
+      "run_id": "e69ad758-7e4e-486f-bf19-f1f303059562",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 524,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27887-dc9a-7faa-a13d-a937638b6076",
+      "run_id": "b77135d1-42bd-47d5-b1c8-22010d7afbe1",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 350,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27888-25be-7ac7-9292-24af4df3517a",
+      "run_id": "45a80035-6539-4fb4-9da5-dbfb283266c4",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 439,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27888-3371-7e50-b1ee-1c637b4260c6",
+      "run_id": "45a80035-6539-4fb4-9da5-dbfb283266c4",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 521,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27888-ed2c-732f-95ca-3a45cbcb1bdc",
+      "run_id": "8305f607-5e3b-438c-9b7f-a47d61365f56",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 350,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27889-3689-7c64-b3a7-a79c3212925b",
+      "run_id": "6577044a-bbcd-46fd-b07f-cd2ed7c357fb",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 446,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27889-44e4-75ed-b9c7-d1d169d34844",
+      "run_id": "6577044a-bbcd-46fd-b07f-cd2ed7c357fb",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 525,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27889-9d2f-7f60-af92-8546d487b2da",
+      "run_id": "a8d28442-a515-4e3c-af53-7ea3ecb0ff51",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 446,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27889-ab33-738d-acef-e120d0c6c972",
+      "run_id": "a8d28442-a515-4e3c-af53-7ea3ecb0ff51",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 525,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788a-6d31-7f99-bdb8-8e37a90555e9",
+      "run_id": "5de33c8c-349d-4859-a68f-193c5e65d203",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 350,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788a-b492-7314-891c-438113d61c19",
+      "run_id": "0eab1e7d-64a1-4fa9-99ad-c02b5b214c2f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 441,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788a-c2dd-78de-981c-efbfe3360957",
+      "run_id": "0eab1e7d-64a1-4fa9-99ad-c02b5b214c2f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 522,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788b-7ed1-7086-be12-885122e8079f",
+      "run_id": "c4405991-45ff-47e1-8c58-7b88df0d540f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 350,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788b-c6df-731c-b689-13f8abe7dc05",
+      "run_id": "9e3c130c-7902-479b-a90c-012c4fe25e32",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 446,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788b-d561-777a-82f1-a404b3ae56eb",
+      "run_id": "9e3c130c-7902-479b-a90c-012c4fe25e32",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 522,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788c-3087-78e9-a547-beedfa9dd62d",
+      "run_id": "21fb623d-fe6a-41e6-9944-ef1ab86b9ce0",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 442,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788c-3ec8-76ee-ace6-1113660ec38c",
+      "run_id": "21fb623d-fe6a-41e6-9944-ef1ab86b9ce0",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 522,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788c-966b-7334-9c31-8b47b405d299",
+      "run_id": "8118f526-bf96-4ce8-9972-9cfa260d178b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 439,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788c-a4cd-7796-94c0-3ccf3129f8c3",
+      "run_id": "8118f526-bf96-4ce8-9972-9cfa260d178b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 521,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788c-fc4b-7ce9-bfdf-037c79c3f77a",
+      "run_id": "ff299973-1568-4888-a718-f161f74c2629",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 446,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788d-0b55-7355-99cc-16e26c09a32a",
+      "run_id": "ff299973-1568-4888-a718-f161f74c2629",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 524,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788d-c62b-7705-a66d-993c5f7c4867",
+      "run_id": "dcb7a7bd-e52c-4c78-8017-a9acdf602e40",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 350,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788e-0e5b-71ff-a8cc-02bede77f014",
+      "run_id": "0a373bdd-52c2-42ee-9e78-f284cc2ec47a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 444,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788e-1c7f-7b4d-a58d-caa343f09798",
+      "run_id": "0a373bdd-52c2-42ee-9e78-f284cc2ec47a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 523,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788e-d8fe-75a2-951c-83a0135289bf",
+      "run_id": "90f9dd7b-dc1a-4778-9169-7847d00dc3f1",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 350,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788f-21a6-7cf2-8ea1-674309519f5b",
+      "run_id": "4c486a28-7f08-4ee4-a171-3a5c129c77e6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 439,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788f-3050-7d9b-a569-108633e85572",
+      "run_id": "4c486a28-7f08-4ee4-a171-3a5c129c77e6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 523,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788f-8a23-7dad-851c-4a5e22706bf2",
+      "run_id": "0cbcf05e-c848-41a6-8c0b-3948eff69112",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788f-984a-760e-a94b-d0eaaf4ed596",
+      "run_id": "0cbcf05e-c848-41a6-8c0b-3948eff69112",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 567,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788f-f06b-78ca-a039-dca8cfd1820c",
+      "run_id": "e5c1d7b1-3c48-44e8-a6a9-ecd7023a39a6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 429,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2788f-ff31-7ca8-9d6b-2a5fb060a298",
+      "run_id": "e5c1d7b1-3c48-44e8-a6a9-ecd7023a39a6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 532,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27890-b9c9-7c68-b6d8-dc74b4b93d09",
+      "run_id": "55d6f3f1-7557-4e41-ab8d-0ba2e3655c2d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 335,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27891-02ca-7c8f-ad0d-e293e26f51f0",
+      "run_id": "32d8f7ae-fc48-4c68-a3b5-6c12b5ca67e0",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 436,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27891-12d6-70a1-ba5e-3e2e596c592c",
+      "run_id": "32d8f7ae-fc48-4c68-a3b5-6c12b5ca67e0",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 518,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27891-c9b6-73a8-8d4a-eaf6fd37d72e",
+      "run_id": "6c53b9e9-37ac-4643-b37d-6c559a1b26cc",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 335,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27892-131a-7de0-9653-25604bdc6bab",
+      "run_id": "9a5e8885-cd2f-475a-9a1b-d86d7c86b8ed",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 429,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27892-2143-7da2-8840-96dc9fc914da",
+      "run_id": "9a5e8885-cd2f-475a-9a1b-d86d7c86b8ed",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 675,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27892-409b-79a0-bede-0aa47398d462",
+      "run_id": "9a5e8885-cd2f-475a-9a1b-d86d7c86b8ed",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 618,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27892-f8f9-713b-91f3-25a0e757d910",
+      "run_id": "849e1976-cd26-4c60-9523-1383469f081c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 335,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27893-4149-7415-9e87-87be799b152e",
+      "run_id": "ac73af1b-9a64-4694-aad7-945a4c3f341c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 436,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27893-4f9a-77d2-9e30-73d2883dfbad",
+      "run_id": "ac73af1b-9a64-4694-aad7-945a4c3f341c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 518,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27893-a25e-7ab1-a353-79cc5a505d1b",
+      "run_id": "5d597ea0-80af-46b9-888e-d6f1ed822fa4",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 429,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27893-b039-7d30-ae66-8e2478ed52e2",
+      "run_id": "5d597ea0-80af-46b9-888e-d6f1ed822fa4",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 514,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27893-c6f4-79ca-88e4-7ca8b12e7943",
+      "run_id": "5d597ea0-80af-46b9-888e-d6f1ed822fa4",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 588,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27894-7c8e-7c85-bd7a-9c4013b67a42",
+      "run_id": "8ae0e10c-9443-42ba-a849-9b8bd6d718c3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 374,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27894-c60a-7097-a5bc-7179126f41e7",
+      "run_id": "7460d68b-c181-4993-b035-0cd620ab711b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 434,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27894-d3d9-725d-a628-c93856ee36b4",
+      "run_id": "7460d68b-c181-4993-b035-0cd620ab711b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 545,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27894-ed19-7bc5-b3da-e558afbb290a",
+      "run_id": "7460d68b-c181-4993-b035-0cd620ab711b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 648,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27895-05fa-7a61-af62-da9315e1a8e7",
+      "run_id": "7460d68b-c181-4993-b035-0cd620ab711b",
+      "status": "rejected",
+      "usage_known": true,
+      "settled": 593,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27895-591f-731a-97fb-65b26967a5ba",
+      "run_id": "a0fc0456-612c-4b9a-aa1f-0f09f82d7c07",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 439,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27895-67e5-7721-9a94-b1dd0b6e6f8e",
+      "run_id": "a0fc0456-612c-4b9a-aa1f-0f09f82d7c07",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 627,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27895-82f1-76ac-9143-c54e93e472d2",
+      "run_id": "a0fc0456-612c-4b9a-aa1f-0f09f82d7c07",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 741,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27895-9e72-78d4-9fb8-7a5807d582c3",
+      "run_id": "a0fc0456-612c-4b9a-aa1f-0f09f82d7c07",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 399,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27895-f26b-7d0b-8e42-38f82c68ff3b",
+      "run_id": "34da2614-3326-4d18-ad77-e06ec2102dc9",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 439,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27896-00d0-7448-a125-ea1f8137be40",
+      "run_id": "34da2614-3326-4d18-ad77-e06ec2102dc9",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 577,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27896-197d-7b12-be06-e4c623e42095",
+      "run_id": "34da2614-3326-4d18-ad77-e06ec2102dc9",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 714,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27896-37a9-7144-ab3d-f850fd3c8568",
+      "run_id": "34da2614-3326-4d18-ad77-e06ec2102dc9",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 617,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27896-fd43-7889-af68-d9390b27c2e7",
+      "run_id": "d4d22cf7-40bf-4f1c-aa45-872df5f8f176",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 374,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27897-463f-7f11-89ec-78caca7a79fc",
+      "run_id": "dde74bdc-64d4-4195-bcfb-cc5699a7dae3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 444,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27897-568d-7a8f-ae0e-55a883fe4294",
+      "run_id": "dde74bdc-64d4-4195-bcfb-cc5699a7dae3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 548,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27897-adfe-7253-82d3-1675e32a05d9",
+      "run_id": "1b3fb331-beb6-41df-8f34-8f2608ea446c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 439,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27897-bc98-7132-9283-c7cb9fb181be",
+      "run_id": "1b3fb331-beb6-41df-8f34-8f2608ea446c",
+      "status": "rejected",
+      "usage_known": true,
+      "settled": 760,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27898-7b36-70c1-8716-64b25e438315",
+      "run_id": "62f29ac1-ef0a-4ed4-961d-0371841f0ac3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 374,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27898-c44c-7bf2-ae49-d3fc1f19acc1",
+      "run_id": "0966bce6-9cbd-402b-8170-61fd96ac63b9",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 434,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27898-d327-7817-82c1-a5b047a705a4",
+      "run_id": "0966bce6-9cbd-402b-8170-61fd96ac63b9",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 569,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27898-ec9c-73d1-ac2b-e9ff6a152e6d",
+      "run_id": "0966bce6-9cbd-402b-8170-61fd96ac63b9",
+      "status": "rejected",
+      "usage_known": true,
+      "settled": 687,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27899-3f3c-753d-bfed-eea74c6fe2da",
+      "run_id": "2c9c72bb-3b38-45d8-b71c-1268b4b56945",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 442,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27899-4e82-7ca3-a6b4-18e9f70fd1ba",
+      "run_id": "2c9c72bb-3b38-45d8-b71c-1268b4b56945",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 570,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27899-a977-71ba-9a83-32545f1b7b21",
+      "run_id": "56a1ea8f-02a1-4351-a93b-f7b59b6987ed",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 431,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a27899-b98c-7877-b3fc-0e3db8dcd962",
+      "run_id": "56a1ea8f-02a1-4351-a93b-f7b59b6987ed",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 532,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789a-726e-73bb-b1cd-3566f5ae8e94",
+      "run_id": "f9365454-7fdb-4195-a024-14ae90cb809e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 335,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789a-ba5d-78a1-9bb3-192b55b2e876",
+      "run_id": "4a48dbc8-b085-4944-847a-754345c9202a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789a-ca15-7b2e-8c94-8e270f481f03",
+      "run_id": "4a48dbc8-b085-4944-847a-754345c9202a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 530,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789b-1ee2-7f69-8eee-1908f24e9c63",
+      "run_id": "33d79939-7a98-45c5-ab15-0996a31fc3c2",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 76,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789b-2d87-7190-90b8-f7f237a3ef09",
+      "run_id": "33d79939-7a98-45c5-ab15-0996a31fc3c2",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 562,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789b-e8ed-7f81-ab28-c4e129c02c0f",
+      "run_id": "df324142-dd84-44e1-971c-fec54ef80354",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789c-32b4-756b-9406-c72f42376646",
+      "run_id": "4e614cf7-acc1-4d0d-8ac3-db0ab9a31a8f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 431,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789c-41a4-7b24-b565-a49ea23008e9",
+      "run_id": "4e614cf7-acc1-4d0d-8ac3-db0ab9a31a8f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 532,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789c-fba6-7136-b855-08128f0eb674",
+      "run_id": "ce64b01c-32ee-499d-b6ca-1e55b710c57d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 335,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789d-4408-7b1f-a4ce-d73ad7aa6344",
+      "run_id": "bc1e8fa6-0432-44a8-aa92-7daa5d6405f6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789d-5291-7536-8a08-7df34be781d9",
+      "run_id": "bc1e8fa6-0432-44a8-aa92-7daa5d6405f6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 567,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789e-116d-7f73-88f4-d1481cd1b31f",
+      "run_id": "054745eb-4c46-42b0-bda2-ae742c0036ed",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789e-5d8b-7c99-ba28-35aecd665dbc",
+      "run_id": "eeff8593-7162-48d3-bf46-f6d84c782bec",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 74,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789e-6d52-7dab-b71c-c7a4aff86e4f",
+      "run_id": "eeff8593-7162-48d3-bf46-f6d84c782bec",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 559,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789e-c68e-7b33-8975-ddcbcc4d110c",
+      "run_id": "9a8a0144-f0a8-43ce-97c6-e10ff2a80bc2",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 75,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789e-d6c3-7029-9cc5-d272006da1cd",
+      "run_id": "9a8a0144-f0a8-43ce-97c6-e10ff2a80bc2",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 528,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789f-2c01-74e9-bc76-3ce74c072f97",
+      "run_id": "df66e018-9f62-4c72-8c92-e2a85274eb5d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 438,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789f-3b75-7dab-9b76-3e5fc2c62052",
+      "run_id": "df66e018-9f62-4c72-8c92-e2a85274eb5d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 566,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789f-9609-7e57-b8b9-a467877e388e",
+      "run_id": "e99ae673-e534-4d25-8217-97df90c9bf5b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 429,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a2789f-a418-780e-8c38-3fe824d83374",
+      "run_id": "e99ae673-e534-4d25-8217-97df90c9bf5b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 565,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a0-5f6a-7e5d-8493-f631435bce58",
+      "run_id": "23fcb272-933c-4bea-a390-3283a8e0dbcb",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 335,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a0-a9c1-793b-989e-0c79c9e4739e",
+      "run_id": "c984fe80-d2e3-48b1-b35d-ceac0e357a84",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 60,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a0-b827-7319-b579-e9f7c412e15d",
+      "run_id": "c984fe80-d2e3-48b1-b35d-ceac0e357a84",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 448,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a1-13ff-71b1-ad46-2b4b87190bad",
+      "run_id": "92e2cbff-3247-4323-832d-7567c78d5161",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 73,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a1-22ee-7189-8ec4-0aa0379ae22c",
+      "run_id": "92e2cbff-3247-4323-832d-7567c78d5161",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 559,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a1-e0d7-7fc6-8097-efddf17c1c3e",
+      "run_id": "539869eb-e2fa-4f9f-9fb4-4af015c0781f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a2-28ef-73cd-828e-d2c4622ef338",
+      "run_id": "f570529d-3062-4437-bc08-3d15873407a8",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a2-37d5-7e7b-a4b0-34eb5a8dc1a2",
+      "run_id": "f570529d-3062-4437-bc08-3d15873407a8",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 510,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a2-f176-7d78-a8af-c488e383f6a4",
+      "run_id": "0c12bbc9-2ea3-4215-80c4-8745f19c699b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 335,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a3-3a4a-7af7-9f84-bb9e441ac778",
+      "run_id": "9d00f976-d18f-4f81-9016-d1b90e17ab7c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 429,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a3-4a95-71a9-bc0b-3e1d260d1584",
+      "run_id": "9d00f976-d18f-4f81-9016-d1b90e17ab7c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 528,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a3-a0bd-7590-b192-a5ac32e85542",
+      "run_id": "08e00995-683b-4ec1-87f5-e06d23accb72",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 73,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a3-b067-7387-8456-2fc06e36807a",
+      "run_id": "08e00995-683b-4ec1-87f5-e06d23accb72",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 523,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a4-6b00-7464-b4bf-638665ab70f8",
+      "run_id": "028cdb93-8b7e-406b-86e9-fa5234954de6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a4-b51f-7cad-a9ba-d7865dba5db6",
+      "run_id": "f346371c-48e8-42b0-a54d-d261525c8b51",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 73,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a4-c43a-7d83-9cec-de524c37e42d",
+      "run_id": "f346371c-48e8-42b0-a54d-d261525c8b51",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 558,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a5-2011-791f-aa38-2d14e37318b0",
+      "run_id": "4a304654-bd1e-4d12-8264-d4a458c92815",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 434,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a5-2f1c-7499-a400-873350881a74",
+      "run_id": "4a304654-bd1e-4d12-8264-d4a458c92815",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 817,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a5-94c0-7d1f-901d-074071f022f9",
+      "run_id": "034b866d-d76d-4c44-91a3-585ee0839165",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 436,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a5-a539-71fe-97e7-3ecd978f99b0",
+      "run_id": "034b866d-d76d-4c44-91a3-585ee0839165",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 518,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a5-bc83-747c-8691-b518ce9b5f12",
+      "run_id": "034b866d-d76d-4c44-91a3-585ee0839165",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 592,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a6-76a5-790a-902c-460d841a6e3e",
+      "run_id": "5ab10510-b3d6-4ec6-a253-6b8e4a63e378",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 335,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a6-c089-746a-917f-4f5723b3395c",
+      "run_id": "380a9e11-c387-4d61-b29c-ce70a8af8c99",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 76,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a6-d8bd-76d8-b6dc-0f92e76434b4",
+      "run_id": "380a9e11-c387-4d61-b29c-ce70a8af8c99",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 514,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a6-f1cb-7f56-ad11-5c51fb4424d8",
+      "run_id": "380a9e11-c387-4d61-b29c-ce70a8af8c99",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 433,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a7-4943-7d4e-a85e-b39e638a22d6",
+      "run_id": "46c2cb55-fec0-42ef-9d2f-f035576ff1e6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a7-5920-7a9f-a48d-71647773901b",
+      "run_id": "46c2cb55-fec0-42ef-9d2f-f035576ff1e6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 617,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a8-188d-752e-a0fe-e722198ce087",
+      "run_id": "b54c4b12-f727-4a84-891c-8b26d09a8275",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a8-6212-7ed3-9515-f726f5edabbd",
+      "run_id": "19dada7b-cb68-4a3f-8b5c-ab199d6d51de",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 435,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a8-717c-7d26-88b0-d1c3f76bd8ff",
+      "run_id": "19dada7b-cb68-4a3f-8b5c-ab199d6d51de",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 520,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a8-8920-77ec-82e6-e4e8cfdb7273",
+      "run_id": "19dada7b-cb68-4a3f-8b5c-ab199d6d51de",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 592,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a8-e0f8-71e7-b7c8-a77d2d58854f",
+      "run_id": "94258056-bf37-40a9-be9f-4efa7896ff88",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 433,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a8-f059-78d6-a6e8-94b68df219b8",
+      "run_id": "94258056-bf37-40a9-be9f-4efa7896ff88",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 519,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a9-b48f-7bcf-8024-bb9a22f12eaa",
+      "run_id": "b132aa8f-d60e-445f-8b38-57df9d9e513c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 335,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278a9-fe19-7899-8ba7-e84b78df971f",
+      "run_id": "ae80adcd-2384-4303-b257-3f7535ac042a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 84,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278aa-0d91-73a6-88e0-4217f0a8c455",
+      "run_id": "ae80adcd-2384-4303-b257-3f7535ac042a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 519,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278aa-c9c9-712a-b407-78d0f8b0d7e9",
+      "run_id": "31c2736f-ea98-4799-92b6-359c1ff19099",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ab-146e-76e8-9da9-d12555005347",
+      "run_id": "3a2c4231-7732-4b4f-b4f2-af525b8bac98",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ab-2421-776d-91a7-f42a7334665c",
+      "run_id": "3a2c4231-7732-4b4f-b4f2-af525b8bac98",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 607,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ab-8890-7b33-8879-72187d3e8fa5",
+      "run_id": "f8c9c4be-ccb8-45d8-80ae-f0acf04ebacc",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 428,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ac-3486-7f71-a001-82e993e7895c",
+      "run_id": "8418ab50-5b91-453a-a05b-a1ef9c56b74c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ac-811c-70ce-a06b-86098b529f3c",
+      "run_id": "413d4187-e72d-4634-8d3f-7a03353d5b10",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 420,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ac-ca15-7261-8195-b16d972789a9",
+      "run_id": "58391800-d434-4f99-9854-86956116f733",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 428,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ac-da8e-7285-81b0-8e21069a6ee8",
+      "run_id": "58391800-d434-4f99-9854-86956116f733",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 483,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ac-ed36-7ce7-9c47-ee46bd4bbe02",
+      "run_id": "58391800-d434-4f99-9854-86956116f733",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 564,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-0282-73d4-a12f-7ac1358033d7",
+      "run_id": "58391800-d434-4f99-9854-86956116f733",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 469,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-175d-77b5-9070-3978f7682ffb",
+      "run_id": "58391800-d434-4f99-9854-86956116f733",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 348,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-2d65-7573-89c6-0db26da3efb0",
+      "run_id": "58391800-d434-4f99-9854-86956116f733",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 518,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-402c-7652-ac8a-fd2890b998cd",
+      "run_id": "58391800-d434-4f99-9854-86956116f733",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 491,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-92c7-7046-aaf8-8e1ffe9172d3",
+      "run_id": "3f2e7195-c01d-4c91-8fd8-03a10e405c7d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 422,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-a411-7a16-b9c4-449b86b27a13",
+      "run_id": "3f2e7195-c01d-4c91-8fd8-03a10e405c7d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 478,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-b722-748e-938f-fd0d55f8bcf6",
+      "run_id": "3f2e7195-c01d-4c91-8fd8-03a10e405c7d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 557,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-c826-7aed-bcbc-5afa5cdd4b22",
+      "run_id": "3f2e7195-c01d-4c91-8fd8-03a10e405c7d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 318,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-dcd5-77ab-9b38-1bb4ec08e823",
+      "run_id": "3f2e7195-c01d-4c91-8fd8-03a10e405c7d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 487,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ad-ef45-7f27-8915-76676debde46",
+      "run_id": "3f2e7195-c01d-4c91-8fd8-03a10e405c7d",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 402,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ae-a1ca-7175-9bf5-f5a888152ffe",
+      "run_id": "7ce23140-9d28-4093-bf1a-f8034038b3aa",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 338,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278af-4f52-7dd6-b2f5-6c7c18fc759e",
+      "run_id": "d8519eaa-3594-41d8-88ba-5d071fb2ff30",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 316,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278af-997a-748f-82d6-b6d750eb5334",
+      "run_id": "f386aaf0-4a0d-420a-824b-49ce5088742a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 421,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278af-e2c0-71bd-86ba-27f206033389",
+      "run_id": "04ef0e33-c666-48c6-b9ff-3c3238e4db03",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 427,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b0-2bf6-7cd9-9c17-74fd8a424bd2",
+      "run_id": "69583b37-0253-4c71-bf64-49fc98003542",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 437,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b0-3ce0-7da8-bc54-18329c00b35b",
+      "run_id": "69583b37-0253-4c71-bf64-49fc98003542",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 227,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b0-5046-7916-a187-ff48f7ac9ae0",
+      "run_id": "69583b37-0253-4c71-bf64-49fc98003542",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 553,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b0-627c-7668-9562-ccabddda5d32",
+      "run_id": "69583b37-0253-4c71-bf64-49fc98003542",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 306,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b0-7479-716f-8e07-d4f78de098f1",
+      "run_id": "69583b37-0253-4c71-bf64-49fc98003542",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 422,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b1-297a-7724-8960-7e7cbba0d862",
+      "run_id": "c5bf4e63-f670-4231-aa75-38ddc82f987c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 318,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b1-743b-747c-bcfb-36caa91dc928",
+      "run_id": "044682c7-b0b9-425f-be7b-24b997228838",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 416,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b1-86f2-706d-9e4b-bd911260300b",
+      "run_id": "044682c7-b0b9-425f-be7b-24b997228838",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 226,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b1-9ae1-7fdd-ad8e-52203a0029d4",
+      "run_id": "044682c7-b0b9-425f-be7b-24b997228838",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 548,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b1-ac16-72ef-ba5a-078e8047dd93",
+      "run_id": "044682c7-b0b9-425f-be7b-24b997228838",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 316,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b1-c1cb-79c2-b941-22aa5d4ec99b",
+      "run_id": "044682c7-b0b9-425f-be7b-24b997228838",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 484,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b1-d886-7c33-832e-32725c5b0704",
+      "run_id": "044682c7-b0b9-425f-be7b-24b997228838",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 351,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b1-ec71-78fd-b56f-15875660a13d",
+      "run_id": "044682c7-b0b9-425f-be7b-24b997228838",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 473,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b2-3f84-7efd-9bb3-ea2783c66f28",
+      "run_id": "4bc3efe3-1eab-4102-b1b0-2a1ce1459ca7",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 435,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b2-511f-7cf7-a449-6c12be7f81ac",
+      "run_id": "4bc3efe3-1eab-4102-b1b0-2a1ce1459ca7",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 569,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b2-aa14-762c-8678-69e8b742ef4b",
+      "run_id": "0e697fca-0433-495a-bd79-7f743a19e2f8",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 441,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b2-ba22-728c-9996-2e073f1d21d5",
+      "run_id": "0e697fca-0433-495a-bd79-7f743a19e2f8",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 569,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b3-77e4-7d7b-8ec1-3b10bd397700",
+      "run_id": "75b86799-3c37-45d4-9706-ff3dbff60f20",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 337,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b3-c1a7-7abb-b8e6-0de5089e3a64",
+      "run_id": "a1b3f6d3-acf1-44bf-9663-c744adf78580",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 425,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b3-d219-7317-852d-2fa0bab85388",
+      "run_id": "a1b3f6d3-acf1-44bf-9663-c744adf78580",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 495,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b4-91f3-774a-8fc0-8502300a7d9f",
+      "run_id": "6ab8444b-b43a-4e43-b211-b943221b21ae",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 338,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b4-dd07-7461-a747-e1dd6c682e14",
+      "run_id": "ca436363-f8a1-417d-b619-164afa1f421b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 431,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b4-ed01-7f22-8c87-4a09f1d11b13",
+      "run_id": "ca436363-f8a1-417d-b619-164afa1f421b",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 492,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b5-4a11-72c9-b4da-271140e814ea",
+      "run_id": "fb88afd7-8325-4ba0-bc5d-fb92804dcda6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 435,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b5-5a25-7464-90f3-6f6700507686",
+      "run_id": "fb88afd7-8325-4ba0-bc5d-fb92804dcda6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 551,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b5-723c-794b-87c6-81d19834853f",
+      "run_id": "fb88afd7-8325-4ba0-bc5d-fb92804dcda6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 619,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b5-cab7-7ab6-b8e3-359b2fc5ca0d",
+      "run_id": "6f1fc709-58fa-4611-8224-62a9b9cbb334",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 438,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b5-dac6-796b-b9e1-6f8f298c0140",
+      "run_id": "6f1fc709-58fa-4611-8224-62a9b9cbb334",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 553,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b6-9712-7804-8a2c-8292e9d065b9",
+      "run_id": "13afc957-8bab-4003-bade-70ad6a5671df",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 333,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b7-4578-7f52-81d7-5d106a6d65f9",
+      "run_id": "f5e2b255-d9fe-42a0-be4c-36f370c9f1df",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 332,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b7-92df-72c8-aa71-8f99cd396a9e",
+      "run_id": "7639966c-f44e-4df3-8690-7282664b5b08",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 422,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b7-a2b7-7b7f-8edb-83efb8559113",
+      "run_id": "7639966c-f44e-4df3-8690-7282664b5b08",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 3544,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b7-fbc7-719f-b299-ee6a68a081a9",
+      "run_id": "b458b4fc-f966-4ef6-8baf-37c79706e4e3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 428,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b8-0b20-7e7e-af47-75f8e1b22288",
+      "run_id": "b458b4fc-f966-4ef6-8baf-37c79706e4e3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 3549,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b8-2777-7a7e-8d86-fe7af20c5ac2",
+      "run_id": "b458b4fc-f966-4ef6-8baf-37c79706e4e3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 546,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b8-7f5e-7736-b481-27cb52f13573",
+      "run_id": "6632b0d7-4eff-4456-befd-852c7c7fc1a7",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 433,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b8-90b1-7e12-b36a-0115f8e5821f",
+      "run_id": "6632b0d7-4eff-4456-befd-852c7c7fc1a7",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 223,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b8-a15b-7bb0-8cf1-b59aa99b531a",
+      "run_id": "6632b0d7-4eff-4456-befd-852c7c7fc1a7",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 550,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b8-b372-7f98-a283-9f6bc9e568b4",
+      "run_id": "6632b0d7-4eff-4456-befd-852c7c7fc1a7",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 361,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b9-0630-7202-9974-d516f1f5fcf0",
+      "run_id": "42e8533a-bbf8-46c7-b24d-3fc42ba65b56",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 427,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b9-17bb-7517-a1d0-3c44d4e94817",
+      "run_id": "42e8533a-bbf8-46c7-b24d-3fc42ba65b56",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 223,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b9-2821-7457-95eb-d2cf37441ea1",
+      "run_id": "42e8533a-bbf8-46c7-b24d-3fc42ba65b56",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 556,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b9-3a56-71fd-8579-ae3f3cb5281c",
+      "run_id": "42e8533a-bbf8-46c7-b24d-3fc42ba65b56",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 310,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278b9-4ce9-7e52-b1e1-915ea565d8d3",
+      "run_id": "42e8533a-bbf8-46c7-b24d-3fc42ba65b56",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 381,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ba-0170-7095-9b8a-844d1ab68118",
+      "run_id": "20438996-6d83-474e-9131-afce50b9e5e6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 354,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ba-4cf9-7130-a3a8-83b4608f20cc",
+      "run_id": "abdfdd36-d532-40c1-bb54-8ff41159b30f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 415,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ba-5daf-714a-b4c4-dda68f2c5b98",
+      "run_id": "abdfdd36-d532-40c1-bb54-8ff41159b30f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 221,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ba-6e7a-73ba-a96d-bdf61d4f7e82",
+      "run_id": "abdfdd36-d532-40c1-bb54-8ff41159b30f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 549,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ba-8076-7537-8a99-87bcc58ceb2c",
+      "run_id": "abdfdd36-d532-40c1-bb54-8ff41159b30f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 364,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bb-338e-7a4e-8acd-e0c8e81297bf",
+      "run_id": "9a5d78ee-b8f2-4c95-bf97-90b23ed71b01",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 334,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bb-7e32-7ae7-b64b-7a26827c845d",
+      "run_id": "710e1885-71c0-49dd-8511-e794d6ff0e53",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 433,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bb-8fcd-7b73-adc2-e2a1099fcd0d",
+      "run_id": "710e1885-71c0-49dd-8511-e794d6ff0e53",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 226,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bb-a0f2-7fec-a792-79a0e4d25e9b",
+      "run_id": "710e1885-71c0-49dd-8511-e794d6ff0e53",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 549,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bb-b494-769d-98e1-6ff8891b7087",
+      "run_id": "710e1885-71c0-49dd-8511-e794d6ff0e53",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 363,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bc-681d-75a5-9a1f-6d353b61f3b4",
+      "run_id": "345b7e57-0e42-4d48-aa73-887e16f589da",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 409,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bc-b7c4-73f9-a5b3-c1589229695f",
+      "run_id": "ab633f29-52c0-42b0-a54d-801a66665470",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bc-c92a-74cb-9d77-3ac1e7785625",
+      "run_id": "ab633f29-52c0-42b0-a54d-801a66665470",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 225,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bc-d9dc-78b6-963d-74c3322e32f1",
+      "run_id": "ab633f29-52c0-42b0-a54d-801a66665470",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 555,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bc-ec1a-71c5-b538-ecbd1a021b9c",
+      "run_id": "ab633f29-52c0-42b0-a54d-801a66665470",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 307,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bc-fe4c-708b-be82-e8e352bb233b",
+      "run_id": "ab633f29-52c0-42b0-a54d-801a66665470",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 324,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bd-1019-73b2-83d2-b83aa386014c",
+      "run_id": "ab633f29-52c0-42b0-a54d-801a66665470",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 357,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bd-247d-7cfa-8cf8-56ec57321a9d",
+      "run_id": "ab633f29-52c0-42b0-a54d-801a66665470",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 524,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bd-3909-7608-b4e0-4b9b96347d62",
+      "run_id": "ab633f29-52c0-42b0-a54d-801a66665470",
+      "status": "timeout",
+      "usage_known": false,
+      "settled": 9565,
+      "basis": "estimated",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bd-879b-709c-9c7b-d173665c1cdc",
+      "run_id": "232f45f7-8bea-4ec3-9870-3204b9ad42a3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 427,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bd-995b-7c56-ac45-096d70605948",
+      "run_id": "232f45f7-8bea-4ec3-9870-3204b9ad42a3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 225,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bd-aa7e-7633-b3e6-52b74276b11d",
+      "run_id": "232f45f7-8bea-4ec3-9870-3204b9ad42a3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 554,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bd-bd58-740e-940e-ea74557feda6",
+      "run_id": "232f45f7-8bea-4ec3-9870-3204b9ad42a3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 307,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bd-d4ea-71a0-9dc6-1997ecea2388",
+      "run_id": "232f45f7-8bea-4ec3-9870-3204b9ad42a3",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 381,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278be-278d-76fc-a7ef-a47c7346c8fb",
+      "run_id": "65e2e97e-d540-4df9-9c5d-f09b6ff23076",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 426,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278be-37db-7a2b-935d-42601b30b082",
+      "run_id": "65e2e97e-d540-4df9-9c5d-f09b6ff23076",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 498,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278be-928f-763d-8d68-761e01f7d9e8",
+      "run_id": "ff007393-4b05-4994-955b-de0edae56657",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278be-a2cc-7895-8984-3fa8f1d8c14e",
+      "run_id": "ff007393-4b05-4994-955b-de0edae56657",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 488,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bf-7dd2-7003-86bf-5be458af9c53",
+      "run_id": "a62e444e-075c-4a4f-8d9c-da394c0d2209",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 368,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bf-c929-7b3a-ac5b-f36f6a4d983d",
+      "run_id": "40f50ccb-7ed8-4cee-a437-addd5faf7d89",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 430,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278bf-db2b-7890-b59f-c173e1763da9",
+      "run_id": "40f50ccb-7ed8-4cee-a437-addd5faf7d89",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 488,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c0-9c92-75f6-b592-f445a75597da",
+      "run_id": "ed97d553-677a-40ed-9286-c9ef6999316a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 338,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c0-ec63-7a93-8715-fe661960f315",
+      "run_id": "b15bcb3e-820c-41f2-be8b-157cbf6917f2",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 425,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c0-fe92-75f5-b158-9d2764a56b7a",
+      "run_id": "b15bcb3e-820c-41f2-be8b-157cbf6917f2",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 486,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c1-5f33-7c8e-add3-915960f6f163",
+      "run_id": "0c6880be-3bb7-4c05-98cc-3f632b0296af",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 421,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c1-725b-7b1c-9932-d6f3212a30f8",
+      "run_id": "0c6880be-3bb7-4c05-98cc-3f632b0296af",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 231,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c1-8567-74ab-bc99-dcd3fc549af3",
+      "run_id": "0c6880be-3bb7-4c05-98cc-3f632b0296af",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 593,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c1-999c-769a-9e6b-462d54935f6e",
+      "run_id": "0c6880be-3bb7-4c05-98cc-3f632b0296af",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 387,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c2-55f7-7d1a-b998-1b5f0957fa63",
+      "run_id": "9fb36e83-a2f4-4243-a4a5-58bc1704c0dc",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 334,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c2-a279-7e55-8be3-1ebbe0ece97e",
+      "run_id": "4b8d2ed1-659b-4116-aeb3-8e7f542e80b6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 426,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c2-b5bd-71e9-9870-15af325847cb",
+      "run_id": "4b8d2ed1-659b-4116-aeb3-8e7f542e80b6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 225,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c2-c85f-7913-aba8-77bc18a05ac6",
+      "run_id": "4b8d2ed1-659b-4116-aeb3-8e7f542e80b6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 554,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c2-e04e-7047-977d-de1fcc9142a7",
+      "run_id": "4b8d2ed1-659b-4116-aeb3-8e7f542e80b6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 318,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c2-f369-724d-9eec-d9c7d866a2ec",
+      "run_id": "4b8d2ed1-659b-4116-aeb3-8e7f542e80b6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 328,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c3-a85e-7821-af0a-88687a0e31a1",
+      "run_id": "9aa7c683-7a75-443d-9d1a-11f069a7fb6a",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 77,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c3-f4ff-71f8-bdac-6cb013b4c82a",
+      "run_id": "945bccf7-933f-4041-a52f-99f03bd78333",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 80,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c4-05bb-737e-a98e-550bdc0d7e45",
+      "run_id": "945bccf7-933f-4041-a52f-99f03bd78333",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 3480,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c4-56a8-79d5-b42a-cf4b057b5c8d",
+      "run_id": "1c5a7f6c-c0ae-4882-88a2-dd6cb244da69",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 66,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c4-684e-7feb-b26a-6bed7cb35cf6",
+      "run_id": "1c5a7f6c-c0ae-4882-88a2-dd6cb244da69",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 185,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c4-7a76-7b35-8215-71e9de4685dc",
+      "run_id": "1c5a7f6c-c0ae-4882-88a2-dd6cb244da69",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 554,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c4-8d0a-7b1c-83e0-a3286186a2c4",
+      "run_id": "1c5a7f6c-c0ae-4882-88a2-dd6cb244da69",
+      "status": "rejected",
+      "usage_known": true,
+      "settled": 336,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c4-9fd5-74cf-82bb-144fa97b7756",
+      "run_id": "1c5a7f6c-c0ae-4882-88a2-dd6cb244da69",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 133,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c4-b2fc-7f7e-870d-fdc9e1c6affd",
+      "run_id": "1c5a7f6c-c0ae-4882-88a2-dd6cb244da69",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 353,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c4-c763-74db-848d-92c757ccfc15",
+      "run_id": "1c5a7f6c-c0ae-4882-88a2-dd6cb244da69",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 525,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c4-db2d-772b-8fb4-76be894809ec",
+      "run_id": "1c5a7f6c-c0ae-4882-88a2-dd6cb244da69",
+      "status": "timeout",
+      "usage_known": false,
+      "settled": 9288,
+      "basis": "estimated",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c5-28b5-7079-a060-dd36ec0ae482",
+      "run_id": "a70bb4b8-fa49-418e-a689-44953115bb04",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 426,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c5-3960-7372-9e52-c75feab9b8cc",
+      "run_id": "a70bb4b8-fa49-418e-a689-44953115bb04",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 487,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c5-5389-79a4-a6a2-4c26a5e60901",
+      "run_id": "a70bb4b8-fa49-418e-a689-44953115bb04",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 570,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c5-a7ac-78a4-bace-293d6547abe9",
+      "run_id": "2b650e2e-4d95-479a-b238-5497b18df67e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 432,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c5-b814-771f-a260-881cba54f058",
+      "run_id": "2b650e2e-4d95-479a-b238-5497b18df67e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 479,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c5-d158-7eb8-bdf4-717ddab1495c",
+      "run_id": "2b650e2e-4d95-479a-b238-5497b18df67e",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 574,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c6-8c1c-7f4e-8a1a-151c4df26be8",
+      "run_id": "4bd08e2c-5e7c-4999-a853-83ab01f19163",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 339,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c6-da11-7a60-83f3-00514d1dd71e",
+      "run_id": "a5a0fcbb-803f-4653-8d3f-71346a6cd957",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 431,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c7-89f9-7f75-8545-8b1068539df9",
+      "run_id": "e993f00d-ee6f-4759-9b51-087d8d372042",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 343,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c7-d7cb-7e1b-8525-b5bde1e113b1",
+      "run_id": "d1445512-8c6c-4a0f-87d3-58df095fd855",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 425,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c8-89e7-7228-ae68-7e6490c27b8a",
+      "run_id": "0c81a1b3-2cdd-4d58-9220-876ef57a446f",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 330,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c8-d785-7b1a-867b-fbbf7ae2cac3",
+      "run_id": "9dc6454b-7777-48e6-a8dc-f3a6728fcfaf",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 430,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c9-23c5-7588-97f6-61b9c6adeccf",
+      "run_id": "3a4da779-4353-4731-b9a2-ef3c74390df8",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 434,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278c9-6e80-7ed3-9c20-75acc8fa2b8c",
+      "run_id": "2bc74ce2-9f74-42eb-a09f-a97a81408f91",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 429,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ca-2494-7223-9b6f-15e84994cc8a",
+      "run_id": "77a27a08-aa6b-407e-b283-aa25f9396634",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 331,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ca-7186-7890-a4ad-5cf124f96288",
+      "run_id": "b6a4b6b0-704e-4683-afa0-bb10a0cc0502",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 434,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278ca-beef-79a0-97ed-90f40fe89e25",
+      "run_id": "501b0eb6-8649-413b-8f89-4b1633c1692c",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 431,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278cb-0aad-7f62-90ab-ca2113cbe4b0",
+      "run_id": "8e99b45d-84ec-467e-bb14-da0016912bc6",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 425,
+      "basis": "provider",
+      "outstanding": 0
+    },
+    {
+      "attempt_id": "01a278cb-bdf7-7b99-9bd6-07568e93eb23",
+      "run_id": "fa024a09-766a-43ee-aab4-d373fba185e2",
+      "status": "ok",
+      "usage_known": true,
+      "settled": 329,
+      "basis": "provider",
+      "outstanding": 0
+    }
+  ],
+  "attempts": 375,
+  "provider_reported_micro_usd": 175692,
+  "estimated_micro_usd": 18853,
+  "outstanding_micro_usd": 0,
+  "unknown_usage": 2,
+  "unsettled": 0,
+  "prior_attempt_micro_usd": 2682,
+  "prior_attempt_calls": 10,
+  "total_conservative_micro_usd": 194545,
+  "scope_total_micro_usd": 197227
+}

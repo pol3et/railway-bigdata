@@ -1,0 +1,83 @@
+{
+  "command": {
+    "mode": "full",
+    "scope": "defense-final",
+    "scope_cap": 4900000,
+    "logical_shared_scope_cap": 5000000,
+    "run_cap": 40000,
+    "command": [
+      "./scripts/eval",
+      "--set",
+      "defense-v1",
+      "--arms",
+      "lexical,bounded,engine",
+      "--profile",
+      "hosted",
+      "--bindings",
+      "$RAIL_DATA_ROOT/defense/e-eval/a10/bindings-ready.json",
+      "--seed",
+      "20261216",
+      "--out",
+      "$RAIL_DATA_ROOT/defense/e-eval/runs/final-b550b604",
+      "--qualification",
+      "$RAIL_DATA_ROOT/defense/e-eval/final-a1/qualification.json"
+    ],
+    "started_at": "2026-12-15T06:33:59.311017+00:00",
+    "head": "b550b604a2af9941d4770bacdaef391471e39986",
+    "pid": 51957
+  },
+  "probe": {
+    "at": "2026-12-15T06:33:59.256049+00:00",
+    "head": "b550b604a2af9941d4770bacdaef391471e39986",
+    "lexical_batch_size": 512,
+    "trials": [
+      {
+        "arm": "engine",
+        "outcome": "failed",
+        "reason": "NARROW_PROJECT",
+        "latency_ms": 13505.404
+      },
+      {
+        "arm": "lexical",
+        "outcome": "failed",
+        "reason": "INVALID_MODEL_OUTPUT",
+        "latency_ms": 46212.149
+      }
+    ],
+    "qualification": "fresh in smoke",
+    "source": "smoke outcomes.jsonl"
+  },
+  "database_preparation": {
+    "database": "rail_eval_final_full",
+    "source": "private read-only clone of retained a13 volume, template rail_eval_a13_base",
+    "historical_receipts_unchanged": true,
+    "additive_main_definitions": [
+      {
+        "file": "0054b_stream_heartbeat_lock.sql",
+        "sha256": "63420ea825395b8eb79095ff829d2b050358ff25838507ff789e8433cd6db97f"
+      },
+      {
+        "file": "0054c_stream_publication_fence.sql",
+        "sha256": "0d9ad0009273c135c4fe82e8b35954c2a35d8abf4a93faba57636627d376b8cf"
+      },
+      {
+        "file": "0055a_line_length_reference.sql",
+        "sha256": "7b646f9e11e98c3c54d18dae834db7ca1bef971b615d4dd820dd9722910a2573"
+      },
+      {
+        "file": "0055b_ksh_line_length_term.sql",
+        "sha256": "6f9f96f325f5e452d3b330e159824d382687ac7c74b522632de229c9d304681e"
+      },
+      {
+        "file": "0055e_eval_passage_evidence.sql",
+        "sha256": "4bb49b3e1c0533d141b1b47255f0e544a5203a101065d27261139bffbacfc056"
+      }
+    ],
+    "passages": 7131,
+    "head": "b550b604a2af9941d4770bacdaef391471e39986",
+    "prior_exposure": "Previously measured and used for development; no unseen-set claim."
+  },
+  "answering_model": "gpt-6-luna",
+  "effort": "low",
+  "qualification": "Freshly generated in smoke on frozen runtime"
+}

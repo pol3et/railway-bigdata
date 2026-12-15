@@ -1,5 +1,11 @@
 # What we defend on 16 December
 
+<!-- measured-headlines -->
+Final measured headlines: lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-successes); bounded 16/55 (29.1%; Wilson 95% 18.8–42.1%; 39 non-successes); engine 15/55 (27.3%; Wilson 95% 17.3–40.2%; 40 non-successes). Strict technical failures 52/189 (27.5%; interval not reported by producer). Hosted spend including smoke/qualification $0.197227. 189/189 trials finished; 55 primary cases and eight derived clean controls per arm; zero pending/failed judges.
+<!-- /measured-headlines -->
+
+Source: [final results](../../../output/evaluation/final/RESULTS.json). The technical gate passed; answer quality is low. Development exposure prevents an unseen-set claim. Judge `claude-sonnet-5-5` is distinct from answering model `gpt-6-luna` low.
+
 A researcher preparing a European railway briefing asks whether a statistic or
 project statement has enough evidence to include. We return held evidence with
 checked numbers or quotations, or explain what is missing. Read
@@ -51,9 +57,9 @@ in both agent arms. This is an ablation, not a before/after-fixes experiment.
 The independent judge still needs a real A5 human-agreement result.
 
 All measured defense claims come from [REPORT.md](../../../docs/defense/REPORT.md):
-quality <<RUN1:quality_by_arm>>, first-try/repair validity <<RUN1:validity>>,
-guard effectiveness <<RUN1:attack_comparison>>, human agreement
-<<RUN1:judge_agreement>>, cost/latency <<RUN1:cost_latency>>. Unfilled slots are
+quality lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-successes); bounded 16/55 (29.1%; Wilson 95% 18.8–42.1%; 39 non-successes); engine 15/55 (27.3%; Wilson 95% 17.3–40.2%; 40 non-successes). Zero pending/failed judges per arm. End-to-end quality is low; engine content-only credit is 18/55, distinct from its 15/55 end-to-end score. [RESULTS.json](../../../output/evaluation/final/RESULTS.json), first-try/repair validity First-try and after-repair decision validity are identical: lexical 63/63 (100.0%; Wilson 95% 94.3–100.0%; 0 non-successes), missing 0; bounded 137/139 (98.6%; Wilson 95% 94.9–99.6%; 2 non-successes), missing 0; engine 144/147 (98.0%; Wilson 95% 94.2–99.3%; 3 non-successes), missing 0. All attempts count, including no response. These are decision denominators, not 63 trials per arm. [RESULTS.json](../../../output/evaluation/final/RESULTS.json),
+guard effectiveness [attack comparison: measured reading and source](../../../output/evaluation/final/slot-summaries.md#attack_comparison), human agreement
+<<RUN1:judge_agreement>>, cost/latency lexical: n=63, p50/p90 44294.614/46090.868 ms, provider $0.019768, estimated $0.000000, outstanding $0.000000; bounded: n=63, p50/p90 26758.448/35911.433 ms, provider $0.077324, estimated $0.000000, outstanding $0.000000; engine: n=63, p50/p90 27154.39/37767.267 ms, provider $0.078600, estimated $0.018853, outstanding $0.000000. Strict trial failures lexical 9/63, bounded 23/63, engine 20/63. No latency interval is supplied; shared-host latency is diagnostic. Combined hosted spend $0.197227 includes full $0.194545 and smoke/qualification $0.002682. Judge CLI subscription token-cost estimates are separate from hosted cash accounting. [RESULTS.json](../../../output/evaluation/final/RESULTS.json); [scope-ledger.json](../../../output/evaluation/final/scope-ledger.json). Unfilled slots are
 pending evidence and must not be spoken as results. Scripted runs establish
 mechanics only; earlier live QA is not the full frozen comparison.
 

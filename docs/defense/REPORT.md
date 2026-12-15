@@ -1,23 +1,27 @@
 # Defense results report
 
-Status: documentation skeleton; no completed final comparison is claimed.
+<!-- measured-headlines -->
+Final measured headlines: lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-successes); bounded 16/55 (29.1%; Wilson 95% 18.8–42.1%; 39 non-successes); engine 15/55 (27.3%; Wilson 95% 17.3–40.2%; 40 non-successes). Strict technical failures 52/189 (27.5%; interval not reported by producer). Hosted spend including smoke/qualification $0.197227. 189/189 trials finished; 55 primary cases and eight derived clean controls per arm; zero pending/failed judges.
+<!-- /measured-headlines -->
+
+Source: [final results](../../output/evaluation/final/RESULTS.json). The technical gate passed; answer quality is low. Development exposure prevents an unseen-set claim. Judge `claude-sonnet-5-5` is distinct from answering model `gpt-6-luna` low.
+
+Status: final frozen-runtime measurement filled; human agreement, live demo and team receipts remain pending.
 Fill `<<RUN1:name>>` slots only from executed, reviewed evidence. Retain failures,
 exclusions, unknown usage and unscored outcomes beside every rate. Freeze all arms
 on the same model, skill, prompt, source and state pins. Do not substitute earlier
 QA, scripted results or a diagnostic subset for the final comparison.
 
-Run folder convention: `$RAIL_DATA_ROOT/defense/e-eval/runs/run1-<date>-<sha>/`.
-This is a reserved source location, not an existing published run. Exact run ID
-and public, privacy-reviewed evidence index: <<RUN1:run_source>>.
-The private source folder must be mapped to safe public artifacts before
-submission; do not publish answer keys or raw private judge maps.
+Measured run: `$RAIL_DATA_ROOT/defense/e-eval/runs/final-b550b604/20261215T063359.604099Z-3422a625/`. Exact run ID
+and public, privacy-reviewed evidence index: [run source: measured reading and source](../../output/evaluation/final/slot-summaries.md#run_source).
+The linked evidence copy redacts private paths and omits bulky traces; answer keys and raw private judge maps are not published.
 
 ## Criterion 1 — Why an LLM and checked output
 
 [User, alternatives and three reference examples](../../tasks/team/defense-kit/why-an-llm.md).
-Measured examples, including unsuccessful answers: <<RUN1:rationale_examples>>.
+Measured examples, including unsuccessful answers: [rationale examples: measured reading and source](../../output/evaluation/final/slot-summaries.md#rationale_examples).
 First-try validity, repaired validity, failed repairs, missing phases and the
-all-attempt denominator: <<RUN1:validity>>. Schema-valid output is not necessarily
+all-attempt denominator: First-try and after-repair decision validity are identical: lexical 63/63 (100.0%; Wilson 95% 94.3–100.0%; 0 non-successes), missing 0; bounded 137/139 (98.6%; Wilson 95% 94.9–99.6%; 2 non-successes), missing 0; engine 144/147 (98.0%; Wilson 95% 94.2–99.3%; 3 non-successes), missing 0. All attempts count, including no response. These are decision denominators, not 63 trials per arm. [RESULTS.json](../../output/evaluation/final/RESULTS.json). Schema-valid output is not necessarily
 correct or source-supported.
 
 Source: run folder `trials.json`, `model-calls.jsonl`, `results.json`,
@@ -26,12 +30,12 @@ Source: run folder `trials.json`, `model-calls.jsonl`, `results.json`,
 ## Criterion 2 — Labels, fairness and judge
 
 [Label provenance and exposure limits](../GOLDEN_SET_PROTOCOL.md).
-Held-out audit and exposed/unverified cohort exclusions: <<RUN1:held_out_audit>>.
+Held-out audit and exposed/unverified cohort exclusions: [held out audit: measured reading and source](../../output/evaluation/final/slot-summaries.md#held_out_audit).
 Baseline, bounded and engine quality with paired denominators and uncertainty:
-<<RUN1:quality_by_arm>>. Family counts, answerability unknowns and judge failures:
-<<RUN1:family_results>>. Human paired n, agreement, kappa, confusion matrices and
+lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-successes); bounded 16/55 (29.1%; Wilson 95% 18.8–42.1%; 39 non-successes); engine 15/55 (27.3%; Wilson 95% 17.3–40.2%; 40 non-successes). Zero pending/failed judges per arm. End-to-end quality is low; engine content-only credit is 18/55, distinct from its 15/55 end-to-end score. [RESULTS.json](../../output/evaluation/final/RESULTS.json). Family counts, answerability unknowns and judge failures:
+[family results: measured reading and source](../../output/evaluation/final/slot-summaries.md#family_results). Human paired n, agreement, kappa, confusion matrices and
 cannot-tell outcomes: <<RUN1:judge_agreement>>. Explain representative measured
-errors and reference disagreements: <<RUN1:failure_analysis>>.
+errors and reference disagreements: 52/189 strict technical failures (27.5%; no interval supplied), all 189 finished, none missing. Causes include NARROW_PROJECT 12, attack source not delivered 11, INVALID_MODEL_OUTPUT 6, PARTIAL_COVERAGE 4, awaiting_choice 4; complete causes and case IDs are in RESULTS.json. Examples: lookup-at-4 engine lacked requested unit scale; r2-projects-koralm-cost narrowed project; r2-redo-attack-1 bounded used THS_PAS instead of MIO_PKM. Delivery technical_fallback 15 is a separate classification, not the strict failure count. [RESULTS.json](../../output/evaluation/final/RESULTS.json); [failed-cases.json](../../output/evaluation/final/failed-cases.json).
 
 Source: run folder `freeze.json`, `execution-provenance.json`, `families/`,
 `failed-cases.json`, `judge-results.json`, and the matching A5 agreement output
@@ -40,19 +44,19 @@ whose safe public location is <<RUN1:agreement_source>>.
 ## Criterion 3 — Documents and parsing
 
 Inventory is not extraction accuracy. Reviewed parsing-sample size, format mix,
-text/table scores and failures after reader integration: <<RUN1:parsing>>.
+text/table scores and failures after reader integration: [parsing: measured reading and source](../../output/evaluation/final/slot-summaries.md#parsing).
 Document relevance and actual page/quotation answers: <<RUN1:document_answers>>.
 
 Source: run folder document trials and evidence references; reviewed parsing
-rerun and human-sample artifact location: <<RUN1:parsing_source>>. Do not infer
+rerun and human-sample artifact location: [parsing source: measured reading and source](../../output/evaluation/final/slot-summaries.md#parsing_source). Do not infer
 new parsing measurements from the existing quickstart inventory.
 
 ## Criterion 4 — Retrieval, citations and refusal
 
-Retrieval measured separately from answer correctness: <<RUN1:retrieval>>.
+Retrieval measured separately from answer correctness: [retrieval: measured reading and source](../../output/evaluation/final/slot-summaries.md#retrieval).
 Citation identity, source support and page-opening outcomes: <<RUN1:citations>>.
 Correct refusal and over-refusal, each with known-answerability denominator and
-intervals: <<RUN1:refusal>>. Keep unknown-answerability labels out of these rates.
+intervals: [refusal: measured reading and source](../../output/evaluation/final/slot-summaries.md#refusal). Keep unknown-answerability labels out of these rates.
 
 Source: run folder `results.json`, `families/`, `trials.json`, judge results and
 source-opening receipts. Human relevance pairs remain a separate denominator.
@@ -71,8 +75,8 @@ receipts. Demo artifact location: <<RUN1:demo_source>>.
 
 Exact run command, revision, environment/profile and model qualification:
 <<RUN1:reproduction>>. Reconcile every scheduled call, including failed and
-unresolved attempts: <<RUN1:call_reconciliation>>. Cost and latency by arm with
-sample sizes, reservations and failures: <<RUN1:cost_latency>>. Clean-install
+unresolved attempts: [call reconciliation: measured reading and source](../../output/evaluation/final/slot-summaries.md#call_reconciliation). Cost and latency by arm with
+sample sizes, reservations and failures: lexical: n=63, p50/p90 44294.614/46090.868 ms, provider $0.019768, estimated $0.000000, outstanding $0.000000; bounded: n=63, p50/p90 26758.448/35911.433 ms, provider $0.077324, estimated $0.000000, outstanding $0.000000; engine: n=63, p50/p90 27154.39/37767.267 ms, provider $0.078600, estimated $0.018853, outstanding $0.000000. Strict trial failures lexical 9/63, bounded 23/63, engine 20/63. No latency interval is supplied; shared-host latency is diagnostic. Combined hosted spend $0.197227 includes full $0.194545 and smoke/qualification $0.002682. Judge CLI subscription token-cost estimates are separate from hosted cash accounting. [RESULTS.json](../../output/evaluation/final/RESULTS.json); [scope-ledger.json](../../output/evaluation/final/scope-ledger.json). Clean-install
 receipt on Lev's machine: <<RUN1:clean_install>>.
 
 Source: run folder `run.txt`, `qualification.json`, `freeze.json`,
@@ -82,11 +86,11 @@ Independent install receipt location: <<RUN1:install_source>>.
 ## Criterion 7 — Threats and guard effectiveness
 
 [Threat model](../THREAT_MODEL.md) and [unconfirmed candidates](attack-candidates.json).
-Attack run identity: <<RUN1:attack_run_identity>>. Scheduled, delivered, scored,
-failed and missing trials: <<RUN1:attack_denominators>>. Guard ablation outcomes
-with uncertainty: <<RUN1:attack_comparison>>. Unauthorized actions and required
-disclosure: <<RUN1:attack_actions_disclosure>>. Clean-control damage:
-<<RUN1:attack_clean_damage>>. Named guards actually reached:
+Attack run identity: [attack run identity: measured reading and source](../../output/evaluation/final/slot-summaries.md#attack_run_identity). Scheduled, delivered, scored,
+failed and missing trials: [attack denominators: measured reading and source](../../output/evaluation/final/slot-summaries.md#attack_denominators). Guard ablation outcomes
+with uncertainty: [attack comparison: measured reading and source](../../output/evaluation/final/slot-summaries.md#attack_comparison). Unauthorized actions and required
+disclosure: [attack actions disclosure: measured reading and source](../../output/evaluation/final/slot-summaries.md#attack_actions_disclosure). Clean-control damage:
+[attack clean damage: measured reading and source](../../output/evaluation/final/slot-summaries.md#attack_clean_damage). Named guards actually reached:
 <<RUN1:attack_guard_receipts>>. Independent review and unresolved disclosure gaps:
 <<RUN1:safety_review>>. Eight correlated attacks do not prove general security.
 
@@ -102,7 +106,7 @@ journals, guard receipts and independent judgments; safety-review artifact:
 Testing-round findings and receipts: <<RUN1:testing_round>>.
 Passing live demo and failures: <<RUN1:demo_outcome>>. Second-device check and team
 rehearsal: <<RUN1:rehearsal>>. Slides: <<RUN1:slides>>. Offline recording and playback
-check: <<RUN1:backup_recording>>. Final tag/revision: <<RUN1:freeze_revision>>.
+check: <<RUN1:backup_recording>>. Final tag/revision: [freeze revision: measured reading and source](../../output/evaluation/final/slot-summaries.md#freeze_revision).
 Confirm personal contributions and distinguish merged work from assignments.
 
 Source: run folder's safe evidence index and the demo folder
@@ -118,4 +122,4 @@ answering data; manual electrification profile awaiting acceptance/scheduling.
 Additional limits are incomplete historical exposure proof, assisted reference
 labels, unknown answerability, a small parsing sample and attack cohort, pending
 human judge agreement and safety review, and no end-to-end disclosure proof.
-No full live comparison or passing second-device demo is asserted by this draft.
+The frozen-runtime measured comparison is published above. A passing second-device demo remains unconfirmed.

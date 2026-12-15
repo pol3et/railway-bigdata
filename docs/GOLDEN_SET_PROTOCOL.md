@@ -46,7 +46,7 @@ maintainers. This documentation audit also read representative cases. Prior QA,
 demo and repair inputs must be reconciled with prompt manifests, skill revisions
 and exposure receipts before claiming every case was unseen during tuning.
 A sealed label alone does not establish that claim. Held-out audit outcome:
-<<RUN1:held_out_audit>>. Report exposed or unverified cases separately, and do not
+[held out audit: measured reading and source](../output/evaluation/final/slot-summaries.md#held_out_audit). Report exposed or unverified cases separately, and do not
 use them to claim an uncontaminated test score. The demo script is demonstration
 material, not evidence of held-out status.
 
