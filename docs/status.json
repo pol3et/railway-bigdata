@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-15T08:41:00Z",
+  "updated": "2026-12-15T10:47:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Live checks",
@@ -117,22 +117,6 @@
       "state": "all four fixes merged; code frozen at 06:25Z (b550b604)"
     },
     {
-      "text": "Final numbers into the report, README and defense kit",
-      "owner": "agent",
-      "state": "final run done; report fill running (numbers copied only from the run files), demo and team slots after the live round",
-      "tasks": [
-        "I7"
-      ],
-      "phase": "Measure",
-      "closes": [
-        {
-          "criterion": 2,
-          "label": "Complete the real baseline and two-version comparison"
-        }
-      ],
-      "detail": "Honest reading: the run passed its reliability gate, but answer quality is low (about 3 in 10 correct for the agent). The plain-search baseline answered nothing correctly. The cases were seen during development, so there is no unseen-set claim."
-    },
-    {
       "text": "Promised versus actual: one integration lane",
       "owner": "agent",
       "state": "not in the frozen release: it picked the wrong source in 16 of 17 check cases; the main case works and stays on its branch as next work",
@@ -159,7 +143,7 @@
     {
       "text": "Third live round on the frozen version: every demo journey, demo script 3 times with video",
       "owner": "agent",
-      "state": "running until 16:30; misses become stated limits, no more code changes",
+      "state": "done: start, long conversations (61 of 63 turns), approvals, safety pass; simple statistics 15 of 22, honest limits 4 of 11, documents 6 of 9 stated as limits",
       "tasks": [],
       "phase": "Live checks",
       "closes": [
@@ -199,7 +183,7 @@
     {
       "text": "Live check of every demo journey on main",
       "owner": "agent",
-      "when": "Mon night",
+      "when": "done Tue",
       "tasks": [],
       "phase": "Live checks",
       "closes": [
@@ -217,7 +201,7 @@
     {
       "text": "Rebuild the shared demo and open access for Andrey",
       "owner": "Nikita",
-      "when": "after the live check, time to confirm",
+      "when": "demo is up; send Andrey the address",
       "tasks": [
         "N5"
       ],
@@ -365,7 +349,7 @@
     {
       "text": "Report, README rows, slides, backup recording",
       "owner": "Team",
-      "when": "Tue by 17:00",
+      "when": "report and README done; slides drafted, owner finalises",
       "tasks": [
         "I14",
         "T3",
@@ -512,6 +496,15 @@
     }
   ],
   "done": [
+    {
+      "text": "Report, README and defense kit carry the final numbers, the third live round and the demo evidence; pending team checks are stated as pending",
+      "group": "Docs",
+      "pr": 49
+    },
+    {
+      "text": "Demo script on the frozen version: three clean runs in a row (100 to 120 seconds each), 7 of 9 clean across the day; clean backup recording saved",
+      "group": "Live checks"
+    },
     {
       "text": "Final measured run on the frozen version: 189 of 189 trials finished, 52 technical failures (27.5%, limit 50%). Graded accuracy: plain search 0 of 55, agent 16 of 55, guarded agent 15 of 55; statistics lookups 8 of 8 (agent). Hosted cost 0.20 USD",
       "group": "Measure"
