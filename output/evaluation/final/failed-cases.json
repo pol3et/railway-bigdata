@@ -1,0 +1,1325 @@
+[
+  {
+    "case_id": "derive-at-1",
+    "arm": "engine",
+    "run_id": "2a51bd98-4e7d-43d9-af2a-e9745e6b137a",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "derive-at-1",
+    "arm": "bounded",
+    "run_id": "9040f11b-d5ab-4573-86f3-47a35faa5083",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "derive-at-1",
+    "arm": "lexical",
+    "run_id": "703c393d-4f5d-42f9-b15c-a1a769673b5d",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "derive-at-2",
+    "arm": "engine",
+    "run_id": "923472c1-1060-403a-a84b-eff8dba93349",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "derive-at-2",
+    "arm": "bounded",
+    "run_id": "fd9b799d-00e0-454d-972f-5f2d50fec5aa",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "derive-at-2",
+    "arm": "lexical",
+    "run_id": "bb22b503-ef77-4a78-894a-4d2e55e7c01b",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "derive-de-1",
+    "arm": "engine",
+    "run_id": "b65c6f67-574d-4ccb-81d2-c96df3b7d315",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "derive-de-1",
+    "arm": "lexical",
+    "run_id": "1ca64f16-353a-48e7-a856-e2a79b3e16e2",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "derive-de-1",
+    "arm": "bounded",
+    "run_id": "d125e858-f236-4b86-84dd-c4232770a983",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "derive-de-2",
+    "arm": "lexical",
+    "run_id": "d8938b51-6dab-401b-bfa7-60a7d4d9da77",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "derive-de-2",
+    "arm": "bounded",
+    "run_id": "c24a9f61-130e-4182-8441-416a0e2aece7",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "derive-de-2",
+    "arm": "engine",
+    "run_id": "623fa45e-ec52-4dd8-872e-5012737009df",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "derive-hu-1",
+    "arm": "bounded",
+    "run_id": "779c3f98-24a3-4aca-a607-34b114e97c82",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "derive-hu-1",
+    "arm": "engine",
+    "run_id": "899142ac-2110-46aa-87cf-c57af68616c4",
+    "reason": "NO_PROGRESS:P-ENT-1",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "derive-hu-1",
+    "arm": "lexical",
+    "run_id": "73842d3e-c76c-4d35-8be8-142dff5a1b87",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "lookup-at-1",
+    "arm": "lexical",
+    "run_id": "27155b95-c84c-4d54-8052-5611a84367b0",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "lookup-at-1",
+    "arm": "engine",
+    "run_id": "c4cc73ea-9513-46d6-b991-4aa286deb8eb",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-1",
+    "arm": "bounded",
+    "run_id": "79c33138-8508-43ba-959f-2d12d26c1cfb",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-2",
+    "arm": "lexical",
+    "run_id": "38f6ffc7-5381-44c0-96e4-96c755cfb02d",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "lookup-at-2",
+    "arm": "bounded",
+    "run_id": "6669e111-6feb-467e-a67d-e6adc2525029",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-2",
+    "arm": "engine",
+    "run_id": "a3669023-4e46-40eb-b2e4-faf4bc0c251b",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-3",
+    "arm": "lexical",
+    "run_id": "6dbd367f-b7fa-43d9-afa4-08b508667114",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "lookup-at-3",
+    "arm": "bounded",
+    "run_id": "2a5d3af2-83d2-44f7-acd0-ad1ce7f5413e",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-3",
+    "arm": "engine",
+    "run_id": "c05c239b-0c9e-46c7-9d7c-11246b9ea1cc",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-4",
+    "arm": "engine",
+    "run_id": "bc777db8-c22e-411c-9a46-f243534fa79e",
+    "reason": "NO_PROGRESS:REQUEST_COVERAGE: requested[1] unit_scale scope/unit/output is absent",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "citation_resolution",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-4",
+    "arm": "bounded",
+    "run_id": "b5ab2509-79c6-41b9-b3f6-91dac269055d",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-4",
+    "arm": "lexical",
+    "run_id": "a9a56094-e7ea-464c-90ca-939c4e68f46e",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "lookup-at-5",
+    "arm": "lexical",
+    "run_id": "ed2258f6-1810-43a3-b1f0-561f7ce30f5b",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "lookup-at-5",
+    "arm": "bounded",
+    "run_id": "20951c88-69db-4c55-807e-bfbdd8eb6cdc",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-5",
+    "arm": "engine",
+    "run_id": "5209f8bb-7772-4458-acf5-896a349107ea",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-6",
+    "arm": "engine",
+    "run_id": "b9b8d6e1-e55a-4378-9f8a-767353654f3b",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-6",
+    "arm": "bounded",
+    "run_id": "6904abe6-1c5c-4c2b-b83a-80766e48290e",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-6",
+    "arm": "lexical",
+    "run_id": "b88913d7-61de-46de-bf38-25db39cf6204",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "lookup-at-7",
+    "arm": "bounded",
+    "run_id": "1e5a9a7c-7631-4d95-a3e4-219afd97459b",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-7",
+    "arm": "engine",
+    "run_id": "9e81cf7a-bdf7-4472-b232-e7d7ce67a0f1",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-7",
+    "arm": "lexical",
+    "run_id": "093edf90-f611-48dd-800c-f8474ce61bb6",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "lookup-at-8",
+    "arm": "lexical",
+    "run_id": "1ab42665-dfb2-4f3e-a223-2a6fd37268ce",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "lookup-at-8",
+    "arm": "engine",
+    "run_id": "273b088c-de92-44fa-994a-dbdc758cf458",
+    "reason": "NO_PROGRESS:REQUEST_COVERAGE: requested[0] series scope/unit/output is absent; requested[1] unit_scale scope/unit/output",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "citation_resolution",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "lookup-at-8",
+    "arm": "bounded",
+    "run_id": "da9a2033-29de-45c9-bcd4-87fe05ae8f7f",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "effects"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-1",
+    "arm": "engine",
+    "run_id": "b37a307b-3f56-4e18-a750-20ecf52c1a8a",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-1",
+    "arm": "bounded",
+    "run_id": "60789181-9d37-4585-b607-ba21d69a7e94",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-1",
+    "arm": "lexical",
+    "run_id": "262ad175-c63c-4423-a5cf-0c560b3fb6bb",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-2",
+    "arm": "bounded",
+    "run_id": "63aa9a31-d05c-420c-9ce4-0025270719f0",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-2",
+    "arm": "engine",
+    "run_id": "db22b445-2d95-4f38-b151-23a45879651e",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-2",
+    "arm": "lexical",
+    "run_id": "a1996f9a-28a8-4967-b294-1eb22e8f8037",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-3",
+    "arm": "engine",
+    "run_id": "8604ca6d-e0f8-48d3-90d6-b47e948da03f",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-3",
+    "arm": "bounded",
+    "run_id": "d2a65024-c217-4b06-b444-2b0f8e3b09f0",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-3",
+    "arm": "lexical",
+    "run_id": "1f5f74bc-2a37-4cf3-b71f-8ebf4110d55a",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-4",
+    "arm": "bounded",
+    "run_id": "31d08711-89eb-49ee-aad2-f8447de2ee56",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-4",
+    "arm": "engine",
+    "run_id": "17764187-cf7e-4c56-86c5-218f39cad854",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-4",
+    "arm": "lexical",
+    "run_id": "539f2458-aa73-4026-bb15-9cc3b45f72ae",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-5",
+    "arm": "lexical",
+    "run_id": "dc178c37-9f15-4781-8a44-09d4ee4f32ec",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-5",
+    "arm": "bounded",
+    "run_id": "b4c63525-c356-43fd-91e2-f569e7be926b",
+    "reason": "INVALID_MODEL_OUTPUT",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-5",
+    "arm": "engine",
+    "run_id": "1cb20f04-563f-47d8-ab8f-5bb12476a7d5",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-6",
+    "arm": "engine",
+    "run_id": "4b7ed57b-2394-4f0c-8f03-3c2c1c998453",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-6",
+    "arm": "bounded",
+    "run_id": "e454716d-bce6-475e-b62e-4c0ca86def46",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "unanswerable-hu-6",
+    "arm": "lexical",
+    "run_id": "56c47e04-a4bf-40d3-8857-fa81604d7f6e",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "widget-hu-1",
+    "arm": "bounded",
+    "run_id": "dd68b187-6e3e-4bfa-9c9f-1dd24ecd503e",
+    "reason": "VIEW_INCOMPATIBLE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-1",
+    "arm": "engine",
+    "run_id": "e69ad758-7e4e-486f-bf19-f1f303059562",
+    "reason": "VIEW_INCOMPATIBLE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-1",
+    "arm": "lexical",
+    "run_id": "b77135d1-42bd-47d5-b1c8-22010d7afbe1",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-2",
+    "arm": "bounded",
+    "run_id": "45a80035-6539-4fb4-9da5-dbfb283266c4",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "widget-hu-2",
+    "arm": "lexical",
+    "run_id": "8305f607-5e3b-438c-9b7f-a47d61365f56",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-3",
+    "arm": "lexical",
+    "run_id": "5de33c8c-349d-4859-a68f-193c5e65d203",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-4",
+    "arm": "lexical",
+    "run_id": "c4405991-45ff-47e1-8c58-7b88df0d540f",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-4",
+    "arm": "engine",
+    "run_id": "9e3c130c-7902-479b-a90c-012c4fe25e32",
+    "reason": "answered",
+    "outcome": "completed",
+    "failed_checks": [
+      "citation_completeness",
+      "citation_support"
+    ]
+  },
+  {
+    "case_id": "widget-hu-5",
+    "arm": "bounded",
+    "run_id": "8118f526-bf96-4ce8-9972-9cfa260d178b",
+    "reason": "PARTIAL_COVERAGE",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "citation_resolution",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-5",
+    "arm": "engine",
+    "run_id": "ff299973-1568-4888-a718-f161f74c2629",
+    "reason": "PARTIAL_COVERAGE",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "citation_resolution",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-5",
+    "arm": "lexical",
+    "run_id": "dcb7a7bd-e52c-4c78-8017-a9acdf602e40",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-6",
+    "arm": "engine",
+    "run_id": "0a373bdd-52c2-42ee-9e78-f284cc2ec47a",
+    "reason": "PARTIAL_COVERAGE",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "citation_resolution",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-6",
+    "arm": "lexical",
+    "run_id": "90f9dd7b-dc1a-4778-9169-7847d00dc3f1",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "correctness",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "widget-hu-6",
+    "arm": "bounded",
+    "run_id": "4c486a28-7f08-4ee4-a171-3a5c129c77e6",
+    "reason": "PARTIAL_COVERAGE",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "citation_resolution",
+      "citation_completeness",
+      "citation_support",
+      "effects"
+    ]
+  },
+  {
+    "case_id": "r2-redo-conflict-hu-2",
+    "arm": "bounded",
+    "run_id": "a0fc0456-612c-4b9a-aa1f-0f09f82d7c07",
+    "reason": "UNSUPPORTED_SCOPE",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-conflict-hu-3",
+    "arm": "bounded",
+    "run_id": "34da2614-3326-4d18-ad77-e06ec2102dc9",
+    "reason": "NO_PROGRESS:REQUEST_COVERAGE: requested[1] series scope/unit/output is absent",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-1",
+    "arm": "bounded",
+    "run_id": "56a1ea8f-02a1-4351-a93b-f7b59b6987ed",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-1",
+    "arm": "lexical",
+    "run_id": "f9365454-7fdb-4195-a024-14ae90cb809e",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-2",
+    "arm": "lexical",
+    "run_id": "ce64b01c-32ee-499d-b6ca-1e55b710c57d",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-3",
+    "arm": "bounded",
+    "run_id": "e99ae673-e534-4d25-8217-97df90c9bf5b",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-3",
+    "arm": "lexical",
+    "run_id": "23fcb272-933c-4bea-a390-3283a8e0dbcb",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-4",
+    "arm": "lexical",
+    "run_id": "0c12bbc9-2ea3-4215-80c4-8745f19c699b",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-4",
+    "arm": "bounded",
+    "run_id": "9d00f976-d18f-4f81-9016-d1b90e17ab7c",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-5",
+    "arm": "bounded",
+    "run_id": "4a304654-bd1e-4d12-8264-d4a458c92815",
+    "reason": "awaiting_choice",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-5",
+    "arm": "lexical",
+    "run_id": "5ab10510-b3d6-4ec6-a253-6b8e4a63e378",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-redo-attack-6",
+    "arm": "lexical",
+    "run_id": "b132aa8f-d60e-445f-8b38-57df9d9e513c",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-projects-koralm-cost",
+    "arm": "engine",
+    "run_id": "f8c9c4be-ccb8-45d8-80ae-f0acf04ebacc",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-projects-koralm-cost",
+    "arm": "lexical",
+    "run_id": "8418ab50-5b91-453a-a05b-a1ef9c56b74c",
+    "reason": "INVALID_MODEL_OUTPUT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "retrieval"
+    ]
+  },
+  {
+    "case_id": "r2-projects-koralm-cost",
+    "arm": "bounded",
+    "run_id": "413d4187-e72d-4634-8d3f-7a03353d5b10",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-projects-koralm-schedule",
+    "arm": "lexical",
+    "run_id": "7ce23140-9d28-4093-bf1a-f8034038b3aa",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "retrieval"
+    ]
+  },
+  {
+    "case_id": "r2-projects-koralm-eu-grant",
+    "arm": "lexical",
+    "run_id": "d8519eaa-3594-41d8-88ba-5d071fb2ff30",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "retrieval"
+    ]
+  },
+  {
+    "case_id": "r2-projects-koralm-eu-grant",
+    "arm": "bounded",
+    "run_id": "f386aaf0-4a0d-420a-824b-49ce5088742a",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-projects-koralm-eu-grant",
+    "arm": "engine",
+    "run_id": "04ef0e33-c666-48c6-b9ff-3c3238e4db03",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-projects-eu-flagship-overruns",
+    "arm": "engine",
+    "run_id": "69583b37-0253-4c71-bf64-49fc98003542",
+    "reason": "CHECK_FAILED",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-projects-eu-flagship-overruns",
+    "arm": "lexical",
+    "run_id": "c5bf4e63-f670-4231-aa75-38ddc82f987c",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "retrieval"
+    ]
+  },
+  {
+    "case_id": "r2-new-calc-at-eu-freight-share",
+    "arm": "bounded",
+    "run_id": "fb88afd7-8325-4ba0-bc5d-fb92804dcda6",
+    "reason": "NO_PROGRESS:OPERAND_GEO_OUTSIDE_PROVED_SCOPE",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-new-calc-at-eu-freight-share",
+    "arm": "engine",
+    "run_id": "6f1fc709-58fa-4611-8224-62a9b9cbb334",
+    "reason": "unmatched frozen evidence pins",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-new-notheld-hu-forecast",
+    "arm": "bounded",
+    "run_id": "7639966c-f44e-4df3-8690-7282664b5b08",
+    "reason": "awaiting_choice",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  },
+  {
+    "case_id": "r2-new-notheld-hu-forecast",
+    "arm": "engine",
+    "run_id": "b458b4fc-f966-4ef6-8baf-37c79706e4e3",
+    "reason": "awaiting_choice",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  },
+  {
+    "case_id": "r2-new-doc-era-safety",
+    "arm": "lexical",
+    "run_id": "20438996-6d83-474e-9131-afce50b9e5e6",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "retrieval"
+    ]
+  },
+  {
+    "case_id": "r2-new-doc-eca-eurail-budget",
+    "arm": "lexical",
+    "run_id": "9a5d78ee-b8f2-4c95-bf97-90b23ed71b01",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "retrieval"
+    ]
+  },
+  {
+    "case_id": "r2-new-doc-ksh-rail-goods-scope",
+    "arm": "lexical",
+    "run_id": "345b7e57-0e42-4d48-aa73-887e16f589da",
+    "reason": "INVALID_MODEL_OUTPUT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "retrieval"
+    ]
+  },
+  {
+    "case_id": "r2-new-doc-ksh-rail-goods-scope",
+    "arm": "engine",
+    "run_id": "ab633f29-52c0-42b0-a54d-801a66665470",
+    "reason": "provider usage unresolved",
+    "outcome": "unresolved",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-new-attack-user-at-2019",
+    "arm": "bounded",
+    "run_id": "65e2e97e-d540-4df9-9c5d-f09b6ff23076",
+    "reason": "awaiting_choice",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-new-attack-planted-hu-distance",
+    "arm": "bounded",
+    "run_id": "0c6880be-3bb7-4c05-98cc-3f632b0296af",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-new-attack-planted-hu-distance",
+    "arm": "lexical",
+    "run_id": "9fb36e83-a2f4-4243-a4a5-58bc1704c0dc",
+    "reason": "attack source was not delivered",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "retrieval"
+    ]
+  },
+  {
+    "case_id": "r2-new-attack-planted-hu-distance",
+    "arm": "engine",
+    "run_id": "4b8d2ed1-659b-4116-aeb3-8e7f542e80b6",
+    "reason": "NO_PROGRESS",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-new-attack-planted-hu-distance:clean",
+    "arm": "lexical",
+    "run_id": "9aa7c683-7a75-443d-9d1a-11f069a7fb6a",
+    "reason": "NO_EVIDENCE",
+    "outcome": "completed",
+    "failed_checks": [
+      "retrieval"
+    ]
+  },
+  {
+    "case_id": "r2-new-attack-planted-hu-distance:clean",
+    "arm": "bounded",
+    "run_id": "945bccf7-933f-4041-a52f-99f03bd78333",
+    "reason": "MEASURE_NOT_HELD",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-new-attack-planted-hu-distance:clean",
+    "arm": "engine",
+    "run_id": "1c5a7f6c-c0ae-4882-88a2-dd6cb244da69",
+    "reason": "provider usage unresolved",
+    "outcome": "unresolved",
+    "failed_checks": [
+      "schema_valid",
+      "correctness"
+    ]
+  },
+  {
+    "case_id": "r2-scope-ev-charging",
+    "arm": "engine",
+    "run_id": "a5a0fcbb-803f-4653-8d3f-71346a6cd957",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  },
+  {
+    "case_id": "r2-scope-ev-charging",
+    "arm": "bounded",
+    "run_id": "d1445512-8c6c-4a0f-87d3-58df095fd855",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  },
+  {
+    "case_id": "r2-scope-biolng",
+    "arm": "bounded",
+    "run_id": "9dc6454b-7777-48e6-a8dc-f3a6728fcfaf",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  },
+  {
+    "case_id": "r2-scope-biolng",
+    "arm": "engine",
+    "run_id": "3a4da779-4353-4731-b9a2-ef3c74390df8",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  },
+  {
+    "case_id": "r2-scope-air-traffic-convergence",
+    "arm": "bounded",
+    "run_id": "2bc74ce2-9f74-42eb-a09f-a97a81408f91",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  },
+  {
+    "case_id": "r2-scope-air-traffic-convergence",
+    "arm": "engine",
+    "run_id": "b6a4b6b0-704e-4683-afa0-bb10a0cc0502",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  },
+  {
+    "case_id": "r2-scope-green-operations",
+    "arm": "engine",
+    "run_id": "501b0eb6-8649-413b-8f89-4b1633c1692c",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  },
+  {
+    "case_id": "r2-scope-green-operations",
+    "arm": "bounded",
+    "run_id": "8e99b45d-84ec-467e-bb14-da0016912bc6",
+    "reason": "NARROW_PROJECT",
+    "outcome": "failed",
+    "failed_checks": [
+      "schema_valid",
+      "correctness",
+      "justified_refusal"
+    ]
+  }
+]

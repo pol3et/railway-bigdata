@@ -1,5 +1,11 @@
 # Why use an LLM?
 
+<!-- measured-headlines -->
+Final measured headlines: lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-successes); bounded 16/55 (29.1%; Wilson 95% 18.8–42.1%; 39 non-successes); engine 15/55 (27.3%; Wilson 95% 17.3–40.2%; 40 non-successes). Strict technical failures 52/189 (27.5%; interval not reported by producer). Hosted spend including smoke/qualification $0.197227. 189/189 trials finished; 55 primary cases and eight derived clean controls per arm; zero pending/failed judges.
+<!-- /measured-headlines -->
+
+Source: [final results](../../../output/evaluation/final/RESULTS.json). The technical gate passed; answer quality is low. Development exposure prevents an unseen-set claim. Judge `claude-sonnet-5-5` is distinct from answering model `gpt-6-luna` low.
+
 The user is a researcher preparing a briefing about European railways. The
 decision is whether a statistic or a project statement has enough held evidence
 to include. The useful result is a checked number or quotation with its source,
@@ -23,9 +29,9 @@ Three examples from the [golden set](../../../src/railway_engine/evaluation/gold
 | Follow-up: `r2-new-followup-hu-2018`, a short question using prior context | Resolve the short request against the held evidence and prior turn. Rules need explicit coverage of that phrasing and context. | Check the native measure's scope; do not silently treat interurban rail and urban transport as interchangeable. |
 
 These are reference examples, not reported successful model answers. Measured
-outcomes and failures: <<RUN1:rationale_examples>>, from
-`$RAIL_DATA_ROOT/defense/e-eval/runs/run1-<date>-<sha>/failed-cases.json` and
-`trials.json`. See [the report](../../../docs/defense/REPORT.md).
+outcomes and failures: [rationale examples: measured reading and source](../../../output/evaluation/final/slot-summaries.md#rationale_examples), from
+the [committed final verdicts](../../../output/evaluation/final/judged-results.json) and
+[failed cases](../../../output/evaluation/final/failed-cases.json). See [the report](../../../docs/defense/REPORT.md).
 
 ## Checked structured output
 

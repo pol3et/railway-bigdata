@@ -1,36 +1,32 @@
 # Five-minute defense demo
 
-Use a loaded stack. Keep the selected model label and evidence inspector visible.
-A scripted rehearsal proves the browser, approval and citation mechanics; it does
-not measure a model's understanding or answer quality. The source oracle computes
-all expected numbers from retained captures.
+Use the frozen release `b550b604` on the shared demo, with hosted `gpt-6-luna`
+and low effort. Begin each repetition in a fresh browser context. The chart is
+saved automatically; confirm the Saved indicator before editing it.
 
-| Time | Action and words | Expected visible evidence |
-|---|---|---|
-| 0:00–0:25 | Show the home page. Say: “We answer from retained railway captures and stored reports. Missing evidence stays missing.” | Healthy app and selected model; a scripted rehearsal says “Scripted model · no real model call”. |
-| 0:25–1:20 | Ask: “Compare annual rail passenger-km in Hungary and Austria from 2010 to 2014; show both series and each country's change.” Open a value's source. | Both series and changes; the evidence inspector shows the original Eurostat country, year, value and captured CSV cell. |
-| 1:20–2:30 | Reload the report, choose the series chart's menu → Ask about this widget, then ask “Index to 2010”. Show Before and After acceptance, then click Accept change. | The saved chart stays unchanged while pending. The preview shows the original numbers and the proposed index. Acceptance creates version 2 with every value checked against source arithmetic. Click Back to restore the exact prior board. |
-| 2:30–3:45 | Start a new report and ask: “Quote a stored audit passage about Kostensteigerungen and show its document and page citation.” Open the quotation citation and Open page 43. | The original 2025 Koralm audit, exact stored quotation and physical page 43; the stored page image displays the passage highlight. |
-| 3:45–4:30 | Return to the statistics report and reload. | The saved turns and restored board persist. A scripted replay makes no claim about long-conversation understanding. |
-| 4:30–5:00 | Show model/cost and state the measured limits. | Scripted calls cost zero. Live answer quality and real provider-outage recovery require separate qualification. |
+Observed shared-demo replay (set B): **3/3 clean**, in 120.475, 100.262
+and 101.372 seconds. Each repetition passed all 13 checks, including the full
+quotation and its source page. The backup recording is set B run 2. An earlier
+set A using the Koralm audit quotation passed 2/3: its first run failed the
+opening endpoint summary and exceeded the 300-second run limit.
 
-The reload before selecting the complete chart is deliberate: after inspecting a
-cell, the current whole-widget menu can retain the detailed cell selection. QA
-records that defect separately; the reload is a rehearsal precondition, not a fix.
+Run these steps in this exact order:
 
-For a scripted rehearsal, the harness switches the explicit smoke scenario to
-`documents` before the document question. This fixture reconfiguration is included
-in the measured demo duration. No model interprets the questions in that mode.
+1. Show the loaded home page. Start a fresh report and ask: “Show the annual rail passenger-km series for Hungary and Austria for 2010 through 2014. For each country separately, show the endpoint summary from 2010 to 2014: the 2014 value minus the 2010 value, in the native unit MIO_PKM.” Show all ten source values and open a value's source cell. Hungary: 7,653, 7,763, 7,769, 7,806, 7,710; endpoint change +57. Austria: 10,263, 10,778, 11,211, 11,804, 11,981; endpoint change +1,718. All values use million passenger-km. Retain this chart report URL.
+2. Start a fresh report and ask: “Show the stored Eurostat rail freight tonne-kilometres value for Czechia in 2017, using its native unit MIO_TKM. No unit conversion or other calculation.” Show 15,843 million tonne-km and open its original source.
+3. Return to the opening chart report. Confirm Saved. On its ten-value passenger-km chart, use Widget menu → Ask about this widget. Ask: “Index to 2010”. Review Before and After acceptance; the stored chart remains unchanged while the proposal is pending. Accept change. Show the receipt “Change applied — version 2” and the indexed chart. Version 2 here is the chart version; report history also includes the endpoint summaries. Click Back and show the exact original chart, native values and source citations restored.
+4. Start a fresh report and ask: “In the stored Fifth Work Plan for the Baltic-Adriatic Corridor, quote the complete sentence beginning "The Corridor involves" about rail and road cross-border sections. Show its document and page citation.” The complete answer sentence is: “The Corridor involves 9 rail and 7 road cross-border sections as reported in Table 1 below.” Open its document citation and Open page 13. This is physical PDF page 13, printed page 7, in the European Commission Fifth Work Plan for the Baltic-Adriatic Corridor (`5th_workplan_bac.pdf`). Scroll the highlighted passage into view. The entire sentence is held in passage `4853a974-9453-5635-8bb3-deb228d19a18` of document `dd2cea3f-babb-5142-b299-01233d4bfc5f`.
+5. Return to the opening chart report and reload. Show that the opening and Index conversation and the restored board persist exactly.
+6. Scroll to an answer label. Show `gpt-6-luna` and its dollar amount marked settled. The model and cost demonstration uses the answer label.
 
-Run after loading the nine supported PDFs in an isolated lane:
+For source checking, the browser harness opens all visible numeric citations and
+checks each original country/year/value, both endpoint changes, the quotation's
+original PDF bytes, physical page image hash and visible highlight. Index values
+are checked independently against the native source arithmetic. Acceptance checks
+also verify the preview, unchanged pending board and refusal of execution before
+acceptance. Back must restore the exact saved board.
 
-```sh
-RAIL_MODEL_PROFILE=scripted uv run python tests/acceptance/demo/run_live.py \
-  --round 1 --manage-stack --skip-document-load --demo --lane d-verify \
-  --out "$RAIL_DATA_ROOT/../timed-demo"
-```
-
-`demo-timing.json` records the actual duration, approval, exact Back, citation/page
-and report-reload outcomes. A rehearsal passes only if every check succeeds and
-its measured duration is at most 300 seconds. Startup/build occur before the
-presenter clock starts; switching the scripted scenario occurs inside it.
+Record each repetition with Playwright video, close the browser context to flush
+it, and retain the per-step results, native traces, screenshots, approval receipts
+and timings. Every check must pass within 300 seconds in each of three consecutive
+runs. Access from a second device is a separate, unmeasured condition.

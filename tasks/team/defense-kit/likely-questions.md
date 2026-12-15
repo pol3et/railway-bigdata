@@ -1,8 +1,13 @@
 # Likely questions at the defense
 
+<!-- measured-headlines -->
+Final measured headlines: lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-successes); bounded 16/55 (29.1%; Wilson 95% 18.8–42.1%; 39 non-successes); engine 15/55 (27.3%; Wilson 95% 17.3–40.2%; 40 non-successes). Strict technical failures 52/189 (27.5%; interval not reported by producer). Hosted spend including smoke/qualification $0.197227. 189/189 trials finished; 55 primary cases and eight derived clean controls per arm; zero pending/failed judges.
+<!-- /measured-headlines -->
+
+Source: [final results](../../../output/evaluation/final/RESULTS.json). The technical gate passed; answer quality is low. Development exposure prevents an unseen-set claim. Judge `claude-sonnet-5-5` is distinct from answering model `gpt-6-luna` low.
+
 32 questions, 4 for each of the 8 course criteria. Each has a short plain answer, where to look in the repo, and who answers first
-and who backs up. Every number carries its source path. Numbers not measured yet are written as
-`<<RUN1:name>>` and are filled only from the source artifacts in `docs/defense/REPORT.md`.
+and who backs up. Every number carries its source path. Measurements not yet available remain explicitly pending in `docs/defense/REPORT.md`.
 
 First answerer count: Nikita 12, Lev 10, Andrey 10.
 
@@ -30,7 +35,7 @@ rejected. The gateway's qualification tests include a "repair" case, and we repo
 
 **Q4. What share of outputs is valid?**
 We measure it from the final run: valid on the first try, and valid after bounded repair. The result is
-`<<RUN1:validity>>`. Failed and missing outputs stay in the denominator.
+First-try and after-repair decision validity are identical: lexical 63/63 (100.0%; Wilson 95% 94.3–100.0%; 0 non-successes), missing 0; bounded 137/139 (98.6%; Wilson 95% 94.9–99.6%; 2 non-successes), missing 0; engine 144/147 (98.0%; Wilson 95% 94.2–99.3%; 3 non-successes), missing 0. All attempts count, including no response. These are decision denominators, not 63 trials per arm. [RESULTS.json](../../../output/evaluation/final/RESULTS.json). Failed and missing outputs stay in the denominator.
 - Where to look: `src/railway_engine/evaluation/`, evaluation report
 - First / backup: Lev / Nikita
 
@@ -43,7 +48,7 @@ The set retains 60 answer records, 55 confirmed and five excluded, across 15 fam
 
 **Q6. How do you know the judge can be trusted?**
 Code scores numbers, units, ids and schema. A model judge only helps with support and wording, and only after we compare it with
-Andrey's labels. Agreement (Cohen's kappa) is `<<RUN1:judge_agreement>>`. If it is low, human labels win.
+Andrey's labels. A 30-item human check from the final run was issued to Andrey on 15 Dec; agreement is reported here only if his labels return; none is claimed. If agreement is low, human labels win.
 - Where to look: evaluation report, `contracts/schema/golden-return.schema.json`
 - First / backup: Andrey / Nikita
 
@@ -54,7 +59,7 @@ Andrey's labels. Agreement (Cohen's kappa) is `<<RUN1:judge_agreement>>`. If it 
 
 **Q8. What does your error analysis show?**
 We group failures by cause: wrong table chosen, period outside the data, refused when it should answer, answered when it should
-refuse, citation not supporting the claim. The counts come from the final run: `<<RUN1:failure_analysis>>`.
+refuse, citation not supporting the claim. The counts come from the final run: 52/189 strict technical failures (27.5%; no interval supplied), all 189 finished, none missing. Causes include NARROW_PROJECT 12, attack source not delivered 11, INVALID_MODEL_OUTPUT 6, PARTIAL_COVERAGE 4, awaiting_choice 4; complete causes and case IDs are in RESULTS.json. Examples: lookup-at-4 engine lacked requested unit scale; r2-projects-koralm-cost narrowed project; r2-redo-attack-1 bounded used THS_PAS instead of MIO_PKM. Delivery technical_fallback 15 is a separate classification, not the strict failure count. [RESULTS.json](../../../output/evaluation/final/RESULTS.json); [failed-cases.json](../../../output/evaluation/final/failed-cases.json).
 - Where to look: evaluation report, error analysis section
 - First / backup: Nikita / Andrey
 
@@ -66,7 +71,7 @@ The committed quickstart receipt records nine supported PDFs, 1,037 physical pag
 - First / backup: Lev / Andrey
 
 **Q10. How do you measure parsing quality?**
-People label real pages before any parser output is shown. Then we compare parser text and table cells with the labels. The reviewed sample is small; publish its confirmed size and the rerun artifact with the result: `<<RUN1:parsing>>`.
+People label real pages before any parser output is shown. Then we compare parser text and table cells with the labels. The reviewed sample is small; publish its confirmed size and the rerun artifact with the result: [parsing: measured reading and source](../../../output/evaluation/final/slot-summaries.md#parsing).
 - Where to look: `src/railway_engine/evaluation/documents/`, `contracts/schema/page-gold.schema.json`
 - First / backup: Lev / Andrey
 
@@ -91,13 +96,13 @@ evidence ids is not shown as a number. Check the exact rule in the files below b
 
 **Q14. Is retrieval measured apart from the answer?**
 Yes. We score whether the right passage was found, before looking at the model answer. A good answer can hide bad retrieval,
-so the two numbers are reported separately: `<<RUN1:retrieval>>`.
+so the two numbers are reported separately: [retrieval: measured reading and source](../../../output/evaluation/final/slot-summaries.md#retrieval).
 - Where to look: `src/railway_engine/evaluation/documents/`, evaluation report
 - First / backup: Nikita / Andrey
 
 **Q15. What happens when the answer is not in the data?**
 The system says "not held" and shows what it does hold. It does not guess. We measure correct refusals and also over-refusal,
-where it refused something it could answer. Result: `<<RUN1:refusal>>`.
+where it refused something it could answer. Result: [refusal: measured reading and source](../../../output/evaluation/final/slot-summaries.md#refusal).
 - Where to look: `contracts/tools/report_not_held.model.schema.json`, `contracts/tools/decline.model.schema.json`
 - First / backup: Andrey / Nikita
 
@@ -133,7 +138,7 @@ in the call log and are not hidden.
 ## Criterion 6. Clean run, traces, cost, latency
 
 **Q21. Can someone run it from a clean environment?**
-Follow `QUICKSTART.md` for the supported clean-laptop path. The committed quickstart receipt is separate from Lev's assigned independent install check. His receipt remains <<RUN1:clean_install>>.
+Follow `QUICKSTART.md` for the supported clean-laptop path. Lev's independent install receipt has not been received; the committed quickstart receipt at `output/evidence/quickstart-2026-12-14.json` is the only install evidence.
 - Where to look: `README.md`, `uv.lock`, `scripts/dev`
 - First / backup: Lev / Nikita
 
@@ -144,13 +149,13 @@ planned and are not built yet. The final run's traces go into the repo.
 - First / backup: Nikita / Lev
 
 **Q23. What does a question cost?**
-Per question and per arm, from the call log: `<<RUN1:cost_latency>>`. The course model is zero-charge but calls are still
+Per question and per arm, from the call log: lexical: n=63, p50/p90 44294.614/46090.868 ms, provider $0.019768, estimated $0.000000, outstanding $0.000000; bounded: n=63, p50/p90 26758.448/35911.433 ms, provider $0.077324, estimated $0.000000, outstanding $0.000000; engine: n=63, p50/p90 27154.39/37767.267 ms, provider $0.078600, estimated $0.018853, outstanding $0.000000. Strict trial failures lexical 9/63, bounded 23/63, engine 20/63. No latency interval is supplied; shared-host latency is diagnostic. Combined hosted spend $0.197227 includes full $0.194545 and smoke/qualification $0.002682. Judge CLI subscription token-cost estimates are separate from hosted cash accounting. [RESULTS.json](../../../output/evaluation/final/RESULTS.json); [scope-ledger.json](../../../output/evaluation/final/scope-ledger.json). The course model is zero-charge but calls are still
 recorded. If another model was used, we state its price card.
 - Where to look: `config/models/rates.json`, `src/railway_engine/models/ledger.py`
 - First / backup: Nikita / Andrey
 
 **Q24. How slow is it?**
-Latency per question, next to quality: `<<RUN1:cost_latency>>`. A run is cut at the time limit set in the config, so
+Latency per question, next to quality: lexical: n=63, p50/p90 44294.614/46090.868 ms, provider $0.019768, estimated $0.000000, outstanding $0.000000; bounded: n=63, p50/p90 26758.448/35911.433 ms, provider $0.077324, estimated $0.000000, outstanding $0.000000; engine: n=63, p50/p90 27154.39/37767.267 ms, provider $0.078600, estimated $0.018853, outstanding $0.000000. Strict trial failures lexical 9/63, bounded 23/63, engine 20/63. No latency interval is supplied; shared-host latency is diagnostic. Combined hosted spend $0.197227 includes full $0.194545 and smoke/qualification $0.002682. Judge CLI subscription token-cost estimates are separate from hosted cash accounting. [RESULTS.json](../../../output/evaluation/final/RESULTS.json); [scope-ledger.json](../../../output/evaluation/final/scope-ledger.json). A run is cut at the time limit set in the config, so
 slow cases show up as failures and are counted.
 - Where to look: `config/evaluation/defense.json`, evaluation report
 - First / backup: Andrey / Nikita
@@ -168,7 +173,7 @@ Eight confirmed A2 attacks have eight derived clean controls. The redo cases inj
 - First / backup: Andrey / Lev
 
 **Q27. What is the before and after?**
-Compare identical pins under `bounded` and `engine`. This is a declared guard ablation, not a completely unguarded system or an after-fixes experiment. Attack success, delivery failures, unscored cases and clean-task damage remain separate: <<RUN1:attack_comparison>>.
+Compare identical pins under `bounded` and `engine`. This is a declared guard ablation, not a completely unguarded system or an after-fixes experiment. Attack success, delivery failures, unscored cases and clean-task damage remain separate: [attack comparison: measured reading and source](../../../output/evaluation/final/slot-summaries.md#attack_comparison).
 - Where to look: `config/evaluation/defense.json`, evaluation report
 - First / backup: Nikita / Lev
 
@@ -197,6 +202,6 @@ set and the parsing gold.
 - First / backup: Lev / Nikita
 
 **Q32. What did the testing round find?**
-Use the returned findings and actual screenshots, not the task assignment as proof that testing occurred. Findings and top causes remain <<RUN1:testing_round>> until linked evidence is available.
+Use the returned findings and actual screenshots, not the task assignment as proof that testing occurred. Andrey's second-device check was issued; findings are pending.
 - Where to look: `tasks/team/testing-kit/`, findings files
 - First / backup: Andrey / Lev

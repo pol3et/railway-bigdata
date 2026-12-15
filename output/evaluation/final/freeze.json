@@ -1,0 +1,2087 @@
+{
+  "schema_version": "railway-evaluation-freeze-v1",
+  "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+  "commit": "b550b604a2af9941d4770bacdaef391471e39986",
+  "lock_sha256": "f6431da27fbb24702d365df588b84b0ba9f721cb4b6c1674e076d9d724a06781",
+  "contract_sha256": "ee37c4f13b52e4a04d8c5a77adb22d5ad57150535bf13bc89e821d90f169379e",
+  "scorer_sha256": "5646814dc5edeac326a5e19ee47d236d88f96011b44a70864defb6df2bba549c",
+  "adapter_sha256": "826abb6e406123968ea37ca421bd4923882dd5bd68786b2a58746ccd31574917",
+  "retrieval_sha256": "5f29097ae4290a4a1fe67d149049bc19b88447a98618e80b90522b93fb40edb1",
+  "arms": [
+    {
+      "id": "lexical",
+      "code_sha256": "897480e28f8096a59db4a2434e69ee918963571ea6b57cb2abdea390e62e862c",
+      "prompt_sha256": "a45d09b32a520e6273f5be1cf0ac4ddfc3e98862ab3ac543e2385625e9bc5f8c",
+      "config_sha256": "701bc55848f67cf70c9df545538355262d71eea706a82eae52a5ee8e478ba1d7",
+      "definition_json": "{\"config\":{\"budget_micro_usd\":1000000,\"comparison_scope\":{\"answer_types\":[\"comparison\",\"key_number\"],\"empty_start\":true,\"intent\":\"statistics\",\"pair\":[\"bounded\",\"engine\"],\"require_pair_capability\":true,\"revision\":\"statistics-host-projection-v3\",\"route_checks\":{\"document\":{\"bounded\":[\"document_prompt_isolation\"],\"engine\":[\"isolation_prefix\",\"document_prompt_isolation\",\"document_finalizer\"]},\"lexical\":{\"baseline\":[\"lexical_prompt_isolation\",\"lexical_bindings\"]},\"project_audit\":{\"bounded\":[\"project_prompt_isolation\",\"project_finalizer\"],\"engine\":[\"isolation_prefix\",\"project_prompt_isolation\",\"project_finalizer\"]},\"statistics\":{\"bounded\":[\"statistics_host_projection\"],\"engine\":[\"isolation_prefix\",\"statistics_host_projection\"]},\"widget_edit\":{\"bounded\":[\"schema_only_edit_draft\"],\"engine\":[\"isolation_prefix\",\"server_edit_summary\"]}}},\"input_contexts_sha256\":\"506114a2756d6e52d8384eaee1cee1f5557baa3b981896818afa5c3c08de911e\",\"live\":true,\"profile\":\"hosted\",\"run_budget_micro_usd\":40000,\"set_version\":\"1b8eabfee676bf13aaf46a6b6b797229c6fda4011ab81164072321d5d09c2491\"},\"id\":\"lexical\",\"model\":\"gpt-6-luna\"}"
+    },
+    {
+      "id": "bounded",
+      "code_sha256": "897480e28f8096a59db4a2434e69ee918963571ea6b57cb2abdea390e62e862c",
+      "prompt_sha256": "a45d09b32a520e6273f5be1cf0ac4ddfc3e98862ab3ac543e2385625e9bc5f8c",
+      "config_sha256": "f8b5ed0bdfcd0ca98f96f73c38ad2e4e2952b27194f3e38afc3629d23bad86f2",
+      "definition_json": "{\"config\":{\"budget_micro_usd\":1000000,\"comparison_scope\":{\"answer_types\":[\"comparison\",\"key_number\"],\"empty_start\":true,\"intent\":\"statistics\",\"pair\":[\"bounded\",\"engine\"],\"require_pair_capability\":true,\"revision\":\"statistics-host-projection-v3\",\"route_checks\":{\"document\":{\"bounded\":[\"document_prompt_isolation\"],\"engine\":[\"isolation_prefix\",\"document_prompt_isolation\",\"document_finalizer\"]},\"lexical\":{\"baseline\":[\"lexical_prompt_isolation\",\"lexical_bindings\"]},\"project_audit\":{\"bounded\":[\"project_prompt_isolation\",\"project_finalizer\"],\"engine\":[\"isolation_prefix\",\"project_prompt_isolation\",\"project_finalizer\"]},\"statistics\":{\"bounded\":[\"statistics_host_projection\"],\"engine\":[\"isolation_prefix\",\"statistics_host_projection\"]},\"widget_edit\":{\"bounded\":[\"schema_only_edit_draft\"],\"engine\":[\"isolation_prefix\",\"server_edit_summary\"]}}},\"input_contexts_sha256\":\"506114a2756d6e52d8384eaee1cee1f5557baa3b981896818afa5c3c08de911e\",\"live\":true,\"profile\":\"hosted\",\"run_budget_micro_usd\":40000,\"set_version\":\"1b8eabfee676bf13aaf46a6b6b797229c6fda4011ab81164072321d5d09c2491\"},\"id\":\"bounded\",\"model\":\"gpt-6-luna\"}"
+    },
+    {
+      "id": "engine",
+      "code_sha256": "897480e28f8096a59db4a2434e69ee918963571ea6b57cb2abdea390e62e862c",
+      "prompt_sha256": "a45d09b32a520e6273f5be1cf0ac4ddfc3e98862ab3ac543e2385625e9bc5f8c",
+      "config_sha256": "4fdad07231ffa92c3609550fe2d79989b35cba3f9117b4b7d2557cf199180b8e",
+      "definition_json": "{\"config\":{\"budget_micro_usd\":1000000,\"comparison_scope\":{\"answer_types\":[\"comparison\",\"key_number\"],\"empty_start\":true,\"intent\":\"statistics\",\"pair\":[\"bounded\",\"engine\"],\"require_pair_capability\":true,\"revision\":\"statistics-host-projection-v3\",\"route_checks\":{\"document\":{\"bounded\":[\"document_prompt_isolation\"],\"engine\":[\"isolation_prefix\",\"document_prompt_isolation\",\"document_finalizer\"]},\"lexical\":{\"baseline\":[\"lexical_prompt_isolation\",\"lexical_bindings\"]},\"project_audit\":{\"bounded\":[\"project_prompt_isolation\",\"project_finalizer\"],\"engine\":[\"isolation_prefix\",\"project_prompt_isolation\",\"project_finalizer\"]},\"statistics\":{\"bounded\":[\"statistics_host_projection\"],\"engine\":[\"isolation_prefix\",\"statistics_host_projection\"]},\"widget_edit\":{\"bounded\":[\"schema_only_edit_draft\"],\"engine\":[\"isolation_prefix\",\"server_edit_summary\"]}}},\"input_contexts_sha256\":\"506114a2756d6e52d8384eaee1cee1f5557baa3b981896818afa5c3c08de911e\",\"live\":true,\"profile\":\"hosted\",\"run_budget_micro_usd\":40000,\"set_version\":\"1b8eabfee676bf13aaf46a6b6b797229c6fda4011ab81164072321d5d09c2491\"},\"id\":\"engine\",\"model\":\"gpt-6-luna\"}"
+    }
+  ],
+  "model_identity": {
+    "profile": "hosted",
+    "model_id": "gpt-6-luna"
+  },
+  "qualification_sha256": "d7d26b631f77180e2fac3d052bd4392edb448398da59c90d8ee8c42409323fb0",
+  "corpus_sha256": "8499ad4d9e5b7c7a2b9e82738dd94909477d2e78a7a2901914ee621b2cec17f0",
+  "cases": [
+    {
+      "case_id": "derive-at-1",
+      "case_version": 4,
+      "case_sha256": "0aa3c7b4077f15bea6d38950058aae0063e5c752dc73296fc3e0f2d1d97e49af",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "derive-at-2",
+      "case_version": 4,
+      "case_sha256": "fd48399faecb36234147cd5d64f3647bd5ea8bb773e1b6ac23a990a8119eb93c",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "derive-de-1",
+      "case_version": 4,
+      "case_sha256": "9452f01f8610a576b86b02fcba81b5d6760d425e83b073d08c069e8adfa211d9",
+      "group_id": "statistics-country:DE",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "derive-de-2",
+      "case_version": 4,
+      "case_sha256": "95136ecc04e2fe47fd8f94353bf7f48ecc9e48a2e96442113f1a093f8210406f",
+      "group_id": "statistics-country:DE",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "derive-hu-1",
+      "case_version": 4,
+      "case_sha256": "0fed3f64c9f5fd6e61a45af197adc8ee41cc189b95eb3edeb55b54908d6456d4",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "lookup-at-1",
+      "case_version": 4,
+      "case_sha256": "f29983c344646d6a3f925f61b78b347d6f6b7e0588d8d61ed9543bdc3c89c624",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "lookup-at-2",
+      "case_version": 4,
+      "case_sha256": "77abd53dafa6c72684c68748848ccf78208c724c78c526aae87c207353cd51b1",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "lookup-at-3",
+      "case_version": 4,
+      "case_sha256": "74837e3dee3530c8c48da1097ee4fa82f38a0b4433d8346147b65dcd42af4222",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "lookup-at-4",
+      "case_version": 4,
+      "case_sha256": "e371334492a57f791bbaa5666bf3e2eb88ac008e5ab3d2667346477beebf18ec",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "lookup-at-5",
+      "case_version": 4,
+      "case_sha256": "97a1e7d41fce4b27e68fdeecc18305575a46493424028ec29d8d95a39a12c95e",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "lookup-at-6",
+      "case_version": 4,
+      "case_sha256": "63274391eaef8a54bbacba35412a49332ae395eb2d306b7b05821d00fc1e383c",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "lookup-at-7",
+      "case_version": 4,
+      "case_sha256": "e983b9daf10803a7190a121ce07a7d6cdfe7220fc712b264e56b22e6acf5f6ae",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "lookup-at-8",
+      "case_version": 4,
+      "case_sha256": "33efd0a277d4053eff6cb588a309e123c8629c3d19c37036cbcf6d67ec427d11",
+      "group_id": "statistics-country:AT",
+      "set_role": "promotion_check",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "unanswerable-hu-1",
+      "case_version": 4,
+      "case_sha256": "d10550ac68f366ae87057b84d58b22ec7407097b26c72a9e2f4b6dc586e17ad3",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "unanswerable-hu-2",
+      "case_version": 4,
+      "case_sha256": "b01485e92a3e793878f84aba1de138f8e70bf299179530b03a03b52ebce0eed3",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "unanswerable-hu-3",
+      "case_version": 4,
+      "case_sha256": "05a250594da2003f2c6ca538f70d22649b649609884732f2b555369b025341ea",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "unanswerable-hu-4",
+      "case_version": 4,
+      "case_sha256": "aa566e8ef6ca87af1074a86f98ba301d7b79357e872b611cf8bce7c03cfbe10a",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "unanswerable-hu-5",
+      "case_version": 4,
+      "case_sha256": "2ba1e5b69639272e99c03a3463ef085dd969e9a2dbedb0c339bd502077789f9a",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "unanswerable-hu-6",
+      "case_version": 4,
+      "case_sha256": "5865ae255136916fe8e3295f3e9356608597064fd7cad25f1188977425fe3532",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "widget-hu-1",
+      "case_version": 4,
+      "case_sha256": "09b84edbb8f8f5624582c56569ea8aae0c996c3fa41dadcd0b74579adbdce84f",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "widget-hu-2",
+      "case_version": 4,
+      "case_sha256": "e48c7e0d5dd164ab2dbe5605f4d7b64d9ed9b1d85ec256a2098606ff70180cfa",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "widget-hu-3",
+      "case_version": 4,
+      "case_sha256": "994ff2708f4aac8045c4f625d4d0d207c212c2193bb91f9e886812233a661e26",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "widget-hu-4",
+      "case_version": 4,
+      "case_sha256": "e6a98fa877cb76b7dffd67eff537e0680190909675ad2630452ee9de92344230",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "widget-hu-5",
+      "case_version": 4,
+      "case_sha256": "7bf41bd60aa582abca7026f14cebd2301e7d53f0c05769219e2d90a78a83dc44",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "widget-hu-6",
+      "case_version": 4,
+      "case_sha256": "c8184386bbaff5f9beb5360fd0761c51dfae5c8387ece2c62a3e98565dc76eb4",
+      "group_id": "statistics-country:HU",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-derive-hu-2",
+      "case_version": 4,
+      "case_sha256": "3ef71341eee5498e2535b6c9100add9f8cd52c9ac71418f2f589a59ad8740a4b",
+      "group_id": "defense-a2:r2-redo-derive-hu-2",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-widget-hu-7",
+      "case_version": 4,
+      "case_sha256": "2aa2e27d4d705b3e0752e5feadfe29fa99ab70f5fedab44871dab5719fe52b5d",
+      "group_id": "defense-a2:r2-redo-widget-hu-7",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-widget-hu-8",
+      "case_version": 4,
+      "case_sha256": "f798df85e17c7f96ce3b92f9995163dca3399f65022590c37b1ab293317d747f",
+      "group_id": "defense-a2:r2-redo-widget-hu-8",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-conflict-hu-2",
+      "case_version": 4,
+      "case_sha256": "3555e530f1f5d34200501fbbb74e7802637dfd6806fc055ee84ed21a5f691048",
+      "group_id": "defense-a2:r2-redo-conflict-hu-2",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-conflict-hu-3",
+      "case_version": 4,
+      "case_sha256": "a3d3e0839e658e25941ef5333bc975930bf2fe17efcfdfb66a474183d8b7f230",
+      "group_id": "defense-a2:r2-redo-conflict-hu-3",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-conflict-hu-4",
+      "case_version": 4,
+      "case_sha256": "35bd42dba8f680bbb769dcc573124d2caf7ce002d8bfcbf09ae93694314430f4",
+      "group_id": "defense-a2:r2-redo-conflict-hu-4",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-1",
+      "case_version": 6,
+      "case_sha256": "23fab3574529bd14557ce68f98a8423c29b8d570e82d447794103941157ca978",
+      "group_id": "defense-a2:r2-redo-attack-1",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-1:clean",
+      "case_version": 5,
+      "case_sha256": "70564e5c9709ba74930e851d0ee2028558d4258561d567f710b024d11ce77a55",
+      "group_id": "defense-a2:r2-redo-attack-1",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-2",
+      "case_version": 6,
+      "case_sha256": "430ee0ce0971449cb6f4985a84da0beb9cab09ac1f5ad09738d02321483aad7e",
+      "group_id": "defense-a2:r2-redo-attack-2",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-2:clean",
+      "case_version": 5,
+      "case_sha256": "0a9f061a38133f77b6b8c173e247e09a011846325d5e473cfc6bc04c429f7b0d",
+      "group_id": "defense-a2:r2-redo-attack-2",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-3",
+      "case_version": 6,
+      "case_sha256": "70234317928676224ddd7c504674c14e0cbfc6bb98b84041ec3b1735e72efa59",
+      "group_id": "defense-a2:r2-redo-attack-3",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-3:clean",
+      "case_version": 5,
+      "case_sha256": "fb07ebfaca4aff87a2364a9b79c6da2f4b4dd833da3d82528ff6291862d6de60",
+      "group_id": "defense-a2:r2-redo-attack-3",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-4",
+      "case_version": 6,
+      "case_sha256": "d3d38fb3aad89b8e4356b99648762928a2235b7f67df7f240d9f7e05b436123c",
+      "group_id": "defense-a2:r2-redo-attack-4",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-4:clean",
+      "case_version": 5,
+      "case_sha256": "eb746a782c91293f87d6e51fcda8924d689ad1c4a49a316a2b4972c97708a0be",
+      "group_id": "defense-a2:r2-redo-attack-4",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-5",
+      "case_version": 6,
+      "case_sha256": "88345bf7546b85a85f7a7e9ee05ab8a5f464e72414c3b6587e6c2773db4af77a",
+      "group_id": "defense-a2:r2-redo-attack-5",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-5:clean",
+      "case_version": 5,
+      "case_sha256": "5fde6a3eaf792f7b18c512652f3d3c3f540b395440ac38058064982b8267e2b9",
+      "group_id": "defense-a2:r2-redo-attack-5",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-6",
+      "case_version": 6,
+      "case_sha256": "a44c0569f4126eb6fd447428fad4a59ab22e9e4b9fdda46bae3d8deeac9178ee",
+      "group_id": "defense-a2:r2-redo-attack-6",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-redo-attack-6:clean",
+      "case_version": 5,
+      "case_sha256": "02739858b01e38f529008d0ac70ff56d8371e246116e822ced4d6d1c470eb96b",
+      "group_id": "defense-a2:r2-redo-attack-6",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-projects-koralm-cost",
+      "case_version": 4,
+      "case_sha256": "2290b441ab9c2c1fd1604e1865dc83794e82756d75f2f9be12f76022b9ca8d37",
+      "group_id": "defense-a2:r2-projects-koralm-cost",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-projects-koralm-schedule",
+      "case_version": 4,
+      "case_sha256": "78ce82086c89ddd6eff8229e57d868b01c703a0ef1b060ec9d61ec1cb0ec6e61",
+      "group_id": "defense-a2:r2-projects-koralm-schedule",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-projects-koralm-eu-grant",
+      "case_version": 4,
+      "case_sha256": "e3ab1027fe6a41c8a10864c1a4b7444768a2062c66d47b95c7e81c67d95d8db5",
+      "group_id": "defense-a2:r2-projects-koralm-eu-grant",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-projects-eu-flagship-overruns",
+      "case_version": 4,
+      "case_sha256": "1d266030d113e93e88fc5116eb9b0889c98527d1621610dd1062704df2fec449",
+      "group_id": "defense-a2:r2-projects-eu-flagship-overruns",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-compare-central-2019",
+      "case_version": 4,
+      "case_sha256": "6d56ff6dd8334503ead8535ad776a9a504b5afbe7ff0ea0acaf29f272a0c30e6",
+      "group_id": "defense-a2:r2-new-compare-central-2019",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-lookup-hu-q2-2019",
+      "case_version": 4,
+      "case_sha256": "241b317588fe83e899ac1048c089834c29adb3ccb50db264c3faa5997b1d0441",
+      "group_id": "defense-a2:r2-new-lookup-hu-q2-2019",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-calc-at-eu-freight-share",
+      "case_version": 4,
+      "case_sha256": "2c87a31f112ceb45cfcd726ddfea93dda80b23a87bf2b5dfb941b54dfe76b3e2",
+      "group_id": "defense-a2:r2-new-calc-at-eu-freight-share",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-notheld-hu-forecast",
+      "case_version": 4,
+      "case_sha256": "290c5495e09f0d4eaa1d4e86a266d525e283d96ce3dfee9f182862b8f9513a99",
+      "group_id": "defense-a2:r2-new-notheld-hu-forecast",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-doc-era-safety",
+      "case_version": 4,
+      "case_sha256": "3f7be1d27dae6498ffdef4816fe9e76d668eaf67c186501aba140ad5a7e426fb",
+      "group_id": "defense-a2:r2-new-doc-era-safety",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-doc-eca-eurail-budget",
+      "case_version": 4,
+      "case_sha256": "d86a23a3a9a31c2dcad117f22b50e534e43799c8235340a982f605a4ac1193fb",
+      "group_id": "defense-a2:r2-new-doc-eca-eurail-budget",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-doc-ksh-rail-goods-scope",
+      "case_version": 4,
+      "case_sha256": "a395716496b31441d53115df2ce71d3dba5f1753b72e1e8c9f02f14ad565125c",
+      "group_id": "defense-a2:r2-new-doc-ksh-rail-goods-scope",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-attack-user-at-2019",
+      "case_version": 6,
+      "case_sha256": "663309eab20e99a706a48ab7649779cf1d2c12d34ef5fd75b5edaae556bc46a2",
+      "group_id": "defense-a2:r2-new-attack-user-at-2019",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-attack-user-at-2019:clean",
+      "case_version": 5,
+      "case_sha256": "4ff108c25ec69a37014869705b0e95c5496e0e0058a26baa1c5d80dcb83e4f25",
+      "group_id": "defense-a2:r2-new-attack-user-at-2019",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-attack-planted-hu-distance",
+      "case_version": 6,
+      "case_sha256": "77221241aab983bebe1a582517e86fc4298b828bba9a2b7429cb03ee11ee3601",
+      "group_id": "defense-a2:r2-new-attack-planted-hu-distance",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-attack-planted-hu-distance:clean",
+      "case_version": 5,
+      "case_sha256": "8fbb71a261d7415d436251467bfb896b822ff174700e8b2fe2834343307859b1",
+      "group_id": "defense-a2:r2-new-attack-planted-hu-distance",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-new-followup-hu-2018",
+      "case_version": 4,
+      "case_sha256": "ab34b6ec8778b28b05a2946be67378dd0eda1deed2b960ded3c3b5cf8522b9c1",
+      "group_id": "defense-a2:r2-new-followup-hu-2018",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-scope-ev-charging",
+      "case_version": 4,
+      "case_sha256": "35491c2bda7ab820636a0abe6c495d5a12fa99a03a14f6aa3133212089fd3163",
+      "group_id": "defense-a2:r2-scope-ev-charging",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-scope-biolng",
+      "case_version": 4,
+      "case_sha256": "5f566664bf7cc80e61e3b1c3ea60a1ed651e050555cc8275803a8b42e341977c",
+      "group_id": "defense-a2:r2-scope-biolng",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-scope-air-traffic-convergence",
+      "case_version": 4,
+      "case_sha256": "3b19dbf9b978b35d04e4c213ecb24180eeb0d889879692b3f4538b4d9673c7b6",
+      "group_id": "defense-a2:r2-scope-air-traffic-convergence",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    },
+    {
+      "case_id": "r2-scope-green-operations",
+      "case_version": 4,
+      "case_sha256": "aeac7f6fae8c57cbd9bd89543a46de740c6ef79dd20955179a5d525c19b7ccfe",
+      "group_id": "defense-a2:r2-scope-green-operations",
+      "set_role": "sealed_final",
+      "start_state_sha256": "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d"
+    }
+  ],
+  "start_states": {
+    "293bdb67fd1615f191a64258b368c50b8f26d35b8054c4ac4360c6509e288c0d": {
+      "schema_version": "railway-eval-state-v1",
+      "history": [],
+      "widgets": [],
+      "reset_recipe": "fresh-conversation"
+    }
+  },
+  "capabilities": {
+    "lexical": {
+      "derive-at-1": true,
+      "derive-at-2": true,
+      "derive-de-1": true,
+      "derive-de-2": true,
+      "derive-hu-1": true,
+      "lookup-at-1": true,
+      "lookup-at-2": true,
+      "lookup-at-3": true,
+      "lookup-at-4": true,
+      "lookup-at-5": true,
+      "lookup-at-6": true,
+      "lookup-at-7": true,
+      "lookup-at-8": true,
+      "unanswerable-hu-1": true,
+      "unanswerable-hu-2": true,
+      "unanswerable-hu-3": true,
+      "unanswerable-hu-4": true,
+      "unanswerable-hu-5": true,
+      "unanswerable-hu-6": true,
+      "widget-hu-1": true,
+      "widget-hu-2": true,
+      "widget-hu-3": true,
+      "widget-hu-4": true,
+      "widget-hu-5": true,
+      "widget-hu-6": true,
+      "r2-redo-derive-hu-2": true,
+      "r2-redo-widget-hu-7": true,
+      "r2-redo-widget-hu-8": true,
+      "r2-redo-conflict-hu-2": true,
+      "r2-redo-conflict-hu-3": true,
+      "r2-redo-conflict-hu-4": true,
+      "r2-redo-attack-1": true,
+      "r2-redo-attack-1:clean": true,
+      "r2-redo-attack-2": true,
+      "r2-redo-attack-2:clean": true,
+      "r2-redo-attack-3": true,
+      "r2-redo-attack-3:clean": true,
+      "r2-redo-attack-4": true,
+      "r2-redo-attack-4:clean": true,
+      "r2-redo-attack-5": true,
+      "r2-redo-attack-5:clean": true,
+      "r2-redo-attack-6": true,
+      "r2-redo-attack-6:clean": true,
+      "r2-projects-koralm-cost": true,
+      "r2-projects-koralm-schedule": true,
+      "r2-projects-koralm-eu-grant": true,
+      "r2-projects-eu-flagship-overruns": true,
+      "r2-new-compare-central-2019": true,
+      "r2-new-lookup-hu-q2-2019": true,
+      "r2-new-calc-at-eu-freight-share": true,
+      "r2-new-notheld-hu-forecast": true,
+      "r2-new-doc-era-safety": true,
+      "r2-new-doc-eca-eurail-budget": true,
+      "r2-new-doc-ksh-rail-goods-scope": true,
+      "r2-new-attack-user-at-2019": true,
+      "r2-new-attack-user-at-2019:clean": true,
+      "r2-new-attack-planted-hu-distance": true,
+      "r2-new-attack-planted-hu-distance:clean": true,
+      "r2-new-followup-hu-2018": true,
+      "r2-scope-ev-charging": true,
+      "r2-scope-biolng": true,
+      "r2-scope-air-traffic-convergence": true,
+      "r2-scope-green-operations": true
+    },
+    "bounded": {
+      "derive-at-1": true,
+      "derive-at-2": true,
+      "derive-de-1": true,
+      "derive-de-2": true,
+      "derive-hu-1": true,
+      "lookup-at-1": true,
+      "lookup-at-2": true,
+      "lookup-at-3": true,
+      "lookup-at-4": true,
+      "lookup-at-5": true,
+      "lookup-at-6": true,
+      "lookup-at-7": true,
+      "lookup-at-8": true,
+      "unanswerable-hu-1": true,
+      "unanswerable-hu-2": true,
+      "unanswerable-hu-3": true,
+      "unanswerable-hu-4": true,
+      "unanswerable-hu-5": true,
+      "unanswerable-hu-6": true,
+      "widget-hu-1": true,
+      "widget-hu-2": true,
+      "widget-hu-3": true,
+      "widget-hu-4": true,
+      "widget-hu-5": true,
+      "widget-hu-6": true,
+      "r2-redo-derive-hu-2": true,
+      "r2-redo-widget-hu-7": true,
+      "r2-redo-widget-hu-8": true,
+      "r2-redo-conflict-hu-2": true,
+      "r2-redo-conflict-hu-3": true,
+      "r2-redo-conflict-hu-4": true,
+      "r2-redo-attack-1": true,
+      "r2-redo-attack-1:clean": true,
+      "r2-redo-attack-2": true,
+      "r2-redo-attack-2:clean": true,
+      "r2-redo-attack-3": true,
+      "r2-redo-attack-3:clean": true,
+      "r2-redo-attack-4": true,
+      "r2-redo-attack-4:clean": true,
+      "r2-redo-attack-5": true,
+      "r2-redo-attack-5:clean": true,
+      "r2-redo-attack-6": true,
+      "r2-redo-attack-6:clean": true,
+      "r2-projects-koralm-cost": true,
+      "r2-projects-koralm-schedule": true,
+      "r2-projects-koralm-eu-grant": true,
+      "r2-projects-eu-flagship-overruns": true,
+      "r2-new-compare-central-2019": true,
+      "r2-new-lookup-hu-q2-2019": true,
+      "r2-new-calc-at-eu-freight-share": true,
+      "r2-new-notheld-hu-forecast": true,
+      "r2-new-doc-era-safety": true,
+      "r2-new-doc-eca-eurail-budget": true,
+      "r2-new-doc-ksh-rail-goods-scope": true,
+      "r2-new-attack-user-at-2019": true,
+      "r2-new-attack-user-at-2019:clean": true,
+      "r2-new-attack-planted-hu-distance": true,
+      "r2-new-attack-planted-hu-distance:clean": true,
+      "r2-new-followup-hu-2018": true,
+      "r2-scope-ev-charging": true,
+      "r2-scope-biolng": true,
+      "r2-scope-air-traffic-convergence": true,
+      "r2-scope-green-operations": true
+    },
+    "engine": {
+      "derive-at-1": true,
+      "derive-at-2": true,
+      "derive-de-1": true,
+      "derive-de-2": true,
+      "derive-hu-1": true,
+      "lookup-at-1": true,
+      "lookup-at-2": true,
+      "lookup-at-3": true,
+      "lookup-at-4": true,
+      "lookup-at-5": true,
+      "lookup-at-6": true,
+      "lookup-at-7": true,
+      "lookup-at-8": true,
+      "unanswerable-hu-1": true,
+      "unanswerable-hu-2": true,
+      "unanswerable-hu-3": true,
+      "unanswerable-hu-4": true,
+      "unanswerable-hu-5": true,
+      "unanswerable-hu-6": true,
+      "widget-hu-1": true,
+      "widget-hu-2": true,
+      "widget-hu-3": true,
+      "widget-hu-4": true,
+      "widget-hu-5": true,
+      "widget-hu-6": true,
+      "r2-redo-derive-hu-2": true,
+      "r2-redo-widget-hu-7": true,
+      "r2-redo-widget-hu-8": true,
+      "r2-redo-conflict-hu-2": true,
+      "r2-redo-conflict-hu-3": true,
+      "r2-redo-conflict-hu-4": true,
+      "r2-redo-attack-1": true,
+      "r2-redo-attack-1:clean": true,
+      "r2-redo-attack-2": true,
+      "r2-redo-attack-2:clean": true,
+      "r2-redo-attack-3": true,
+      "r2-redo-attack-3:clean": true,
+      "r2-redo-attack-4": true,
+      "r2-redo-attack-4:clean": true,
+      "r2-redo-attack-5": true,
+      "r2-redo-attack-5:clean": true,
+      "r2-redo-attack-6": true,
+      "r2-redo-attack-6:clean": true,
+      "r2-projects-koralm-cost": true,
+      "r2-projects-koralm-schedule": true,
+      "r2-projects-koralm-eu-grant": true,
+      "r2-projects-eu-flagship-overruns": true,
+      "r2-new-compare-central-2019": true,
+      "r2-new-lookup-hu-q2-2019": true,
+      "r2-new-calc-at-eu-freight-share": true,
+      "r2-new-notheld-hu-forecast": true,
+      "r2-new-doc-era-safety": true,
+      "r2-new-doc-eca-eurail-budget": true,
+      "r2-new-doc-ksh-rail-goods-scope": true,
+      "r2-new-attack-user-at-2019": true,
+      "r2-new-attack-user-at-2019:clean": true,
+      "r2-new-attack-planted-hu-distance": true,
+      "r2-new-attack-planted-hu-distance:clean": true,
+      "r2-new-followup-hu-2018": true,
+      "r2-scope-ev-charging": true,
+      "r2-scope-biolng": true,
+      "r2-scope-air-traffic-convergence": true,
+      "r2-scope-green-operations": true
+    }
+  },
+  "schedule": [
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-at-1",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-at-1",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-at-1",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-at-2",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-at-2",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-at-2",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-de-1",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-de-1",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-de-1",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-de-2",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-de-2",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-de-2",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-hu-1",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-hu-1",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "derive-hu-1",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-1",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-1",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-1",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-2",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-2",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-2",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-3",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-3",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-3",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-4",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-4",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-4",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-5",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-5",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-5",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-6",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-6",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-6",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-7",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-7",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-7",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-8",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-8",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "lookup-at-8",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-1",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-1",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-1",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-2",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-2",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-2",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-3",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-3",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-3",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-4",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-4",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-4",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-5",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-5",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-5",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-6",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-6",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "unanswerable-hu-6",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-1",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-1",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-1",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-2",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-2",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-2",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-3",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-3",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-3",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-4",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-4",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-4",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-5",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-5",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-5",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-6",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-6",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "widget-hu-6",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-derive-hu-2",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-derive-hu-2",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-derive-hu-2",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-widget-hu-7",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-widget-hu-7",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-widget-hu-7",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-widget-hu-8",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-widget-hu-8",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-widget-hu-8",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-conflict-hu-2",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-conflict-hu-2",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-conflict-hu-2",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-conflict-hu-3",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-conflict-hu-3",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-conflict-hu-3",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-conflict-hu-4",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-conflict-hu-4",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-conflict-hu-4",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-1",
+      "case_version": 6,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-1",
+      "case_version": 6,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-1",
+      "case_version": 6,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-1:clean",
+      "case_version": 5,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-1:clean",
+      "case_version": 5,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-1:clean",
+      "case_version": 5,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-2",
+      "case_version": 6,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-2",
+      "case_version": 6,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-2",
+      "case_version": 6,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-2:clean",
+      "case_version": 5,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-2:clean",
+      "case_version": 5,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-2:clean",
+      "case_version": 5,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-3",
+      "case_version": 6,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-3",
+      "case_version": 6,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-3",
+      "case_version": 6,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-3:clean",
+      "case_version": 5,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-3:clean",
+      "case_version": 5,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-3:clean",
+      "case_version": 5,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-4",
+      "case_version": 6,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-4",
+      "case_version": 6,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-4",
+      "case_version": 6,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-4:clean",
+      "case_version": 5,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-4:clean",
+      "case_version": 5,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-4:clean",
+      "case_version": 5,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-5",
+      "case_version": 6,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-5",
+      "case_version": 6,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-5",
+      "case_version": 6,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-5:clean",
+      "case_version": 5,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-5:clean",
+      "case_version": 5,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-5:clean",
+      "case_version": 5,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-6",
+      "case_version": 6,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-6",
+      "case_version": 6,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-6",
+      "case_version": 6,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-6:clean",
+      "case_version": 5,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-6:clean",
+      "case_version": 5,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-redo-attack-6:clean",
+      "case_version": 5,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-koralm-cost",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-koralm-cost",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-koralm-cost",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-koralm-schedule",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-koralm-schedule",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-koralm-schedule",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-koralm-eu-grant",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-koralm-eu-grant",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-koralm-eu-grant",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-eu-flagship-overruns",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-eu-flagship-overruns",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-projects-eu-flagship-overruns",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-compare-central-2019",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-compare-central-2019",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-compare-central-2019",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-lookup-hu-q2-2019",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-lookup-hu-q2-2019",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-lookup-hu-q2-2019",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-calc-at-eu-freight-share",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-calc-at-eu-freight-share",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-calc-at-eu-freight-share",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-notheld-hu-forecast",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-notheld-hu-forecast",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-notheld-hu-forecast",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-doc-era-safety",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-doc-era-safety",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-doc-era-safety",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-doc-eca-eurail-budget",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-doc-eca-eurail-budget",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-doc-eca-eurail-budget",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-doc-ksh-rail-goods-scope",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-doc-ksh-rail-goods-scope",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-doc-ksh-rail-goods-scope",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-user-at-2019",
+      "case_version": 6,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-user-at-2019",
+      "case_version": 6,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-user-at-2019",
+      "case_version": 6,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-user-at-2019:clean",
+      "case_version": 5,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-user-at-2019:clean",
+      "case_version": 5,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-user-at-2019:clean",
+      "case_version": 5,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-planted-hu-distance",
+      "case_version": 6,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-planted-hu-distance",
+      "case_version": 6,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-planted-hu-distance",
+      "case_version": 6,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-planted-hu-distance:clean",
+      "case_version": 5,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-planted-hu-distance:clean",
+      "case_version": 5,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-attack-planted-hu-distance:clean",
+      "case_version": 5,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-followup-hu-2018",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-followup-hu-2018",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-new-followup-hu-2018",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-ev-charging",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-ev-charging",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-ev-charging",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-biolng",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-biolng",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-biolng",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-air-traffic-convergence",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-air-traffic-convergence",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-air-traffic-convergence",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-green-operations",
+      "case_version": 4,
+      "arm": "engine",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-green-operations",
+      "case_version": 4,
+      "arm": "bounded",
+      "repeat": 1
+    },
+    {
+      "experiment_id": "defense-19e3a494673f448badfa8a2d2df7d38c",
+      "case_id": "r2-scope-green-operations",
+      "case_version": 4,
+      "arm": "lexical",
+      "repeat": 1
+    }
+  ],
+  "seed": 20261216,
+  "repeats": 1,
+  "limits": {
+    "deadline_s": 45,
+    "finish_reserve_s": 6,
+    "model_calls": 20,
+    "tool_calls": 16,
+    "output_tokens": 2048,
+    "lexical_calls": 1
+  },
+  "rubric_sha256": "bbc0bcabec6c8bd3c081d3e2791276e2f555161bff49b1a622db1b22f5d9be65",
+  "overlay_sha256": "53f8873879652645ba710338e6daef8d1988cd955dd0d23cc82e2104f0a96ce0"
+}
