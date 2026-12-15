@@ -467,8 +467,9 @@ class Live:
             dom=card.locator('.approval-preview > div').nth(index).locator('tbody tr')
             for number,row in enumerate(rows):
                 values=row['values'];cells=dom.nth(number).locator('td')
-                for column,key in enumerate((slots.get('series') or 'geo',slots.get('x') or 'period')):
-                    value=values.get(key)
+                for column,(preferred,fallback) in enumerate((('geo',slots.get('series') or 'geo'),('period',slots.get('x') or 'period'))):
+                    value=values.get(preferred)
+                    if value is None:value=values.get(fallback)
                     assert await cells.nth(column).inner_text()==(str(value) if value is not None else '—')
                 value=values.get(slots.get('y') or slots.get('value') or 'value')
                 assert await cells.nth(2).get_attribute('title')==(str(value) if value is not None else None)
