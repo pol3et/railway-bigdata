@@ -6,7 +6,7 @@ Final measured headlines: lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-succ
 
 Source: [final results](../../../output/evaluation/final/RESULTS.json). The technical gate passed; answer quality is low. Development exposure prevents an unseen-set claim. Judge `claude-sonnet-5-5` is distinct from answering model `gpt-6-luna` low.
 
-30 terms in plain English. Learn these before the rehearsal on 14 Dec.
+30 terms in plain English. Learn these before the rehearsal on 15 Dec at 13:00 UTC.
 
 | Term | Meaning |
 |---|---|

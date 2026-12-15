@@ -67,7 +67,7 @@ Follow the [timed acceptance script](../../../tests/acceptance/demo/DEMO_SCRIPT.
 show a comparison and its original cell; propose an index edit and accept its
 preview; open the stored corridor-plan quotation and physical page; reload the report;
 show the selected model and cost. Approval leaves saved work unchanged until a
-person accepts. Broad chart edits shipped, but a passing second-device rehearsal
+person accepts. Broad chart edits shipped. Round 3 J4 was 20/35 FAIL, with current-head controls 10/10; J11 was 0/3 clean with the old script on the isolated stack, then 3/3 clean in a row with the final script on the shared demo. A passing second-device rehearsal
 must be supplied separately. Demo outcome: Three consecutive shared-demo runs passed all 13 checks; seven of nine shared-demo runs were clean. One quotation timed out and one opening returned partial. A second-device run has not yet been measured.
 
 ## Known limits
@@ -80,6 +80,9 @@ These match the [board limits](../../../docs/status.json); planned work is not s
 - Checked quotes and project links exist; promised-versus-actual claim-to-statistic comparisons do not yet ship.
 - Statistik Austria, World Bank and UIC collectors do not feed the answering catalogue.
 - The Eurostat electrification profile is manual; acceptance and scheduling are pending.
+
+- Repair defect (R35): when the model first plans a wrong operation, such as converting tonne-km to tonnes or comparing two countries instead of each country’s change, the host refuses it but retains the first declaration. A corrected retry cannot recover and the answer ends partial. See `src/railway_engine/runtime/loop/planning.py` and `src/railway_engine/ask/requirements.py`. The demo uses precise wording to avoid it.
+- Cross-passage quotation (R36): a sentence spanning two stored passages is cut at the passage boundary (Koralm audit, physical page 17). The demo uses a sentence within one passage (Baltic-Adriatic work plan, physical page 13 / printed 7).
 
 Additional defense limits: parsing labels cover a small sample; human judge agreement and independent safety review are pending. The application has one local user, no public export/publish feature and
 no demonstrated end-to-end secret-exfiltration defense. Quote identity checks do
