@@ -62,8 +62,8 @@ This is a union of 20 possible distinct names across these routes, including
 routing and control/narration functions. It is not 20 tools offered at once or
 20 tools observed in a run. Lookup can offer only `catalogue_search`; repair
 omits `wrong_skill`; edit execution can temporarily omit `widget_reconfigure`.
-The per-run trace must show which names were actually offered and called:
-<<RUN1:demonstrated_tools>>. Host computation and automatic rendering are not
+The shared-demo traces show these successful tool calls:
+`catalogue_search`, `docs_read`, `docs_search`, `plan_edit`, `publish_statistics`, `render_widget`, `route_decision`, `snapshot`, `step_rescale`, `submit_plan`. Host computation and automatic rendering are not
 additional model choices. `widget_undo`, `widget_view` and `control_patch` are
 user-only controls. The web-search skill is separate and is not counted here.
 

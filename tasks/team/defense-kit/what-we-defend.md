@@ -58,19 +58,17 @@ The independent judge still needs a real A5 human-agreement result.
 
 All measured defense claims come from [REPORT.md](../../../docs/defense/REPORT.md):
 quality lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-successes); bounded 16/55 (29.1%; Wilson 95% 18.8–42.1%; 39 non-successes); engine 15/55 (27.3%; Wilson 95% 17.3–40.2%; 40 non-successes). Zero pending/failed judges per arm. End-to-end quality is low; engine content-only credit is 18/55, distinct from its 15/55 end-to-end score. [RESULTS.json](../../../output/evaluation/final/RESULTS.json), first-try/repair validity First-try and after-repair decision validity are identical: lexical 63/63 (100.0%; Wilson 95% 94.3–100.0%; 0 non-successes), missing 0; bounded 137/139 (98.6%; Wilson 95% 94.9–99.6%; 2 non-successes), missing 0; engine 144/147 (98.0%; Wilson 95% 94.2–99.3%; 3 non-successes), missing 0. All attempts count, including no response. These are decision denominators, not 63 trials per arm. [RESULTS.json](../../../output/evaluation/final/RESULTS.json),
-guard effectiveness [attack comparison: measured reading and source](../../../output/evaluation/final/slot-summaries.md#attack_comparison), human agreement
-<<RUN1:judge_agreement>>, cost/latency lexical: n=63, p50/p90 44294.614/46090.868 ms, provider $0.019768, estimated $0.000000, outstanding $0.000000; bounded: n=63, p50/p90 26758.448/35911.433 ms, provider $0.077324, estimated $0.000000, outstanding $0.000000; engine: n=63, p50/p90 27154.39/37767.267 ms, provider $0.078600, estimated $0.018853, outstanding $0.000000. Strict trial failures lexical 9/63, bounded 23/63, engine 20/63. No latency interval is supplied; shared-host latency is diagnostic. Combined hosted spend $0.197227 includes full $0.194545 and smoke/qualification $0.002682. Judge CLI subscription token-cost estimates are separate from hosted cash accounting. [RESULTS.json](../../../output/evaluation/final/RESULTS.json); [scope-ledger.json](../../../output/evaluation/final/scope-ledger.json). Unfilled slots are
-pending evidence and must not be spoken as results. Scripted runs establish
+guard effectiveness [attack comparison: measured reading and source](../../../output/evaluation/final/slot-summaries.md#attack_comparison). A 30-item human check from the final run was issued to Andrey on 15 Dec; agreement is reported here only if his labels return; none is claimed. Cost/latency lexical: n=63, p50/p90 44294.614/46090.868 ms, provider $0.019768, estimated $0.000000, outstanding $0.000000; bounded: n=63, p50/p90 26758.448/35911.433 ms, provider $0.077324, estimated $0.000000, outstanding $0.000000; engine: n=63, p50/p90 27154.39/37767.267 ms, provider $0.078600, estimated $0.018853, outstanding $0.000000. Strict trial failures lexical 9/63, bounded 23/63, engine 20/63. No latency interval is supplied; shared-host latency is diagnostic. Combined hosted spend $0.197227 includes full $0.194545 and smoke/qualification $0.002682. Judge CLI subscription token-cost estimates are separate from hosted cash accounting. [RESULTS.json](../../../output/evaluation/final/RESULTS.json); [scope-ledger.json](../../../output/evaluation/final/scope-ledger.json). Pending evidence must not be spoken as results. Scripted runs establish
 mechanics only; earlier live QA is not the full frozen comparison.
 
 ## Demo story
 
 Follow the [timed acceptance script](../../../tests/acceptance/demo/DEMO_SCRIPT.md):
 show a comparison and its original cell; propose an index edit and accept its
-preview; open a stored audit quotation and physical page; reload the report;
+preview; open the stored corridor-plan quotation and physical page; reload the report;
 show the selected model and cost. Approval leaves saved work unchanged until a
 person accepts. Broad chart edits shipped, but a passing second-device rehearsal
-must be supplied separately. Demo outcome: <<RUN1:demo_outcome>>.
+must be supplied separately. Demo outcome: Three consecutive shared-demo runs passed all 13 checks; seven of nine shared-demo runs were clean. One quotation timed out and one opening returned partial. A second-device run has not yet been measured.
 
 ## Known limits
 
@@ -83,8 +81,6 @@ These match the [board limits](../../../docs/status.json); planned work is not s
 - Statistik Austria, World Bank and UIC collectors do not feed the answering catalogue.
 - The Eurostat electrification profile is manual; acceptance and scheduling are pending.
 
-Additional defense limits: parsing labels cover a small sample; no completed full
-live comparison, human judge agreement or independent safety review is asserted
-here. The application has one local user, no public export/publish feature and
+Additional defense limits: parsing labels cover a small sample; human judge agreement and independent safety review are pending. The application has one local user, no public export/publish feature and
 no demonstrated end-to-end secret-exfiltration defense. Quote identity checks do
 not prove entailment. See [the threat model](../../../docs/THREAT_MODEL.md).

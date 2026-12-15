@@ -124,7 +124,6 @@ versus assisted implementation. Each person should confirm their row under
 | Lev (`LCDH997`, identity to confirm) | Author of merged Eurostat electrification profile; news/native and legacy parser work from #3 and #4 merged via #23 (merge `0ef68a92`); install receipt, measurement and safety review **(to confirm)** | [Task list](tasks/lev/README.md); merged [#2](https://github.com/pol3et/railway-bigdata/pull/2); origin [#3](https://github.com/pol3et/railway-bigdata/pull/3), [#4](https://github.com/pol3et/railway-bigdata/pull/4); merged [#23](https://github.com/pol3et/railway-bigdata/pull/23) |
 
 The report links the final measured evidence and retains pending team/live receipts.
-Slides, checked offline recording and rehearsal remain pending: <<RUN1:slides>>,
-<<RUN1:backup_recording>>, <<RUN1:rehearsal>>.
+Slides are presented at the defense; they are not part of the repository. A clean recording of set B run 2, 101 seconds, was decoded offline with ffmpeg and is kept by the team, not committed. The team rehearsal was scheduled for 15 Dec at 13:00 UTC; notes are not recorded here.
 [Runtime freeze and planned tag](output/evaluation/final/slot-summaries.md#freeze_revision).
-No placeholder is a claim of completion.
+Pending checks are not claims of completion.

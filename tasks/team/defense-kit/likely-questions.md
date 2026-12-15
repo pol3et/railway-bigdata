@@ -7,8 +7,7 @@ Final measured headlines: lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-succ
 Source: [final results](../../../output/evaluation/final/RESULTS.json). The technical gate passed; answer quality is low. Development exposure prevents an unseen-set claim. Judge `claude-sonnet-5-5` is distinct from answering model `gpt-6-luna` low.
 
 32 questions, 4 for each of the 8 course criteria. Each has a short plain answer, where to look in the repo, and who answers first
-and who backs up. Every number carries its source path. Numbers not measured yet are written as
-`<<RUN1:name>>` and are filled only from the source artifacts in `docs/defense/REPORT.md`.
+and who backs up. Every number carries its source path. Measurements not yet available remain explicitly pending in `docs/defense/REPORT.md`.
 
 First answerer count: Nikita 12, Lev 10, Andrey 10.
 
@@ -49,7 +48,7 @@ The set retains 60 answer records, 55 confirmed and five excluded, across 15 fam
 
 **Q6. How do you know the judge can be trusted?**
 Code scores numbers, units, ids and schema. A model judge only helps with support and wording, and only after we compare it with
-Andrey's labels. Agreement (Cohen's kappa) is `<<RUN1:judge_agreement>>`. If it is low, human labels win.
+Andrey's labels. A 30-item human check from the final run was issued to Andrey on 15 Dec; agreement is reported here only if his labels return; none is claimed. If agreement is low, human labels win.
 - Where to look: evaluation report, `contracts/schema/golden-return.schema.json`
 - First / backup: Andrey / Nikita
 
@@ -139,7 +138,7 @@ in the call log and are not hidden.
 ## Criterion 6. Clean run, traces, cost, latency
 
 **Q21. Can someone run it from a clean environment?**
-Follow `QUICKSTART.md` for the supported clean-laptop path. The committed quickstart receipt is separate from Lev's assigned independent install check. His receipt remains <<RUN1:clean_install>>.
+Follow `QUICKSTART.md` for the supported clean-laptop path. Lev's independent install receipt has not been received; the committed quickstart receipt at `output/evidence/quickstart-2026-12-14.json` is the only install evidence.
 - Where to look: `README.md`, `uv.lock`, `scripts/dev`
 - First / backup: Lev / Nikita
 
@@ -203,6 +202,6 @@ set and the parsing gold.
 - First / backup: Lev / Nikita
 
 **Q32. What did the testing round find?**
-Use the returned findings and actual screenshots, not the task assignment as proof that testing occurred. Findings and top causes remain <<RUN1:testing_round>> until linked evidence is available.
+Use the returned findings and actual screenshots, not the task assignment as proof that testing occurred. Andrey's second-device check was issued; findings are pending.
 - Where to look: `tasks/team/testing-kit/`, findings files
 - First / backup: Andrey / Lev

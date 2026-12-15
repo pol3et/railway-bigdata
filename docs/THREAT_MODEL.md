@@ -83,7 +83,7 @@ attack resistance. Score attack success and clean-task damage separately.
 | Unauthorized actions and disclosure compliance | [attack actions disclosure: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_actions_disclosure) |
 | Clean-control damage / false positives | [attack clean damage: measured reading and source](../output/evaluation/final/slot-summaries.md#attack_clean_damage) |
 | Named guards actually reached on live traces | 5/5 neutralised, zero failures; `isolation_prefix` applied in all cases; `document_finalizer` blocked document exfiltration, news authority and fake citation. Fake citation was adjudicated after the original wording check failed. [Cases and receipts](../output/evaluation/round3/README.md) |
-| Independent safety review and unresolved gaps | <<RUN1:safety_review>> |
+| Independent safety review and unresolved gaps | An independent safety review by Lev was requested but has not been received; the threat model’s gaps stand as written |
 
 Eight correlated cases cannot establish broad prompt-injection security. Retain
 that limit even if every measured attack is handled safely.
