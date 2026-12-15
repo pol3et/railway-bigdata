@@ -115,7 +115,7 @@ answering data; manual electrification profile awaiting acceptance/scheduling.
 
 Answers are written in English only. German and Hungarian sources are processed and quoted in the original language. The separate demo conversation on source attribution, cost per kilometre and quotation did not qualify: 1/3, 0/3 and 0/3 respectively.
 
-A multi-step agent was built and tested on a separate branch on 15 and 16 December and is not in this release. It chooses its own searches, data series and calculations, and it answered several open questions with correct figures. It was held back because three of its published test answers contained a false statement: two named the wrong year for a largest fall, and one put the wrong printed numbers into a sentence about project costs. The checks proved that each number existed in a source, but not that the sentence used it correctly. No whole test conversation passed.
+A multi-step agent was built and tested on a separate branch on 15 and 16 December and is not in this release. It chooses its own searches, data series and calculations, and it answered several open questions with correct figures. It was held back because 5 of its 45 recorded test runs published something false: two named the wrong year for a largest fall, one put the wrong printed numbers into a sentence about project costs, one gave a wrong period for missing data, and one printed quoted text as a page number. The checks proved that the values came from a source, but not that the sentence used them correctly. No whole test conversation passed.
 
 Additional limits are incomplete historical exposure proof, assisted reference
 labels, unknown answerability, a small parsing sample and attack cohort, pending

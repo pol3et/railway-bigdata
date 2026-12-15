@@ -115,7 +115,7 @@
     {
       "text": "Multi-step agent for open questions, on its own branch",
       "owner": "agent",
-      "state": "held back: three test answers contained a false statement; not in the release",
+      "state": "held back: 5 of 45 recorded test runs published something false; not in the release",
       "tasks": [],
       "phase": "Live checks",
       "closes": [],
