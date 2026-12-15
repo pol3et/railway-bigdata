@@ -146,3 +146,34 @@ def test_read_window_edges_cannot_hide_a_split_date(draft,window,start,end):
     draft['claims'][0]['quote_refs'][0].update(start=start,end=end)
     with pytest.raises(ValueError,match='token boundar'):
         validate(draft,window)
+
+
+@pytest.mark.parametrize('text,start,end,refused', [
+    ('Geschäftsjahr 202\n5\nSeite 1 von 366', 0, len('Geschäftsjahr 202'), True),
+    ('Geschäftsjahr 2025\nSeite 1 von 366', 0, len('Geschäftsjahr 2025'), False),
+    ('2025\nSeite 1', 0, 4, False),
+    ('Geschäftsjahr 202\n5\nSeite 1 von 366', len('Geschäftsjahr 202\n'), len('Geschäftsjahr 202\n5'), True),
+    ('Zahl 202 \n\t5', 0, len('Zahl 202'), True),
+    ('Zahl 202\n.5', 0, len('Zahl 202'), False),
+    ('abc\n5 Seiten', len('abc\n'), len('abc\n5'), False),
+    ('Zahl 5\nSeite 1', 0, len('Zahl 5'), False),
+])
+def test_number_split_across_whitespace_is_not_a_quote_boundary(draft, window, text, start, end, refused):
+    window.update(text=text, start=0, end=len(text))
+    window['locator']['selector']['quote']=text
+    draft['claims'][0]['quote_refs'][0].update(start=start, end=end)
+    if refused:
+        with pytest.raises(ValueError, match='token boundar'):
+            validate(draft, window)
+    else:
+        assert validate(draft, window)['claims'][0]['text']==text[start:end]
+
+
+def test_selector_reveals_digit_after_truncated_read(draft, window):
+    source='Geschäftsjahr 202\n5\nSeite 1 von 366'
+    end=len('Geschäftsjahr 202')
+    window.update(text=source[:end], start=0, end=end, next_offset=end)
+    window['locator']['selector']['quote']=source
+    draft['claims'][0]['quote_refs'][0].update(start=0, end=end)
+    with pytest.raises(ValueError, match='token boundar'):
+        validate(draft, window)

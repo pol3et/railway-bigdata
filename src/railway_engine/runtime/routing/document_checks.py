@@ -52,6 +52,15 @@ def _token_boundary(text, offset):
     left, right = text[offset-1], text[offset]
     if word(left) and word(right):
         return False
+    # PDF text layers can split a number across whitespace or line breaks.
+    if left.isdecimal() and right.isspace():
+        following = text[offset:].lstrip()
+        if following and following[0].isdecimal():
+            return False
+    if right.isdecimal() and left.isspace():
+        preceding = text[:offset].rstrip()
+        if preceding and preceding[-1].isdecimal():
+            return False
     # Separators inside a numeric token belong to that token, on both sides.
     for i in (offset-1, offset):
         if (0 < i < len(text)-1 and text[i] in '.,:/-–' and
