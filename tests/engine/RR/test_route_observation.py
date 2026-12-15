@@ -58,3 +58,19 @@ def test_rejected_provider_receipt_keeps_known_phase_cost():
             context={},registry=registry(),facts=RoutingFacts(),turn=turn,observation=observation))
     assert observation.record['phases'][0]['cost_micro_usd']==7
     assert observation.record['phases'][0]['accepted'] is False
+
+
+def test_normalized_route_records_the_change_and_never_offers_a_self_switch():
+    import json
+    turn=Turn();observation=SimpleNamespace(record=dict(phases=[],lookups=[],pins={},checks=[]))
+    ports=ObservedPorts(dict(skill_id='statistics',second_choice='statistics',lookups=[]),turn)
+    result=asyncio.run(select(dict(message=dict(text='question'),selection=[],answer_to=None),
+        ports=ports,context={},registry=registry(),facts=RoutingFacts(evidence=frozenset({'statistics'})),
+        turn=turn,observation=observation))
+    assert result.selection.shortlist==('statistics',) and result.second_choice is None
+    assert ports.records==[('route_decision',dict(skill_id='statistics',second_choice=None,lookups=[]))]
+    change=observation.record['checks'][0]
+    assert change['id']=='route.normalization' and change['passed'] is True
+    assert json.loads(change['reason'])==dict(field='second_choice',code='REDUNDANT_SECOND_CHOICE',
+                                             original='statistics',normalized=None)
+    assert observation.record['phases'][0]['accepted'] is True

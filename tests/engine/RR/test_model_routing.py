@@ -75,7 +75,7 @@ def test_route_schema_is_fresh_closed_and_narrowed():
 
 
 @pytest.mark.parametrize('change', [
-    {'skill_id':'foreign'}, {'second_choice':'statistics'}, {'lookups':[{'text':'x','kind':'document'}]},
+    {'skill_id':'foreign'}, {'second_choice':'foreign'}, {'lookups':[{'text':'x','kind':'document'}]},
     {'lookups':[{'text':'','kind':'geo'}]}, {'lookups':[{'text':'x'*241,'kind':'geo'}]},
     {'lookups':[{'text':str(i),'kind':'geo'} for i in range(9)]},
     {'lookups':[{'text':'HU','kind':'geo'}]*2}, {'extra':True},
@@ -95,6 +95,19 @@ def test_bad_decisions_do_not_become_fallbacks(change):
 def test_missing_or_duplicate_fields_are_invalid(value):
     with pytest.raises((ValueError, TypeError, ValidationError)):
         routing().decode_route(value, ('statistics','refusal'))
+
+
+@pytest.mark.parametrize('encoded', [False, True])
+def test_redundant_second_choice_is_normalized_without_mutating_provider_output(encoded):
+    value = dict(skill_id='statistics', second_choice='statistics', lookups=[])
+    before = deepcopy(value)
+    changes = []
+    actual = routing().decode_route(json.dumps(value) if encoded else value,
+                                   ('statistics', 'refusal'), normalizations=changes)
+    assert actual == before | {'second_choice': None}
+    assert value == before
+    assert changes == [dict(field='second_choice', code='REDUNDANT_SECOND_CHOICE',
+                            original='statistics', normalized=None)]
 
 
 def test_router_projection_does_not_expose_source_text():
