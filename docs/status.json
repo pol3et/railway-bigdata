@@ -16,11 +16,11 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-15T14:12:00Z",
+  "updated": "2026-12-15T22:57:07Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Freeze",
-    "summary": "Tue 18:30: code frozen at b550b604; final numbers, live rounds and the demo evidence are in main; architecture doc rewritten. Slides rebuilt around the system diagrams; a person-paced demo recording passes every check. Promised versus actual gets a general fix on its own branch tonight (not in the release). Tag Tue 20:00.",
+    "summary": "Code frozen at b550b604; final numbers and live demo evidence are in main. The five-step backup recording is 3:32, or 1:46 at double speed. Tag is planned Wed after 18:25 and before the 20:25 talk.",
     "stations": [
       {
         "label": "Build",
@@ -51,9 +51,9 @@
       },
       {
         "label": "Freeze",
-        "when": "Tue 20:00",
+        "when": "Wed after 18:25",
         "state": "now",
-        "detail": "Write the case with the final numbers, finish the slides and the backup recording, rehearse, then tag main at 20:00.",
+        "detail": "Rehearse, then tag main after 18:25 and before the 20:25 talk.",
         "workstreams": [
           "W5",
           "W6"
@@ -71,8 +71,8 @@
   "countdowns": [
     {
       "label": "Freeze",
-      "at": "2026-12-15T20:00:00+04:00",
-      "detail": "Tag on main at 20:00; runtime freeze 10:30",
+      "at": "2026-12-16T18:25:00+04:00",
+      "detail": "Tag planned after 18:25 and before the 20:25 talk; runtime already frozen",
       "phases": [
         "Live checks",
         "Measure",
@@ -106,11 +106,20 @@
     {
       "text": "Promised versus actual: general fix on its own branch",
       "owner": "agent",
-      "state": "running: request lock built; quotation and answer fixes next; full 26-case test overnight; not in the release",
+      "state": "held back: 4 of 26 test cases passed; not in the release",
       "tasks": [],
       "phase": "Live checks",
       "closes": [],
-      "detail": "First probes found three gaps (the ERA sentence spans three stored passages, the threshold line needs a visible label, the skill needs its tool profile). The plan was adjusted and the units restarted at 23:35."
+      "detail": "The fix stays on its branch. The release and the demo do not claim this feature."
+    },
+    {
+      "text": "Multi-step agent for open questions, on its own branch",
+      "owner": "agent",
+      "state": "held back: three test answers contained a false statement; not in the release",
+      "tasks": [],
+      "phase": "Live checks",
+      "closes": [],
+      "detail": "It picked its own searches and calculations and answered several questions correctly, but no whole conversation passed. The demo stays on the frozen version."
     },
     {
       "text": "Third live round on the frozen version: every demo journey, demo script 3 times with video",
@@ -370,7 +379,7 @@
     {
       "text": "Tag the freeze",
       "owner": "Nikita",
-      "when": "Tue 20:00",
+      "when": "Wed after 18:25, before 20:25",
       "tasks": [
         "N9",
         "T5"
@@ -469,7 +478,7 @@
   ],
   "done": [
     {
-      "text": "Demo recording redone at a presenter's pace (5 min, every check passes; 2x copy for the talk)",
+      "text": "Five-step demo recording made on the frozen version (3:32; 1:46 at double speed), kept by the team",
       "group": "Live checks"
     },
     {
@@ -496,7 +505,7 @@
       "pr": 49
     },
     {
-      "text": "Demo script on the frozen version: three clean runs in a row (100 to 120 seconds each), 7 of 9 clean across the day; clean backup recording saved",
+      "text": "Earlier demo script on the frozen version: three clean runs in a row (100 to 120 seconds each), 7 of 9 clean across the day",
       "group": "Live checks"
     },
     {
@@ -690,8 +699,8 @@
         ]
       },
       {
-        "text": "Freeze settings 10:00, tag 20:00, submit",
-        "when": "Tue",
+        "text": "Tag the frozen version and submit",
+        "when": "Wed after 18:25, before 20:25",
         "tasks": [
           "N9"
         ]
@@ -1929,7 +1938,7 @@
       "title": "Defense story, demo and team preparation",
       "checks": "A story with numbers, a live demo plus backup video, everyone answers",
       "score_now": 2,
-      "score_now_reason": "The kit and demo script exist, but final numbers, a passing integrated live demo, slides, recording and rehearsal are absent.",
+      "score_now_reason": "The kit, final numbers and a qualified five-step demo and recording exist. Rehearsal and second-device findings remain unconfirmed.",
       "score_target": 4,
       "score_target_reason": "A concise evidence-led presentation and rehearsed scoped demo remain feasible; broad conversation reliability is a risk.",
       "five_needs": "Tell a coherent story with sourced results and limits, run a reliable live demo with an offline backup, publish contributions and submission links, and show every member can answer cross-topic questions unaided.",
@@ -2040,7 +2049,7 @@
         {
           "id": "C8.6",
           "label": "Record and test an offline backup demonstration",
-          "state": "missing",
+          "state": "partial",
           "evidence": "tasks/nikita/N8-backup-recording.md",
           "due": "2026-12-15T20:00:00+04:00",
           "steps": [
@@ -2615,10 +2624,10 @@
       "title": "Rehearsal 2 and freeze",
       "owner": "Team",
       "file": "tasks/team/T5-rehearsal-2-and-freeze.md",
-      "summary": "A second timed run with a drill on weak answers, and the freeze tag at 20:00.",
+      "summary": "A second timed run with a drill on weak answers, and the planned freeze tag before the talk.",
       "status": "todo",
-      "status_note": "Tag Tue 20:00; a talk-only run is planned Wed 18:00.",
-      "due": "Tue 15 Dec, 20:00 (tag); Wed 16 Dec, 18:00 (talk only)",
+      "status_note": "Tag planned Wed after 18:25 and before the 20:25 talk; a talk-only run is planned Wed 18:00.",
+      "due": "Wed 16 Dec, after 18:25 (tag); Wed 16 Dec, 18:00 (talk only)",
       "criteria": [
         8
       ],
@@ -2632,7 +2641,7 @@
           "anchor": "#drill-rules"
         },
         {
-          "text": "Done when: tag pushed at 20:00",
+          "text": "Done when: tag pushed before the talk",
           "anchor": "#done-when"
         }
       ]
@@ -2907,10 +2916,10 @@
       "title": "Freeze and submit",
       "owner": "Nikita",
       "file": "tasks/nikita/N9-freeze-and-submit.md",
-      "summary": "Tag defense-2026-12-15 at 20:00, check the lecturers can open the repository and this page, and submit the links.",
+      "summary": "Tag the frozen revision, check the lecturers can open the repository and this page, and submit the links.",
       "status": "todo",
-      "status_note": "Tuesday evening.",
-      "due": "Tue 15 Dec, 20:00",
+      "status_note": "Tag planned Wed after 18:25 and before the 20:25 talk.",
+      "due": "Wed 16 Dec, after 18:25 and before 20:25",
       "criteria": [
         8
       ],
@@ -2920,7 +2929,7 @@
           "anchor": "#steps"
         },
         {
-          "text": "Tag the freeze at 20:00",
+          "text": "Tag the freeze before the talk",
           "anchor": "#steps"
         },
         {

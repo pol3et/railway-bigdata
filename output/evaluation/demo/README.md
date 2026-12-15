@@ -1,8 +1,8 @@
 # Live demo evidence — 15 December
 
-The frozen release `b550b604` was exercised with hosted `gpt-6-luna` at low effort. The [final demo script](../../../tests/acceptance/demo/DEMO_SCRIPT.md) contains the exact questions, expected values and wording. Its order is: open a fresh report for Hungary and Austria passenger-km and endpoint changes; open the Czechia freight source in a fresh report; return to the saved passenger chart, preview and accept indexing, inspect version 2 and Back; open the corridor-plan quotation and page; reload the original report; show the model and settled dollar cost on an answer label.
+The frozen release `b550b604` was exercised with hosted `gpt-6-luna` at low effort. The earlier script used this order: open a fresh report for Hungary and Austria passenger-km and endpoint changes; open the Czechia freight source in a fresh report; return to the saved passenger chart, preview and accept indexing, inspect version 2 and Back; open the corridor-plan quotation and page; reload the original report; show the model and settled dollar cost on an answer label.
 
-The final quotation is from the European Commission, *Fifth Work Plan for the Baltic-Adriatic Corridor*, physical PDF page 13, printed page 7: “The Corridor involves 9 rail and 7 road cross-border sections as reported in Table 1 below.” The full sentence, document, page image and visible highlight passed in each set B run. The answer label shows the model and a dollar amount marked **settled**; the home screen itself does not show the model name.
+The earlier set B quotation is from the European Commission, *Fifth Work Plan for the Baltic-Adriatic Corridor*, physical PDF page 13, printed page 7: “The Corridor involves 9 rail and 7 road cross-border sections as reported in Table 1 below.” The full sentence, document, page image and visible highlight passed in each set B run. The answer label shows the model and a dollar amount marked **settled**; the home screen itself does not show the model name.
 
 | Series and run | Checks passed | Duration (s) | One-minute load range | Outcome |
 |---|---:|---:|---:|---|
@@ -23,4 +23,4 @@ Seven of nine shared-demo runs were clean, including three consecutive clean set
 
 The earlier isolated-stack runs used the old script. All three returned a quotation cut at the stored passage boundary from the Austrian Court of Audit Koralmbahn report, physical page 17, printed page 15; all three also lacked the model name on the home screen. They are not clean demo passes. Their answer labels did show model and cost. Load ranges above use sampled one-minute host load; durations are run timings, not recording lengths.
 
-The team keeps the recordings; they are not committed. The clean set B run 2 backup recording is 101.120 seconds and passed offline ffmpeg decoding. Second-device access has not been measured; Andrey's assigned check is pending.
+The set B run 2 backup recording was deleted on 15 Dec. The team keeps a new five-step backup recording made on 16 Dec on frozen revision `b550b604`, outside the repository. It runs 3:32 at normal speed or 1:46 at double speed. The [current demo script](../../../tests/acceptance/demo/DEMO_SCRIPT.md) gives the steps and qualification results. Second-device access has not been measured; Andrey's assigned check is pending.

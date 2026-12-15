@@ -98,7 +98,7 @@ journals, guard receipts and independent judgments.
 [contributions awaiting confirmation](../../README.md#contributions-and-defense-artifacts).
 Round 3 on the frozen release measured J1 PASS; J2 15/22 FAIL; J3 4/11 FAIL; J4 20/35 FAIL; J5 PASS; J6 6/9 FAIL; J7 61/63 turns PASS; J8 PARTIAL; J9 PASS; J10 PARTIAL; and J11 0/3 clean FAIL. In all three J11 runs the quotation stopped mid-sentence at a stored passage boundary and the home screen lacked the model name. See the [round-3 table and named limits](../../output/evaluation/round3/README.md).
 
-Andrey's second-device check was issued; findings are pending. Three consecutive shared-demo runs passed all 13 checks; seven of nine shared-demo runs were clean. One quotation timed out and one opening returned partial. A second-device run has not yet been measured. The team rehearsal was scheduled for 15 Dec at 13:00 UTC; notes are not recorded here. Slides are presented at the defense; they are not part of the repository. A clean recording of set B run 2, 101 seconds, was decoded offline with ffmpeg and is kept by the team, not committed. Final tag/revision: [freeze revision: measured reading and source](../../output/evaluation/final/slot-summaries.md#freeze_revision).
+Andrey's second-device check was issued; findings are pending. In earlier shared-demo runs, three consecutive runs passed all 13 checks; seven of nine runs were clean. One quotation timed out and one opening returned partial. A second-device run has not yet been measured. The team rehearsal was scheduled for 15 Dec at 13:00 UTC; notes are not recorded here. Slides are presented at the defense; they are not part of the repository. The team keeps a five-step backup recording made on 16 Dec on frozen revision `b550b604`; it is not committed. It runs 3:32 at normal speed or 1:46 at double speed. Final tag/revision: [freeze revision: measured reading and source](../../output/evaluation/final/slot-summaries.md#freeze_revision).
 Confirm personal contributions and distinguish merged work from assignments.
 
 Source: run folder's safe evidence index and [demo evidence](../../output/evaluation/demo/README.md).
@@ -111,7 +111,11 @@ promised-versus-actual comparison; missing Statistik Austria, World Bank and UIC
 answering data; manual electrification profile awaiting acceptance/scheduling.
 
 - Repair defect (R35): when the model first plans a wrong operation, such as converting tonne-km to tonnes or comparing two countries instead of each country’s change, the host refuses it but retains the first declaration. A corrected retry cannot recover and the answer ends partial. See `src/railway_engine/runtime/loop/planning.py` and `src/railway_engine/ask/requirements.py`. The demo uses precise wording to avoid it.
-- Cross-passage quotation (R36): a sentence spanning two stored passages is cut at the passage boundary (Koralm audit, physical page 17). The demo uses a sentence within one passage (Baltic-Adriatic work plan, physical page 13 / printed 7).
+- Cross-passage quotation (R36): a sentence spanning two stored passages is cut at the passage boundary (Koralm audit, physical page 17). The earlier set B demo used a sentence within one passage (Baltic-Adriatic work plan, physical page 13 / printed 7).
+
+Answers are written in English only. German and Hungarian sources are processed and quoted in the original language. The separate demo conversation on source attribution, cost per kilometre and quotation did not qualify: 1/3, 0/3 and 0/3 respectively.
+
+A multi-step agent was built and tested on a separate branch on 15 and 16 December and is not in this release. It chooses its own searches, data series and calculations, and it answered several open questions with correct figures. It was held back because three of its published test answers contained a false statement: two named the wrong year for a largest fall, and one put the wrong printed numbers into a sentence about project costs. The checks proved that each number existed in a source, but not that the sentence used it correctly. No whole test conversation passed.
 
 Additional limits are incomplete historical exposure proof, assisted reference
 labels, unknown answerability, a small parsing sample and attack cohort, pending
