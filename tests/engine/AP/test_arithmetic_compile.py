@@ -227,3 +227,16 @@ def test_country_sum_offers_executable_median_with_checked_output_coverage(conne
     assert median.coverage.output_cells==1
     assert median.coverage.usable_output_cells==1
     assert any('Median of reporting country values; not a total.' in c['text'] for c in answer['claims'])
+
+@pytest.mark.parametrize('op',['change.diff','change.pct','summary'])
+def test_directed_endpoint_change_accepts_reverse_native_span(op):
+    a=ask()
+    step={'op':op,'from':'2014','to':'2010'}; step.update({'by':'geo'} if op!='summary' else {}); p=compile_steps([step],a=a)
+    assert (p.steps[0]['from'],p.steps[0]['to'])==('2014','2010')
+    assert p.period_from=='2010' and p.period_to>='2014'
+
+def test_directed_endpoint_change_rejects_equal_and_reverse_cagr():
+    with pytest.raises(CompileError,match='endpoints must'):
+        compile_steps([{'op':'change.diff','from':'2010','to':'2010','by':'geo'}])
+    with pytest.raises(CompileError,match='endpoints must'):
+        compile_steps([{'op':'cagr','from':'2014','to':'2010','by':'geo','basis':'year'}])

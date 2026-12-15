@@ -182,3 +182,17 @@ def test_cover_previews_are_untrusted_orientation_not_system_instructions(window
     monkeypatch.setattr(Ports,'complete',inspect)
     _,events=exercise(window,stored,hit,draft,search_args)
     assert events[-1]['data']['status']=='completed'
+
+
+def test_empty_document_subset_discloses_unsearched_collection(monkeypatch):
+    import asyncio
+    from railway_engine.runtime.loop.document_gap import answer_for_empty_search
+    async def no_offer(*args, **kwargs): return None
+    monkeypatch.setattr('railway_engine.tools.web.offers.offer_search',no_offer)
+    answer=asyncio.run(answer_for_empty_search(object(),{},dict(query='example term',date_from=None,date_to=None),[],
+        selection=dict(searched_documents=2,total_documents=9)))
+    assert answer['claims']==[] and answer['widget_refs']==[]
+    assert answer['coverage'][0]['scope']=='Documents searched'
+    assert '2 of 9' in answer['coverage'][0]['detail']
+    assert 'Unsearched documents may contain' in answer['coverage'][0]['detail']
+    assert 'not a collection-wide absence' in ' '.join(answer['limitations'])

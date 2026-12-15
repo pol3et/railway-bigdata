@@ -138,3 +138,17 @@ def test_candidate_preparation_does_not_block_the_run_heartbeat(document,db,monk
     monkeypatch.setattr(snapshot,'select_documents',select)
     handle=snapshot.freeze(db,ctx,question=document.id,expires_at=expiry)
     assert snapshot.load(db,ctx,handle)['document_selection']['selected']==[document.id]
+
+
+def test_interactive_document_budget_keeps_named_and_top_whole_reports():
+    ranked=[candidate('a',identities=7000),candidate('large',identities=53000),
+            candidate('b',identities=9000),candidate('c',identities=11000),
+            candidate('d',identities=9000)]
+    assert snapshot.document_admission_budget(ranked,100000)==30000
+    chosen,rec=snapshot.select_documents(ranked,identity_budget=snapshot.document_admission_budget(ranked,100000),metadata_budget=8000000)
+    assert chosen==['a','b','c']
+    assert rec['searched_documents']==3 and rec['total_documents']==5
+    assert set(e['document_id'] for e in rec['excluded'])=={'large','d'}
+    assert snapshot.document_admission_budget([ranked[1],ranked[0]],100000)==53000
+    assert snapshot.document_admission_budget([dict(ranked[1],named=True),ranked[0]],100000)==100000
+    assert snapshot.document_admission_budget(ranked,10000)==10000

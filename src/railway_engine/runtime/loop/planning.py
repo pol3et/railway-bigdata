@@ -378,7 +378,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                     aggregate_ids = {g['code'] for g in catalogue.lookup_data.get('geographies', {}).get('geographies', []) if not g.get('iso')}
                     last_ask = native_aggregate_scope(last_ask, aggregate_ids)
                     try:
-                        from railway_engine.ask.requirements import check_requested, check_declaration, retain_requested
+                        from railway_engine.ask.requirements import check_requested, check_declaration, retain_requested, bind_declared_endpoint_siblings
                         from railway_engine.calculations.unit_scales import UNITS
                         unit_codes = set(UNITS) | {s['unit_code'] for s in catalogue.catalogue.get('semantics',[])}
                         unit_codes.update(s['unit_code'] for s in catalogue.catalogue.get('series',[]) if s.get('unit_code'))
@@ -389,6 +389,7 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
                             declared_request=retain_requested(declared_request,last_ask.get('requested') or [],unit_codes)
                             last_ask=deepcopy(last_ask)|{'requested':deepcopy(declared_request)}
                         check_declaration(last_ask,unit_codes,available=('series',*policy.operations))
+                        last_ask=bind_declared_endpoint_siblings(last_ask)
                         check_requested(last_ask, required='ask.requested' in getattr(skill_run,'checks',{}))
                         frozen = await compile_value(last_ask)
                         check_requested(last_ask, pipeline=frozen.pipeline)

@@ -41,6 +41,25 @@ and `conv.agent_run.totals`; old terminal events remain valid. Provider exceptio
 bodies, URLs, headers, and credentials are never included in these diagnostics.
 Local definitions follow the [Structured Outputs contract](https://developers.openai.com/api/docs/guides/structured-outputs#definitions-are-supported).
 
+### Qwen course chat compatibility (explicit opt-in)
+
+For the OpenAI-compatible course deployment of model ID `qwen3.8-27b`, set
+`RAIL_COURSE_TEMPLATE_REVISION=qwen-course-chat-compat/1` in the operator-owned
+course environment file. Keep endpoint, credential, capacity, and reviewed
+rate-card configuration separate. No endpoint address or credential is supplied
+by the adapter. The selected endpoint, model, template revision and configured
+limits still require the normal fresh qualification; the opt-in alone does not
+qualify the model.
+
+The opt-in coalesces trusted system messages into one leading system message,
+keeps all non-system roles and tool history unchanged, compacts generated JSON
+metadata losslessly, and disables hidden reasoning for named tool calls. It
+normalizes only exact string-null sentinels (`"null"` or `"None"`) in nullable
+`docs_search` filters. Arbitrary non-null values, query text, other tool arguments
+and other profiles are unchanged; canonical schema validation remains mandatory.
+The tested deployment intermittently rejected `docs_read` arguments and hit turn
+timeouts; see the dated Qwen retest report. This is not automatic provider
+fallback or a claim of production qualification.
 ## Database and admission
 
 Apply G's `0018c_model_ledger.sql` and `0021c_model_reference.sql` in the canonical

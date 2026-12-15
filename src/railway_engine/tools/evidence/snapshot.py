@@ -18,6 +18,11 @@ from railway_engine.widgets.versions.storage import read_complete
 
 MAX_ROWS = 50000
 MAX_IDENTITIES = 100000
+# Whole-document admission revalidates all admitted identities at publication.
+# A smaller initial search window avoids hitting the bounded SQL deadline in
+# large unnamed collections. The hard limit remains unchanged, and an
+# explicitly named or top-ranked larger report can still be searched whole.
+INTERACTIVE_DOCUMENT_IDENTITIES = 30000
 MAX_METADATA_BYTES = 8 * 1024 * 1024
 
 
@@ -159,6 +164,21 @@ def select_documents(ranked, *, identity_budget, metadata_budget):
         searched_documents=len(selected), total_documents=len(ranked))
 
 
+def document_admission_budget(ranked, hard_limit):
+    """Bound broad interactive admission without excluding the top whole report.
+
+    Explicitly named reports retain the existing hard budget. A ranked report
+    larger than the interactive window can still be admitted if it fits the hard
+    cap; this does not increase existing limits. Scope receipts disclose all
+    considered and excluded documents.
+    """
+    if not ranked or any(item['named'] for item in ranked):
+        return hard_limit
+    top = next((item['identity_bound'] for item in ranked
+                if item['identity_bound'] <= hard_limit), 0)
+    return min(hard_limit, max(INTERACTIVE_DOCUMENT_IDENTITIES, top))
+
+
 def freeze_documents(db, context, question, *, expires_at, cancel):
     """Prepare at one read snapshot; admit atomically under fresh run locks."""
     from railway_engine.documents.search.service import literal_query
@@ -172,7 +192,7 @@ def freeze_documents(db, context, question, *, expires_at, cancel):
         ranked = db.execute('SELECT agent_v.document_candidates(%s,%s,%s,%s)',
             (context['source_asof'], context['system_asof'], question, literal_query(question))).fetchone()[0]
         reserve = len(json.dumps(manifest).encode()) + len(json.dumps(ranked).encode()) * 3 + 16384
-        selected, selection = select_documents(ranked, identity_budget=MAX_IDENTITIES,
+        selected, selection = select_documents(ranked, identity_budget=document_admission_budget(ranked,MAX_IDENTITIES),
             metadata_budget=MAX_METADATA_BYTES-reserve)
         explicit = [identity for identity in selected if identity in question]
         selection['search_scope'] = explicit if len(explicit) == 1 else selected

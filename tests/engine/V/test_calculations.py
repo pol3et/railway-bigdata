@@ -556,3 +556,21 @@ def test_append_validates_column_shape_before_compatibility(calc):
     s, r = source(), source([("B", "2010", "20")], source_id="r")
     del r.columns[-1]["unit_code"]
     refuse(calc, "INVALID_ARGUMENT", [append()], {"s": s, "r": r})
+
+def test_reverse_summary_preserves_direction_base_evidence_and_coverage(calc):
+    s=source([('A','2010','20'),('A','2011','25'),('A','2012','40')])
+    a=calc.summary(s,from_period='2012',to_period='2010')
+    diff=a['difference']['rows'][0]; pct=a['percent_change']['rows'][0]
+    assert diff['cells']['difference']['value']=='-20'
+    assert pct['cells']['percent_change']['value']=='-50'
+    assert diff['input_row_ids']==['s-2','s-0']
+    assert pct['input_row_ids']==['s-2','s-0']
+    coverage=a['series'][0]
+    assert (coverage['first']['period'],coverage['last']['period'])==('2012','2010')
+    assert (coverage['observed'],coverage['expected'],coverage['missing'])==(3,3,0)
+
+def test_reverse_change_zero_base_still_refuses_percentage(calc):
+    s=source([('A','2010','20'),('A','2012','0')])
+    a=calc.summary(s,from_period='2012',to_period='2010')
+    assert a['difference']['rows'][0]['cells']['difference']['value']=='20'
+    assert a['percent_change']['refused'][0]['reason']=='BASE_ZERO'

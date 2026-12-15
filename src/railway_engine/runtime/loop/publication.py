@@ -109,6 +109,24 @@ def check_claim_widgets(answer, widgets):
                 fail()
 
 
+def statistics_presets(result):
+    """Preserve native-only key numbers and avoid duplicate selected-point tiles."""
+    periods = {row['values']['period'] for row in result['data']}
+    operation = result['render_tables'].get('pipeline_operation')
+    single = len(result['data']) == 1 and result['kind'] == 'stats_query'
+    cell = result['data'][0]['cells'].get('value') if single else None
+    key_number = cell and cell['value'] is not None and 'partial' not in cell['cell_flags']
+    presets = ['key_number'] if key_number else ['line'] if len(periods)>1 else ['bar','table']
+    if len(result['data'])==1 and result['kind']=='analysis' and operation=='select_point':
+        # WorkspaceTools deliberately permits key_number only on a native row.
+        presets = ['table']
+    if operation == 'summary':
+        presets = ['bar']
+    if tuple(result['render_tables']['source_metadata'].get('series_key', ('geo',))) != ('geo',):
+        presets = ['table']
+    return presets
+
+
 class StatisticsPublisher:
     """Publish a checked batch through W; retain committed work on later failure."""
     def __init__(self, ports):
@@ -191,15 +209,7 @@ class StatisticsPublisher:
                 seen.add(capture['evidence_id'])
                 self.events.append(turn.event('data-source', source_data(capture), 'ev:'+capture['evidence_id']))
         for index, result in enumerate(self.results):
-            periods = {row['values']['period'] for row in result['data']}
-            single = len(result['data']) == 1 and result['kind'] == 'stats_query'
-            cell = result['data'][0]['cells'].get('value') if single else None
-            key_number = cell and cell['value'] is not None and 'partial' not in cell['cell_flags']
-            presets = ['key_number'] if key_number else ['line'] if len(periods)>1 else ['bar','table']
-            if result['render_tables'].get('pipeline_operation') == 'summary':
-                presets = ['bar']
-            if tuple(result['render_tables']['source_metadata'].get('series_key', ('geo',))) != ('geo',):
-                presets = ['table']
+            presets = statistics_presets(result)
             for preset in presets:
                 subcontext = ctx | {'idempotency_key':f"{ctx['idempotency_key']}:{index}:{preset}"}
                 ref, packet = await self.publish_widget(tools, result, preset, ctx, subcontext, turn)

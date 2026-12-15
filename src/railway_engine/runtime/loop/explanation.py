@@ -84,6 +84,10 @@ async def run(ports, request, context, cancel, deadline, skill_run, event, start
         # Keep one frozen native series for both the exact change and its full-range chart.
         freeze_subject = replace(subject, period_from=None, period_to=None) if not request['selection'] else subject
         manifest = await bounded(lambda: ports.freeze_explanation(ctx, freeze_subject))
+        searched_scope=manifest.get('document_selection') or {}
+        searched,total=searched_scope.get('searched_documents'),searched_scope.get('total_documents')
+        if type(searched) is int and type(total) is int and searched<total:
+            notes.append(f'Explanatory evidence search is scoped to {searched} of {total} stored documents; unsearched documents may contain additional explanations.')
         args = dict(metric_id=subject.metric_id, binding_id=subject.binding_id, geo=[subject.geo], frequency=subject.frequency,
             period_from=baseline, period_to=target, rollup_to=None, dim1=None, values1=[], dim2=None, values2=[],
             group_by=[], other_publishers='none', as_of=None)

@@ -11,10 +11,40 @@ from .ledger import remaining
 from .schema import compact_schema
 
 
+QWEN_COURSE_TEMPLATE = 'qwen-course-chat-compat/1'
+
+
+def qwen_course_compat(profile):
+    """Explicitly opt in to the qualified Qwen course chat wire format."""
+    return (getattr(profile,'name',None)=='course' and profile.adapter=='chat'
+            and profile.model_id=='qwen3.8-27b'
+            and profile.template_revision==QWEN_COURSE_TEMPLATE)
+
+
 def build_request(profile, messages, tools, output_schema, images, max_output_tokens, tool_choice=None):
     if profile.reasoning_effort is not None and profile.adapter!='responses':
         raise ModelUnavailable('Reasoning effort requires the Responses adapter')
     messages = [dict(m) for m in messages]
+    # The opted-in Qwen chat template accepts one leading system message.
+    # Keep trusted system text ordered and preserve all non-system roles.
+    qwen_compat = qwen_course_compat(profile)
+    if qwen_compat:
+        system = [m for m in messages if m['role'] == 'system']
+        if any(set(m) != {'role', 'content'} or not isinstance(m['content'], str) for m in system):
+            raise ModelUnavailable('Unsupported Qwen course system-message format')
+        if system:
+            # Generated catalogue/route metadata is JSON. Remove insignificant
+            # whitespace only; preserve every key/value and every other role.
+            def compact_metadata(content):
+                if not content.lstrip().startswith(('{', '[')):
+                    return content
+                try:
+                    parsed = strict_json(content)
+                    return json.dumps(parsed, ensure_ascii=False, separators=(',', ':'))
+                except (ValueError, TypeError):
+                    return content
+            messages = [{'role': 'system', 'content': '\n\n'.join(compact_metadata(m['content']) for m in system)}] + [
+                m for m in messages if m['role'] != 'system']
     if tools:
         tools = [dict(tool, parameters=compact_schema(tool['parameters'])) for tool in tools]
     if output_schema:
@@ -29,6 +59,10 @@ def build_request(profile, messages, tools, output_schema, images, max_output_to
         if tools:
             result['tools'] = [{'type':'function','function':t} for t in tools]
             result['parallel_tool_calls'] = False
+            # Reserve the existing output budget for visible tool arguments.
+            # Other providers/profiles keep their existing behavior.
+            if qwen_compat:
+                result['chat_template_kwargs'] = {'enable_thinking': False}
         if output_schema:
             result['response_format'] = {'type':'json_schema','json_schema':{
                 'name':'result','strict':True,'schema':output_schema}}
@@ -77,6 +111,21 @@ def strict_json(value):
     return json.loads(value, object_pairs_hook=pairs, parse_constant=constant)
 
 
+def normalize_qwen_document_nulls(profile, result):
+    if not qwen_course_compat(profile):
+        return result
+    call=result.get('tool_call') or {}
+    args=call.get('arguments')
+    if result.get('validation_error') or call.get('name')!='docs_search' or not isinstance(args,dict):
+        return result
+    # 'null' and 'None' are observed provider serialization sentinels, not
+    # valid timestamps, IDs, language enums, pages, or server-issued cursors.
+    fields=('as_of','cursor','date_from','date_to','doc_type','document_id','language','page','project_id')
+    changed={k:None for k in fields if type(args.get(k)) is str and args[k] in ('null','None')}
+    if not changed: return result
+    return dict(result,tool_call=dict(call,arguments=args|changed))
+
+
 def normalize_response(profile, raw):
     output, calls = None, []
     if profile.adapter == 'chat':
@@ -115,7 +164,7 @@ def normalize_response(profile, raw):
             'provider_request_id':raw.get('id'),'ttft':None}
     if profile.adapter=='responses':
         result['provider_items']=deepcopy(raw.get('output',[]))
-    return result
+    return normalize_qwen_document_nulls(profile,result)
 
 
 class HTTPTransport:

@@ -82,3 +82,52 @@ def test_final_call_has_a_reserved_slot_inside_six_calls():
     with pytest.raises(TurnFailure): turn.model('plan')
     turn.model('final')
     assert len(turn.models) == 6
+
+
+def test_new_endpoint_summary_retains_both_checked_changes_without_rejecting_old_summaries():
+    from uuid import UUID
+    from railway_engine.runtime.loop.summary import summary_facts, default_draft, resolve_summary
+    def endpoint(field, value, unit, ident):
+        r=result()
+        r['handle']=str(UUID(int=ident))
+        r['data']=r['data'][:1]
+        row=r['data'][0]
+        cell=deepcopy(row['cells']['value']); cell['value']=value
+        row['cells']={field:cell}
+        row['values']={'geo':'AT','period':'2025',field:value}
+        r['columns']=[c for c in r['columns'] if c['name'] in ('geo','period')]
+        r['columns'].append(dict(name=field,data_type='decimal',unit_code=unit))
+        r['render_tables']['source_metadata']['value_field']=field
+        r['render_tables']['calculation']=dict(operation='summary',
+            parameters={'from':'2020','to':'2025'}, operands=[dict(binding_version_id='binding',
+             measure=dict(label='Rail passengers',decimals=1,timing='point'))])
+        return r
+    sources=[endpoint('difference','-20','THS_PAS',10),endpoint('percent_change','-10','percent',11)]
+    pipeline=SimpleNamespace(highlight=(),not_applied=(),coverage=dict(expected=2,observed=2,missing=[]))
+    answer,_=answer_projection(pipeline,sources,[],status='completed')
+    current=summary_facts(answer,sources,require_endpoint_pair=True)
+    assert sum(f.get('required_comparison',False) for f in current.values())==2
+    full=default_draft(current)
+    assert len(resolve_summary(full,current))==2
+    omitted=deepcopy(full); omitted['sentences']=omitted['sentences'][:1]
+    with pytest.raises(ValueError,match='retain'):
+        resolve_summary(omitted,current)
+    # Existing persisted summaries must remain readable without new obligations.
+    assert len(resolve_summary(omitted,summary_facts(answer,sources)))==1
+
+
+def test_optional_narrator_has_bounded_candidates_including_required_and_default_facts():
+    from railway_engine.runtime.loop.summary import narration_candidates, default_draft, qualification_facts
+    base=qualification_facts()['checked-fact']
+    facts={}
+    for i in range(60):
+        ident=f'fact-{i}'
+        f=deepcopy(base);f['id']=ident;f['values']['subject']=f'Country {i}'
+        facts[ident]=f
+    facts['fact-59']['required_comparison']=True
+    facts['fact-57']['required_comparison']=True
+    candidates=narration_candidates(facts)
+    assert len(candidates)==12 and len(facts)==60
+    assert {'fact-59','fact-57'}<=set(candidates)
+    assert {s['fact_id'] for s in default_draft(facts)['sentences']}<=set(candidates)
+    assert all(candidates[k] is facts[k] for k in candidates)

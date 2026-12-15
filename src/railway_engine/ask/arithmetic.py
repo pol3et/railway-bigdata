@@ -96,7 +96,9 @@ def compile_shapes(ask,sources,cat):
         for key in (('from','to') if step['op'] in ('change.pct','change.diff','summary','cagr') else ('period',) if step['op']=='select_point' else ('base_period',) if step['op']=='rescale.index_base' else ()):
             if key in step and step[key] not in axis:
                 raise CompileError('STEP_TYPE: endpoint is outside the input period scope')
-        if 'from' in step and step['from']>=step['to']: raise CompileError('STEP_TYPE: endpoints must be ordered')
+        if 'from' in step and (step['from']==step['to'] or
+                step['op']=='cagr' and step['from']>step['to']):
+            raise CompileError('STEP_TYPE: endpoints must be distinct; CAGR endpoints must be ordered')
         if step['op']=='top_n' and not input_ranked[0]: raise CompileError('STEP_TYPE: top_n needs rank on its input branch')
         if step['op']=='select_point': axis=frozenset([step['period']])
         elif step['op'] in ('change.diff','change.pct','summary','cagr'): axis=frozenset([step['to']])

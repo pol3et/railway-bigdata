@@ -183,9 +183,11 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                     empty_searches+=1
                     if not allowed_documents or empty_searches>=2:
                         from .document_gap import answer_for_empty_search
-                        answer = await answer_for_empty_search(ports, ctx, args, widgets)
+                        selection_receipt = manifest.get('document_selection', {})
+                        answer = await answer_for_empty_search(ports, ctx, args, widgets, selection=selection_receipt)
                         yield event('data-answer',answer,'a:'+rid)
-                        status,reason='partial','DOCUMENT_NOT_HELD'
+                        incomplete = (selection_receipt.get('searched_documents',0) < selection_receipt.get('total_documents',0))
+                        status,reason='partial','DOCUMENT_SEARCH_INCOMPLETE' if incomplete else 'DOCUMENT_NOT_HELD'
                         break
                     feedback='No passage matched this query in the held collection. Refine the content terms or remove unverified filters once before concluding the report is not held.'
                 else:

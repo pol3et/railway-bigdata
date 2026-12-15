@@ -66,3 +66,18 @@ def test_publication_refuses_a_persisted_result_from_another_pipeline(damage):
     with pytest.raises(TurnFailure) as error:
         asyncio.run(StatisticsPublisher(ports).publish_statistics({},frozen,stored,turn=turn))
     assert error.value.code=='CHECK_FAILED:persisted_output:result_mismatch'
+
+
+def test_single_selected_point_uses_supported_table_and_native_only_key_number():
+    from railway_engine.runtime.loop.publication import statistics_presets
+    from railway_engine.tools.workspace.service import check_preset
+    native=result('stats_query')
+    native['data']=native['data'][:1]
+    assert statistics_presets(native)==['key_number']
+    checked=deepcopy(native)
+    checked['kind']='analysis'
+    checked['render_tables']['pipeline_operation']='select_point'
+    assert statistics_presets(checked)==['table']
+    check_preset(checked,'table')
+    checked['render_tables']['pipeline_operation']='rank'
+    assert statistics_presets(checked)==['bar','table']

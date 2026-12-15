@@ -47,7 +47,7 @@ def form_segments(form, *, legacy=False):
     return parts + [ref('qualification'), dict(kind='citation_ref', text=None, ref='evidence')]
 
 
-def summary_facts(answer, results, *, legacy=False):
+def summary_facts(answer, results, *, legacy=False, require_endpoint_pair=False):
     sources = {r['handle']: r for r in results}
     facts = {}
     for claim in answer['claims']:
@@ -83,6 +83,25 @@ def summary_facts(answer, results, *, legacy=False):
             facts[claim['id']]['values'].update(metric=ranked['label'],
                 value=display_value(cell['value'],decimals=0)+ordinal_suffix(cell['value']),
                 population=str(result['render_tables']['rank_context']['population']))
+    endpoint_pairs = {}
+    for fact in facts.values():
+        result = sources[fact['ref']['handle']]
+        calc = result['render_tables'].get('calculation') or {}
+        field = fact['ref']['column']
+        if field not in ('difference', 'percent_change') or calc.get('operation') not in ('change.diff','change.pct','summary'):
+            continue
+        params = calc.get('parameters', {})
+        operands = calc.get('operands', [])
+        if not operands or not params.get('from') or not params.get('to'): continue
+        binding = operands[0].get('binding_version_id')
+        if not binding: continue
+        key = (fact['values']['subject'], binding, params['from'], params['to'])
+        endpoint_pairs.setdefault(key, {}).setdefault(field, []).append(fact)
+    if require_endpoint_pair and len(endpoint_pairs)==1:
+        pair = next(iter(endpoint_pairs.values()))
+        if all(len(pair.get(field, ()))==1 for field in ('difference','percent_change')):
+            for field in ('difference','percent_change'):
+                pair[field][0]['required_comparison'] = True
     for result in results:
         context = result['render_tables'].get('answer_context')
         if not context or result['kind']!='stats_query' or len({r['values']['period'] for r in result['data']})!=1:
@@ -156,6 +175,14 @@ def resolve_summary(draft, facts, *, legacy=False):
     return sentences
 
 
+def narration_candidates(facts, limit=12):
+    """Bound the optional narrator, not the persisted checked answer/table."""
+    preferred = [sent['fact_id'] for sent in default_draft(facts)['sentences']]
+    required = [f['id'] for f in facts.values() if f.get('required_comparison')][:3]
+    ids = list(dict.fromkeys([*required, *preferred, *facts]))
+    return {ident: facts[ident] for ident in ids[:limit]}
+
+
 def model_input(facts):
     # Only typed fact identities/descriptions and reference names. Periods,
     # quantities, units and directions are exclusively resolved on the host.
@@ -166,25 +193,26 @@ def model_input(facts):
 
 
 async def summarize(ports, context, answer, results, *, turn, chip=False):
-    facts = summary_facts(answer, results)
+    facts = summary_facts(answer, results, require_endpoint_pair=True)
     draft = default_draft(facts); source = 'fallback'
     fits = turn.model_fits('final') if not chip and facts else False
     if not chip and facts and not fits:
         answer['limitations'].append('Time was reserved to return the checked results; the summary uses checked facts without model narration.')
     if not chip and facts and len(turn.models) < turn.model_limit and fits:
         try:
+            candidates = narration_candidates(facts)
             reply = await ports.complete([
                 dict(role='system', content='Select up to three checked facts. Copy a supplied sentence form exactly. '
                      'Use reference segments for all factual content, quantities, periods, units and relations. '
                      'Return summary_draft only; never add prose.'),
-                dict(role='user', content=json.dumps(model_input(facts), ensure_ascii=False))],
+                dict(role='user', content=json.dumps(model_input(candidates), ensure_ascii=False))],
                 [summary_tool()], context, 0, phase='final', tool_choice='summary_draft')
             from railway_engine.models.gateway import validate_tool_result
             if reply.get('tool_calls'):
                 raise ValueError('One summary tool call required')
             validate_tool_result(reply, [summary_tool()], 'summary_draft', None)
             proposed = reply['tool_call']['arguments']
-            resolve_summary(proposed, facts)
+            resolve_summary(proposed, candidates)
             draft, source = proposed, 'model'
         except asyncio.CancelledError:
             raise

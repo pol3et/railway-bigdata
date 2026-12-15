@@ -80,6 +80,44 @@ def retain_requested(previous, proposed, unit_codes):
     return retained
 
 
+def bind_declared_endpoint_siblings(ask):
+    """Normalize only an unambiguous, structurally impossible implicit chain.
+
+    The selected outputs and independently declared obligations are unchanged.
+    No user prose is interpreted and no new metric, period or operation is added.
+    Explicit step/input references and incompatible requests are never rewritten.
+    The result still goes through the complete compiler and evidence checks.
+    """
+    from copy import deepcopy
+    value = deepcopy(ask)
+    steps = value.get('steps', [])
+    requests = value.get('requested') or []
+    operations = {'change.diff', 'change.pct'}
+    def declared(step):
+        return {r['source'] for r in requests
+                if r['operation'] == step['op']
+                and r.get('input_operation') in (None, 'series')
+                and r.get('start') in (None, step['from'])
+                and r.get('end') in (None, step['to'])}
+    for i in range(1, len(steps)):
+        previous, current = steps[i-1], steps[i]
+        if (previous['op'] not in operations or current['op'] not in operations
+                or previous['op'] == current['op'] or current.get('input') is not None
+                or (previous['from'], previous['to']) != (current['from'], current['to'])):
+            continue
+        prior_ref = previous.get('input')
+        if prior_ref is None:
+            if i != 1: continue
+            prior_ref = {'kind': 'native', 'index': 0}
+        if prior_ref.get('kind') != 'native': continue
+        source = prior_ref.get('index')
+        if (type(source) is not int or not 0 <= source < len(value.get('measures', []))
+                or declared(previous) != {source} or declared(current) != {source}):
+            continue
+        current['input'] = {'kind': 'native', 'index': source}
+    return value
+
+
 def check_requested(ask, *, required=False, pipeline=None):
     requirements = ask.get('requested')
     if not requirements:

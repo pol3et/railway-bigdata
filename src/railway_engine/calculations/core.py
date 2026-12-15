@@ -957,11 +957,11 @@ class Executor:
                 not isinstance(p, str) or not _PERIOD[source.frequency].fullmatch(p)
                 for p in (start, end)
             )
-            or start >= end
+            or start == end
         ):
             raise CalculationError(
                 "INVALID_ARGUMENT",
-                "Span must have ordered, distinct periods of the native frequency.",
+                "Span must have distinct periods of the native frequency.",
             )
         groups = _groups(source, fields)
         eligible, refused, scopes = {}, [], {}
@@ -1211,11 +1211,12 @@ class Executor:
         difference = self.analyze(source, dict(arguments, recipe="difference"))
         percent = self.analyze(source, dict(arguments, recipe="percent_change"))
         series = []
+        lower, upper = sorted((from_period, to_period))
         for key, rows in sorted(_groups(source, source.series_key).items()):
             selected = [
                 r
                 for r in rows
-                if from_period <= r["values"][source.period_field] <= to_period
+                if lower <= r["values"][source.period_field] <= upper
             ]
             by_period = {r["values"][source.period_field]: r for r in selected}
             counts = {
@@ -1231,8 +1232,8 @@ class Executor:
                 for r in selected
             )
             expected = (
-                _period_number(to_period, source.frequency)
-                - _period_number(from_period, source.frequency)
+                _period_number(upper, source.frequency)
+                - _period_number(lower, source.frequency)
                 + 1
                 - excluded
             )
