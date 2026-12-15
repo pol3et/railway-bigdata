@@ -19,6 +19,19 @@ TOOLS = ('docs_search', 'docs_read', 'render_widget', 'final_answer')
 ROOT = Path(__file__).resolve().parents[4]
 
 
+def document_definitions(skill_run):
+    """Expose the placeholder-only draft contract, before host quote resolution."""
+    tools = skill_run.definitions()
+    final = next(tool for tool in tools if tool['name'] == 'final_answer')
+    claim = final['parameters']['properties']['claims']['items']['properties']
+    claim['text'].update(
+        pattern=r'^\{q[1-9][0-9]*\}(?![\s\S])',
+        description='Exactly one quote placeholder, e.g. {q1}. The host resolves its '
+                    'original text and renders the document/page citation from quote_refs. '
+                    'Never append a locator, label or other prose.')
+    return tools
+
+
 def local_answer(status, widgets, detail, *, question=None):
     return dict(status=status,reason='awaiting_choice' if question else None,answer_type='clarification' if question else 'passage',
                 claims=[],verdicts=[],coverage=[],widget_refs=widgets,limitations=[detail],question=question,next_actions=[])
@@ -88,7 +101,7 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         if previews:
             messages.insert(1,dict(role='user',content=json.dumps(
                 dict(untrusted_search_orientation=previews,quotation_authority=False),ensure_ascii=False)))
-        tools=skill_run.definitions()
+        tools=document_definitions(skill_run)
         seen=set(); calls={}; searched=set(); empty_searches=0; contract_repaired=False
         for step in range(skill_run.limits["model_calls"]):
             check(6)
