@@ -158,6 +158,7 @@ def route_name(skill_id):
 
 async def select(request, *, ports, context, registry, facts, turn=None, observation=None, on_selection=None):
     phase = None
+    catalogue = None
     if observation is not None:
         if turn is None:
             raise ValueError('Routing observation requires the cumulative turn')
@@ -169,7 +170,7 @@ async def select(request, *, ports, context, registry, facts, turn=None, observa
         observation.record['pins']['catalogue'] = catalogue.lookup_sha256
     try:
         result = await _select(request, ports=ports, context=context, registry=registry, facts=facts,
-                               turn=turn, phase=phase, on_selection=on_selection)
+                               turn=turn, phase=phase, on_selection=on_selection, catalogue=catalogue)
         if observation is not None:
             observation.record['lookups'].extend(deepcopy(result.lookups))
             for change in result.normalizations:
@@ -190,7 +191,7 @@ async def select(request, *, ports, context, registry, facts, turn=None, observa
             observation.record['phases'].append(phase)
 
 
-async def _select(request, *, ports, context, registry, facts, turn=None, phase=None, on_selection=None):
+async def _select(request, *, ports, context, registry, facts, turn=None, phase=None, on_selection=None, catalogue=None):
     question = request['message']['text']
     if not isinstance(question, str) or not question.strip() or len(question) > 20000:
         raise TurnFailure('INVALID_ARGUMENT', 'A nonempty bounded question is required.')
@@ -198,8 +199,10 @@ async def _select(request, *, ports, context, registry, facts, turn=None, phase=
     ids = tuple(s.id for s in skills)
     definitions = [dict(name='route_decision', description='Choose an available skill and optional catalogue lookups.',
                         parameters=route_schema(ids), strict=True)]
+    from .service import routing_catalogue
+    inventory = routing_catalogue(getattr(catalogue, 'catalogue', {}))
     messages = router_messages(question, task=context.get('task'), selection=facts.widgets, skills=skills,
-                              references=getattr(ports,'conversation_references',()))
+                              references=getattr(ports,'conversation_references',()), catalogue=inventory)
     # Fail before BudgetedPorts reserves a model slot. A stale route-schema
     # qualification made no provider attempt and must not invent a paid receipt.
     if getattr(getattr(ports, 'gateway', None), 'routing_qualified', False) is not True:

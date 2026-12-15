@@ -27,9 +27,12 @@ change are separate operations.
 Use second_choice only for one plausible alternative skill; otherwise use null.
 Request catalogue lookups for names needed before planning, using only the
 offered kinds. An empty lookup list is valid. Never pick entities or invent
-values here. A clear country and an unavailable measure is not ambiguity:
-choose refusal (second_choice statistics), with separate measure and place
-lookups, to check what is held and offer consented discovery. Do not confuse
+values here. The frozen catalogue lists native identities and scope, not values.
+Skill examples are illustrative, never a country or publisher allowlist. Route
+railway measurement requests to statistics, including uncertain coverage and
+possibly absent measures; its typed tools must establish coverage or absence.
+A clear country and an unavailable measure is not ambiguity. Use separate
+measure and place lookups. Do not confuse
 similar catalogue candidates with a matching measure. Mixed held/unheld requests
 use statistics for the answerable part. For a new change-and-why question prefer
 statistics as second_choice to explain-change: an unresolved explanation scope

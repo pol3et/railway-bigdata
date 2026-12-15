@@ -338,7 +338,7 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 freq = scoped['frequency']['value']
                 first, last = scoped['period'].get('from'), scoped['period'].get('to')
                 source_explicit = bool(first)
-                if measure.get('scope') is None:
+                if measure.get('scope') is None and scoped['period'].get('anchor') != 'full_range':
                     first, last = root_first, root_last
                 metric = cat._metric(measure['metric'])
                 bindings = [b for b in cat.bindings.values() if b['metric_id'] == metric['id'] and b['frequency'] == freq
@@ -398,7 +398,8 @@ def _compile_ask(ask, session, *, auto_repair=False, _options=True):
                 binding = cat._binding(chosen['binding_id'])
                 # The implicit anchor belongs to the chosen publisher. A
                 # longer secondary publication cannot widen its native range.
-                if not source_explicit and (measure.get('scope') is not None or not sources):
+                if not source_explicit and (measure.get('scope') is not None or not sources
+                                            or scoped['period'].get('anchor') == 'full_range'):
                     bound_held = published_periods(cat, binding, historical_candidates)
                     if not bound_held:
                         raise CompileError('NO_EVIDENCE')

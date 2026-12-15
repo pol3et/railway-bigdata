@@ -112,5 +112,90 @@ def test_display_accepts_only_the_frozen_search_notice(draft,window):
 def test_full_multiline_sentence_keeps_unicode_offsets_and_exact_line_breaks(draft,window):
     text='🚆 Ein vollständiger Satz mit Kostensteigerungen\nund einer unveränderten zweiten Zeile.'
     window.update(text=text,start=37,end=37+len(text))
+    window['locator']['selector']['quote']=' '*37+text
     draft['claims'][0]['quote_refs'][0].update(start=37,end=37+len(text))
     assert validate(draft,window)['claims'][0]['text']==text
+
+
+@pytest.mark.parametrize('text,start,end', [
+    ('X' * 23 + ' 31.12.2025 here', 25, 35),
+    ('Recorded 31.12.2025 here', 9, 14),
+    ('Recorded 12345 here', 10, 14),
+    ('Recorded Kostensteigerungen here', 10, 27),
+    ('Recorded Cafe\u0301 here', 9, 13),
+])
+def test_quote_must_not_clip_a_word_number_or_date(draft, window, text, start, end):
+    window.update(text=text, start=0, end=len(text))
+    draft['claims'][0]['quote_refs'][0].update(start=start, end=end)
+    with pytest.raises(ValueError, match='token boundar'):
+        validate(draft, window)
+
+
+def test_whole_date_is_an_authorized_quote(draft, window):
+    text='Recorded 31.12.2025 here'
+    window.update(text=text, start=0, end=len(text))
+    draft['claims'][0]['quote_refs'][0].update(start=9, end=19)
+    assert validate(draft, window)['claims'][0]['text']=='31.12.2025'
+
+
+@pytest.mark.parametrize('start,end',[(10,19),(9,14)])
+def test_read_window_edges_cannot_hide_a_split_date(draft,window,start,end):
+    original='Recorded 31.12.2025 here'
+    window['locator']['selector']['quote']=original
+    window.update(text=original[start:end],start=start,end=end,next_offset=end)
+    draft['claims'][0]['quote_refs'][0].update(start=start,end=end)
+    with pytest.raises(ValueError,match='token boundar'):
+        validate(draft,window)
+
+
+@pytest.mark.parametrize('text,start,end,refused', [
+    ('Geschäftsjahr 202\n5\nSeite 1 von 366', 0, len('Geschäftsjahr 202'), True),
+    ('Geschäftsjahr 2025\nSeite 1 von 366', 0, len('Geschäftsjahr 2025'), False),
+    ('2025\nSeite 1', 0, 4, False),
+    ('Geschäftsjahr 202\n5\nSeite 1 von 366', len('Geschäftsjahr 202\n'), len('Geschäftsjahr 202\n5'), True),
+    ('Zahl 202 \n\t5', 0, len('Zahl 202'), True),
+    ('Zahl 202\n.5', 0, len('Zahl 202'), False),
+    ('abc\n5 Seiten', len('abc\n'), len('abc\n5'), False),
+    ('Zahl 5\nSeite 1', 0, len('Zahl 5'), False),
+])
+def test_number_split_across_whitespace_is_not_a_quote_boundary(draft, window, text, start, end, refused):
+    window.update(text=text, start=0, end=len(text))
+    window['locator']['selector']['quote']=text
+    draft['claims'][0]['quote_refs'][0].update(start=start, end=end)
+    if refused:
+        with pytest.raises(ValueError, match='token boundar'):
+            validate(draft, window)
+    else:
+        assert validate(draft, window)['claims'][0]['text']==text[start:end]
+
+
+def test_selector_reveals_digit_after_truncated_read(draft, window):
+    source='Geschäftsjahr 202\n5\nSeite 1 von 366'
+    end=len('Geschäftsjahr 202')
+    window.update(text=source[:end], start=0, end=end, next_offset=end)
+    window['locator']['selector']['quote']=source
+    draft['claims'][0]['quote_refs'][0].update(start=0, end=end)
+    with pytest.raises(ValueError, match='token boundar'):
+        validate(draft, window)
+
+
+@pytest.mark.parametrize('text,quote,refused', [
+    ('Decline -46.18% here', '46.18%', True),
+    ('Decline −46.18% here', '46.18%', True),
+    ('Rise +46.18% here', '46.18%', True),
+    ('Distance 1 234 km', '234 km', True),
+    ('Distance 1\u00a0234 km', '234 km', True),
+    ('Distance 1\u202f234 km', '234 km', True),
+    ('Year 2025 alone', '2025', False),
+    ('Rate 46.18% here', '46.18%', False),
+])
+def test_signed_and_grouped_numbers_are_indivisible(draft, window, text, quote, refused):
+    start = text.index(quote)
+    window.update(text=text, start=0, end=len(text))
+    window['locator']['selector']['quote'] = text
+    draft['claims'][0]['quote_refs'][0].update(start=start, end=start+len(quote))
+    if refused:
+        with pytest.raises(ValueError, match='token boundar'):
+            validate(draft, window)
+    else:
+        assert validate(draft, window)['claims'][0]['text'] == quote

@@ -203,3 +203,26 @@ def test_citation_cell_does_not_authorize_saved_chart_edits():
         evidence=frozenset({'statistics'}),model=frozenset({'named_tools','forced_plan'}))
     assert 'widget-edit' not in {s.id for s in eligible_skills(load_registry(),facts)}
     assert 'widget-undo' not in {s.id for s in eligible_skills(load_registry(),facts)}
+
+
+def test_router_receives_frozen_statistics_scope_without_values_or_source_prose():
+    from tests.engine.AP.fixtures import snapshot
+    from railway_engine.runtime.routing.service import routing_catalogue
+    data = snapshot()
+    data['observations'][0]['value_num'] = '987654321'
+    data['observations'][0]['source_body'] = 'UNTRUSTED_SOURCE_BODY'
+    inventory = routing_catalogue(data)
+    metric = next(m for m in inventory if m['metric_id'] == 'rail.passenger_km')
+    annual = next(b for b in metric['bindings'] if b['frequency'] == 'A')
+    assert {'CZ', 'PL', 'FR', 'DE'} <= set(annual['geos'])
+    assert annual['period_from'] == '2010' and annual['period_to'] == '2025'
+    messages = routing().router_messages('annual values in Czechia', task=None, selection=[],
+        skills=tuple(registry().skills.values()), catalogue=inventory)
+    assert json.loads(messages[-1]['content'])['catalogue'] == inventory
+    assert '987654321' not in json.dumps(messages) and 'UNTRUSTED_SOURCE_BODY' not in json.dumps(messages)
+
+    ports = RoutePorts(dict(skill_id='statistics', second_choice=None, lookups=[]))
+    asyncio.run(routing()._select(dict(message={'text': 'annual values in Czechia'}),
+        ports=ports, context={}, registry=registry(), facts=routing().RoutingFacts(evidence=frozenset({'statistics'})),
+        catalogue=SimpleNamespace(catalogue=data)))
+    assert json.loads(ports.calls[0][0][-1]['content'])['catalogue'] == inventory

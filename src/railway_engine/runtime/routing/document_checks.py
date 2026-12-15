@@ -1,11 +1,15 @@
 """Passage-only answer checks; semantic relevance remains an evaluation property."""
 from copy import deepcopy
 import re
+import unicodedata
 
 from railway_engine.calculations import CalculationError
 from railway_engine.calculations.contracts import validator
 from railway_engine.tools.evidence.quotes import _available
 
+
+UNSUPPORTED_PREMISE_NOTICE = ('The held documents do not support the requested conclusion. '
+    'The quotations below show what they do say; they are not proof of that conclusion.')
 
 
 def is_document_choice(text):
@@ -39,6 +43,46 @@ def checked_window(window, document_id):
     return window
 
 
+def _token_boundary(text, offset):
+    """Keep Unicode words and connected numeric/date components indivisible."""
+    if offset in (0, len(text)):
+        return True
+    def word(char):
+        return char.isalnum() or char == '_' or unicodedata.category(char).startswith('M')
+    left, right = text[offset-1], text[offset]
+    if left in '-−+' and right.isdecimal():
+        return False
+    if word(left) and word(right):
+        return False
+    # PDF text layers can split a number across whitespace or line breaks.
+    if left.isdecimal() and right.isspace():
+        following = text[offset:].lstrip()
+        if following and following[0].isdecimal():
+            return False
+    if right.isdecimal() and left.isspace():
+        preceding = text[:offset].rstrip()
+        if preceding and preceding[-1].isdecimal():
+            return False
+    # Separators inside a numeric token belong to that token, on both sides.
+    for i in (offset-1, offset):
+        if (0 < i < len(text)-1 and text[i] in '.,:/-–' and
+                text[i-1].isdecimal() and text[i+1].isdecimal()):
+            return False
+    return True
+
+
+def _window_boundary(window, offset):
+    relative=offset-window['start']
+    if not _token_boundary(window['text'],relative):
+        return False
+    source=window['locator']['selector'].get('quote')
+    if isinstance(source,str) and source[window['start']:window['end']]==window['text']:
+        return _token_boundary(source,offset)
+    # A truncated read alone cannot prove that its edge is a token boundary.
+    return not (relative==0 and window['start']>0 or
+                relative==len(window['text']) and window['next_offset'] is not None)
+
+
 async def validate_document_answer(draft, resolve_quote, *, read_handles, widgets, document_id):
     """read_handles maps authorized TF handles to the unchanged windows read.
 
@@ -66,7 +110,11 @@ async def validate_document_answer(draft, resolve_quote, *, read_handles, widget
                     and w['start'] <= ref['start'] < ref['end'] <= w['end']]
         if not matching or ref['end']-ref['start'] > 1500:
             raise ValueError('No task-owned read covers the quote')
-        for window in matching: checked_window(window, document_id)
+        for window in matching:
+            checked_window(window, document_id)
+            if not all(_window_boundary(window, edge)
+                       for edge in (ref['start'], ref['end'])):
+                raise ValueError('Quote must start and end on token boundaries')
         resolved = await resolve_quote(ref['passage_id'], ref['start'], ref['end'], read_handles=list(read_handles))
         if (resolved['passage_id'] != ref['passage_id'] or resolved['start'] != ref['start']
                 or resolved['end'] != ref['end'] or resolved['offset_unit'] != 'unicode_code_point'
