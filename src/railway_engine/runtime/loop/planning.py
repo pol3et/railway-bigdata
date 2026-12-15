@@ -116,6 +116,16 @@ async def plan_statistics(ports, request, ctx, *, turn, observation, skill_run, 
             lookup_sha256=catalogue.lookup_sha256, trusted_context=trusted_context,
             selected_ask=selected, selected_charts=selected_charts, references=getattr(ports,'conversation_references',()),
             recipes=list(getattr(skill_run.skill, 'recipes', ()))), default=str, separators=(',', ':')))]
+    if selected_charts or getattr(ports, 'conversation_references', ()):
+        messages.append(dict(role='system', content=
+            'Bind each requested field before constructing the Ask: explicit values in the current question override '
+            'selected_charts, selected_ask and references. In particular, a newly requested period replaces the '
+            'remembered period; never copy chart years over an explicit new year. Inherit only fields the current '
+            'question leaves unspecified. For country ordinals, use country_positions in the relevant comparison '
+            'reference (position is one-based), never alphabetical chart order or the clicked cell. An opening '
+            'comparison refers to the earliest matching reference; otherwise use the latest relevant comparison. '
+            'Each reference series carries its own country, measure, period, frequency and publisher. Use that '
+            "reference's origin_key only for inherited fields; explicit replacements use the current question as proof."))
     if selected_charts:
         messages.append(dict(role='system', content=
             'selected_charts is checked current state, even without a selected_ask. '
