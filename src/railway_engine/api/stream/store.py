@@ -233,7 +233,22 @@ class Store:
         for capture in result['captures']:
             capture['source_target']=source_target(run,capture)
             key=capture['selector'].get('key',{})
-            capture['observation'].update(geo=key.get('geo'),unit=key.get('unit'))
+            scope={name:key.get(name) for name in ('geo','unit')}
+            if capture['source_target'] and any(value is None for value in scope.values()):
+                from railway_engine.acquisition.stats.binding import profile_from_manifest
+                resolved=self.call('stream_source_target',self.scope,run,evidence,
+                    capture['edition_id'],capture['reading_id'],capture['fetch_id'])
+                binding=resolved.get('statistics_binding')
+                if binding:
+                    profile=profile_from_manifest(binding['manifest'],dataset=binding['dataset']).config
+                    dimensions={d['name']:d.get('constant',key.get(d.get('column')))
+                                for d in profile['dimensions']}
+                    value=next((v for v in profile['values'] if v['column']==capture['selector'].get('column')),None)
+                    if value:
+                        dimensions.update(value['dimensions'])
+                        for name in scope:
+                            if scope[name] is None: scope[name]=dimensions.get(name)
+            capture['observation'].update(scope)
             capture['artifact_available']=None
             if os.environ.get('RAIL_RAW_ROOT'):
                 capture['artifact_available']=(Path(os.environ['RAIL_RAW_ROOT'])/Storage.key(capture['artifact_sha'])).is_file()
