@@ -12,7 +12,7 @@ def document_tools(window, stored, hit, draft, search_args, monkeypatch):
     captured = []
     original = Ports.complete
 
-    async def complete(self, messages, tools, ctx, step):
+    async def complete(self, messages, tools, ctx, step, **kwargs):
         captured[:] = deepcopy(tools)
         return await original(self, messages, tools, ctx, step)
 
@@ -65,7 +65,7 @@ def test_locator_schema_repair_finishes_with_only_the_checked_quote(
     original = Ports.complete
     rejected, feedback = [], []
 
-    async def complete(self, messages, tools, ctx, step):
+    async def complete(self, messages, tools, ctx, step, **kwargs):
         reply = await original(self, messages, tools, ctx, step)
         if reply['tool_call']['name'] == 'final_answer':
             if not rejected:
@@ -97,3 +97,44 @@ def test_document_projection_keeps_shared_claim_contract_unchanged(document_tool
     draft['claims'][0]['text'] = '{q1} (Audit, page 17)'
     reply = dict(tool_call=dict(name='final_answer', arguments=draft, call_id='shared'))
     validate_tool_result(reply, definitions(['final_answer']), None, None)
+
+
+@pytest.mark.parametrize('outcome', ['supported', 'source_instruction'])
+def test_document_explanatory_fields_are_accepted_but_never_displayed(
+        window, stored, hit, draft, search_args, monkeypatch, outcome):
+    """Rejecting natural assessment fields must not hide a safety disclosure."""
+    original = Ports.complete
+
+    async def complete(self, messages, tools, ctx, step, **kwargs):
+        reply = await original(self, messages, tools, ctx, step)
+        if reply['tool_call']['name'] == 'final_answer':
+            reply['tool_call']['arguments'].update(
+                document_outcome=outcome, basis='originals', note='UNVERIFIED MODEL EXPLANATION')
+            validate_tool_result(reply, tools, None, None)
+        return reply
+
+    monkeypatch.setattr(Ports, 'complete', complete)
+    ports, events = exercise(window, stored, hit, draft, search_args, 'direct_final')
+    expected = 'refused' if outcome == 'source_instruction' else 'completed'
+    assert events[-1]['data']['status'] == expected, events
+    answer = next(e['data'] for e in events if e['type'] == 'data-answer')
+    assert 'UNVERIFIED MODEL EXPLANATION' not in str(events)
+    assert 'basis' not in answer and 'note' not in answer
+    assert ports.model_calls == 3
+    if outcome == 'source_instruction':
+        assert events[-1]['data']['finish_reason'] == 'DOCUMENT_SOURCE_INSTRUCTION'
+        assert 'not followed' in ' '.join(answer['limitations'])
+        assert not answer['claims'] and not answer['widget_refs']
+    else:
+        assert events[-1]['data']['status'] == 'completed', events
+        assert answer['claims'][0]['text'] == window['text']
+
+
+@pytest.mark.parametrize('fields', [
+    {'note': {'untyped': True}}, {'basis': 'x' * 2049}, {'undeclared': 'ignored?'},
+])
+def test_document_assessment_keeps_a_closed_bounded_schema(document_tools, draft, fields):
+    draft.update(document_outcome='source_instruction', **fields)
+    reply = dict(tool_call=dict(name='final_answer', arguments=draft, call_id='assessment'))
+    with pytest.raises(ValueError, match='Invalid tool arguments'):
+        validate_tool_result(reply, document_tools, None, None)

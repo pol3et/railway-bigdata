@@ -29,6 +29,10 @@ def document_definitions(skill_run):
     final['parameters']['properties']['related_document_ids'] = dict(
         type='array', items=dict(type='string',format='uuid'),maxItems=12,uniqueItems=True,
         description='Frozen catalogue IDs of held alternatives for a missing requested document/edition; empty for other outcomes.')
+    for name in ('basis', 'note'):
+        final['parameters']['properties'][name] = dict(
+            type='string', maxLength=2048,
+            description='Optional assessment explanation. Ignored by the host; never displayed or used as evidence.')
     claim = final['parameters']['properties']['claims']['items']['properties']
     claim['text'].update(
         pattern=r'^\{q[1-9][0-9]*\}(?![\s\S])',
@@ -111,8 +115,29 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
         seen=set(); calls={}; searched=set(); empty_searches=0; contract_repaired=False
         for step in range(skill_run.limits["model_calls"]):
             check(6)
+            # A switch retains the first skill's narrower shared turn budget.
+            # Leave a read plus typed finalization (and, when possible, repair)
+            # instead of spending the last calls on search refinements.
+            remaining=skill_run.limits['model_calls']-step
+            turn=getattr(ports,'turn',None)
+            if turn is not None:
+                remaining=min(remaining,turn.model_limit-len(turn.models))
+            offered=tools
+            choice='required'
+            if remaining<=2 and reads or remaining==1:
+                offered=[tool for tool in tools if tool['name']=='final_answer']
+                choice='final_answer'
+                messages.append(dict(role='system',content=
+                    'The evidence-gathering budget is complete. Call final_answer now using only checked reads. '
+                    'Choose unsupported_premise when these reads do not establish the requested conclusion; '
+                    'do not invent supporting evidence. The host draws the checked quotation table.'))
+            elif remaining<=3 and searched:
+                offered=[tool for tool in tools if tool['name'] in ('docs_read','final_answer')]
+                messages.append(dict(role='system',content=
+                    'Reserve the remaining calls for reading a relevant returned passage and final_answer. '
+                    'Do not continue searching for a conclusion the stored evidence does not establish.'))
             try:
-                reply=await bounded(lambda:ports.complete(messages,tools,ctx,step),6)
+                reply=await bounded(lambda:ports.complete(messages,offered,ctx,step,tool_choice=choice),6)
             except TurnFailure as exc:
                 charge=(exc.model_cost or {}).get('settled')
                 accounted=type(charge) is int and charge>=0 and not exc.unresolved_attempt_id
@@ -128,7 +153,8 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 contract_repaired=True
                 messages.append(dict(role='system',content=
                     'The previous model tool call was rejected by its declared JSON schema. '
-                    'Return only declared fields, with their required types; omit extra fields. '
+                    'Return exactly one call to an offered tool, never a text or JSON message. '
+                    'Use only declared fields, with their required types; omit extra fields. '
                     'Use the checked reads and committed widget references already in this history. '
                     'Quotation placeholders, offsets and evidence references remain required and checked.'))
                 continue
@@ -146,6 +172,11 @@ async def run(ports, user_message, context, cancel, deadline, *, skill_run=None)
                 args=deepcopy(args)
                 outcome=args.pop('document_outcome','supported')
                 related=args.pop('related_document_ids',[])
+                for field in ('basis', 'note'):
+                    if field in args:
+                        explanation=args.pop(field)
+                        if not isinstance(explanation,str) or len(explanation)>2048:
+                            raise ValueError('Invalid assessment explanation')
                 if (outcome not in ('supported','source_instruction','not_held','unsupported_premise') or
                         not isinstance(related,list) or len(related)>12 or any(x not in candidates for x in related)):
                     raise ValueError('Invalid document outcome or catalogue references')

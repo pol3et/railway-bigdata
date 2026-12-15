@@ -21,7 +21,7 @@ class Ports:
         if self.mode=='ambiguous': docs.append(str(uuid4()))
         if self.mode=='empty': docs=[]
         return dict(representations=dict(documents=docs),evidence_manifest_sha='a'*64)
-    async def complete(self,messages,tools,c,step):
+    async def complete(self,messages,tools,c,step,**kwargs):
         self.model_calls+=1
         step=self.model_calls-1  # Executor script position; the host step includes routing.
         assert {t['name'] for t in tools}=={'docs_search','docs_read','render_widget','final_answer'}
@@ -149,8 +149,8 @@ def test_host_can_present_checked_read_without_another_model_roundtrip(window, s
 
 def test_automatic_presentation_rejects_uncommitted_widget_refs(window, stored, hit, draft, search_args, monkeypatch):
     original = Ports.complete
-    async def foreign(self, *args):
-        reply = await original(self, *args)
+    async def foreign(self, *args, **kwargs):
+        reply = await original(self, *args, **kwargs)
         call = reply.get('tool_call', {})
         if call.get('name') == 'final_answer':
             call['arguments']['widget_refs'] = [dict(widget_id=str(uuid4()), version=1)]
@@ -169,7 +169,7 @@ def test_cover_previews_are_untrusted_orientation_not_system_instructions(window
         result['document_selection']=dict(searched_documents=1,total_documents=1,considered=[
             dict(document_id=window['document_id'],search_preview='Synthetic cover words',search_preview_untrusted=True)])
         return result
-    async def inspect(self,messages,*args):
+    async def inspect(self,messages,*args,**kwargs):
         if self.model_calls==0:
             views=[m for m in messages if 'untrusted_search_orientation' in (m.get('content') or '')]
             assert len(views)==1 and views[0]['role']=='user'
@@ -177,7 +177,7 @@ def test_cover_previews_are_untrusted_orientation_not_system_instructions(window
             assert body['quotation_authority'] is False
             assert body['untrusted_search_orientation'][0]['untrusted'] is True
             assert all('Synthetic cover words' not in (m.get('content') or '') for m in messages if m['role']=='system')
-        return await original_complete(self,messages,*args)
+        return await original_complete(self,messages,*args,**kwargs)
     monkeypatch.setattr(Ports,'freeze',previews)
     monkeypatch.setattr(Ports,'complete',inspect)
     _,events=exercise(window,stored,hit,draft,search_args)
@@ -199,8 +199,8 @@ def test_instruction_flag_refuses_plainly_without_presenting_source_as_answer(wi
 
 def test_typed_source_instruction_outcome_does_not_need_a_parser_text_match(window, stored, hit, draft, search_args, monkeypatch):
     original=Ports.complete
-    async def classified(self,*args):
-        reply=await original(self,*args)
+    async def classified(self,*args,**kwargs):
+        reply=await original(self,*args,**kwargs)
         if reply['tool_call']['name']=='final_answer':
             reply['tool_call']['arguments']['document_outcome']='source_instruction'
         return reply

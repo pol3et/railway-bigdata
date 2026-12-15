@@ -11,7 +11,7 @@ def test_empty_collection_is_searched_before_a_specific_coverage_answer(window, 
     from railway_engine.runtime.loop.document import run
     from railway_engine.tools.evidence.documents import search_envelope
     class Empty(Ports):
-        async def complete(self, messages, tools, c, step):
+        async def complete(self, messages, tools, c, step, **kwargs):
             self.model_calls += 1
             return dict(cost={'settled':0}, tool_call=dict(call_id='lookup', name='docs_search',
                 arguments=self.args | dict(query='Koralmbahn audit', document_id=None)))
@@ -39,7 +39,7 @@ def test_empty_query_in_a_held_collection_can_be_refined(window, stored, hit, dr
     from railway_engine.runtime.loop.document import run
     from railway_engine.tools.evidence.documents import search_envelope
     class Refine(Ports):
-        async def complete(self, messages, tools, c, step):
+        async def complete(self, messages, tools, c, step, **kwargs):
             self.model_calls += 1
             if step < 2:
                 name = 'docs_search'
@@ -75,7 +75,7 @@ def test_typed_missing_edition_names_held_catalogue_without_substitution(window,
             result['document_selection']=dict(searched_documents=1,total_documents=1,considered=[
                 dict(document_id=window['document_id'],title='ERA railway safety report 2022')])
             return result
-        async def complete(self,messages,tools,c,step):
+        async def complete(self,messages,tools,c,step,**kwargs):
             if read_held and step<2:
                 return await super().complete(messages,tools,c,step)
             self.model_calls+=1
