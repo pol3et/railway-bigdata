@@ -1,32 +1,15 @@
-# Five-minute defense demo
+# Five-step defense demo
 
-Use the frozen release `b550b604` on the shared demo, with hosted `gpt-6-luna`
-and low effort. Begin each repetition in a fresh browser context. The chart is
-saved automatically; confirm the Saved indicator before editing it.
+Use frozen release `b550b604`, hosted `gpt-6-luna` at low effort, and dark theme. At 1920×1080, drag the conversation panel to about 660 pixels wide: at the default width, long answer lines are cut. Start a fresh report.
 
-Observed shared-demo replay (set B): **3/3 clean**, in 120.475, 100.262
-and 101.372 seconds. Each repetition passed all 13 checks, including the full
-quotation and its source page. The backup recording is set B run 2. An earlier
-set A using the Koralm audit quotation passed 2/3: its first run failed the
-opening endpoint summary and exceeded the 300-second run limit.
+Three whole runs of these five steps qualified. Each question took 12.7–19.2 seconds; 496 cells were checked with zero mismatches. A separate conversation for source attribution, cost per kilometre and quotation did not qualify: 1/3, 0/3 and 0/3 respectively. Do not present it as reliable.
 
-Run these steps in this exact order:
+If any step fails, say what failed and switch to the team’s recording of these five steps. It was made on 16 December at 01:57 Dubai time on the frozen release, with the product unchanged except for a visible cursor. The normal version is 3:32; the double-speed version is 1:46. The team keeps it outside the repository. Say it is a recording.
 
-1. Show the loaded home page. Start a fresh report and ask: “Show the annual rail passenger-km series for Hungary and Austria for 2010 through 2014. For each country separately, show the endpoint summary from 2010 to 2014: the 2014 value minus the 2010 value, in the native unit MIO_PKM.” Show all ten source values and open a value's source cell. Hungary: 7,653, 7,763, 7,769, 7,806, 7,710; endpoint change +57. Austria: 10,263, 10,778, 11,211, 11,804, 11,981; endpoint change +1,718. All values use million passenger-km. Retain this chart report URL.
-2. Start a fresh report and ask: “Show the stored Eurostat rail freight tonne-kilometres value for Czechia in 2017, using its native unit MIO_TKM. No unit conversion or other calculation.” Show 15,843 million tonne-km and open its original source.
-3. Return to the opening chart report. Confirm Saved. On its ten-value passenger-km chart, use Widget menu → Ask about this widget. Ask: “Index to 2010”. Review Before and After acceptance; the stored chart remains unchanged while the proposal is pending. Accept change. Show the receipt “Change applied — version 2” and the indexed chart. Version 2 here is the chart version; report history also includes the endpoint summaries. Click Back and show the exact original chart, native values and source citations restored.
-4. Start a fresh report and ask: “In the stored Fifth Work Plan for the Baltic-Adriatic Corridor, quote the complete sentence beginning "The Corridor involves" about rail and road cross-border sections. Show its document and page citation.” The complete answer sentence is: “The Corridor involves 9 rail and 7 road cross-border sections as reported in Table 1 below.” Open its document citation and Open page 13. This is physical PDF page 13, printed page 7, in the European Commission Fifth Work Plan for the Baltic-Adriatic Corridor (`5th_workplan_bac.pdf`). Scroll the highlighted passage into view. The entire sentence is held in passage `4853a974-9453-5635-8bb3-deb228d19a18` of document `dd2cea3f-babb-5142-b299-01233d4bfc5f`.
-5. Return to the opening chart report and reload. Show that the opening and Index conversation and the restored board persist exactly.
-6. Scroll to an answer label. Show `gpt-6-luna` and its dollar amount marked settled. The model and cost demonstration uses the answer label.
+1. **Passenger travel and source.** Click Start report and enter: “Plot annual rail passenger-kilometres in Austria and Hungary from 2004 to 2014.” Show values and sources if needed. Open a value citation, inspect the retained source, then close it. The chart compares both countries. Eurostat values in million passenger-km are Austria 8,274 in 2004 and 11,981 in 2014; Hungary 10,406 in 2004 and 7,710 in 2014.
+2. **Index and approval.** On the passenger chart, click Widget menu → Ask about this widget. Enter: “Show it as an index with 2004 equal to 100.” Review the proposed change, click Accept change and wait for the Change applied receipt. Notice the approval before the chart changes. Both countries start at 100; in 2014 Austria is about 144.80 and Hungary about 74.09.
+3. **Undo.** Click Back and wait for the restore to complete. The original passenger chart, values, citations and layout return. The script text for this step is “Undo that change.”
+4. **Freight comparison.** Enter: “Now compare rail freight tonne-kilometres in Austria and Hungary from 2004 to 2014.” Review the proposal, click Accept change and wait for the receipt. Notice the change of measure and units. In million tonne-km, Austria is 18,757 in 2004 and 20,746 in 2014; Hungary is 8,749 and 10,158.
+5. **Freight ranking.** Enter: “Rank Germany, Poland, Austria, Czechia and Hungary by rail freight tonnes in 2025.” Review the proposal, click Accept change and wait for the receipt. Notice the ranking and saved report. In thousand tonnes the order is Germany 341,927; Poland 216,486; Austria 96,162; Czechia 82,953; Hungary 39,990.
 
-For source checking, the browser harness opens all visible numeric citations and
-checks each original country/year/value, both endpoint changes, the quotation's
-original PDF bytes, physical page image hash and visible highlight. Index values
-are checked independently against the native source arithmetic. Acceptance checks
-also verify the preview, unchanged pending board and refusal of execution before
-acceptance. Back must restore the exact saved board.
-
-Record each repetition with Playwright video, close the browser context to flush
-it, and retain the per-step results, native traces, screenshots, approval receipts
-and timings. Every check must pass within 300 seconds in each of three consecutive
-runs. Access from a second device is a separate, unmeasured condition.
+The earlier shared-demo set B used a different script. It passed 13/13 checks in each of three runs. An earlier set A passed 2/3. These results do not qualify the separate conversation above. Second-device access remains unmeasured.
