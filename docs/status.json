@@ -16,7 +16,7 @@
     "Public page: no personal emails, no private paths, no internal tool or company names."
   ],
   "schema": "team-board/v3",
-  "updated": "2026-12-15T22:57:07Z",
+  "updated": "2026-12-16T10:30:00Z",
   "repo": "https://github.com/pol3et/railway-bigdata",
   "phase": {
     "label": "Freeze",
@@ -103,6 +103,15 @@
     "assessed": "2026-12-14T16:59:00Z"
   },
   "now": [
+    {
+      "text": "General fix for the main limits (answer quality, planted instructions), on its own branch",
+      "owner": "agent",
+      "state": "held back: 27 of the old 55 correct (release 16), but 16 of 40 new questions, the same as the release; not in the release",
+      "tasks": [],
+      "phase": "Live checks",
+      "closes": [],
+      "detail": "Branch record/gate adds stored-statistics reasons for withheld values, checked chart fitting, funding-record lookup and a check that warns when a source text gives orders. Same judge and the same day for both versions. On 40 new questions (keys checked against sources by an agent, not human-confirmed) both versions answer 16 correctly, so by the rule fixed before measuring it is not clearly better and the slides keep the release numbers."
+    },
     {
       "text": "Promised versus actual: general fix on its own branch",
       "owner": "agent",
