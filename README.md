@@ -6,6 +6,18 @@ Final measured headlines: lexical 0/55 (0.0%; Wilson 95% 0.0–6.5%; 55 non-succ
 
 Source: [final results](output/evaluation/final/RESULTS.json). The technical gate passed; answer quality is low. Development exposure prevents an unseen-set claim. Judge `claude-sonnet-5-5` is distinct from answering model `gpt-6-luna` low.
 
+## How to read the results
+
+The headline accuracy counts an answer only when it is fully right, so a wrong answer and an honest "not held" both count as failures. Our product promise ranks them differently: a wrong number is worse than no number. We therefore also report the truthfulness score of Meta's CRAG benchmark ([arXiv 2406.04744](https://arxiv.org/abs/2406.04744)), recomputed from the same frozen run's judge labels with nothing re-run: +1 for a right answer, +0.5 partly right, 0 for no answer, -1 for a wrong answer; the mean times 100 runs from -100 to +100. Counts are out of the 55 primary questions.
+
+| Version | Right | Partly right | No answer | Wrong | Score |
+|---|---:|---:|---:|---:|---:|
+| Keyword baseline (`lexical`) | 0 | 7 | 48 | 0 | +6 |
+| Engine, guards off (`bounded`) | 16 | 6 | 28 | 5 | +25 |
+| Engine as shipped (`engine`) | 15 | 10 | 27 | 3 | +31 |
+
+When the engine answers, it is rarely wrong (3 of 55, and none of the 17 number questions); its main weakness is giving no usable answer (27 of 55). The guards cut wrong answers from 5 to 3. The "Right" column equals the official end-to-end score above. Method, mapping and per-part scores: [docs/EVALUATION.md](docs/EVALUATION.md#truthfulness-score-crag-rule). This view was added on 16 December 2026, after the repository freeze; the frozen runtime and its run are unchanged.
+
 The default runtime is the new `railway_engine` Python package, Postgres 18 with
 pgvector, and a Next.js web app. `./scripts/dev` is the local startup command.
 The first browser path compares native railway statistics using frozen evidence,

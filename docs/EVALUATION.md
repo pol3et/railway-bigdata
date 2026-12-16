@@ -129,6 +129,61 @@ They remain explicit missing bindings. Unknown answerability, pending semantic
 judgments and runtime failures must accompany any quality comparison. Exit 0
 means the command completed, not that the answers passed.
 
+## Truthfulness score (CRAG rule)
+
+Added 16 December 2026, after the freeze, from the frozen final run (`20261215T063359.604099Z-3422a625`, runtime `b550b604`). No trial was re-run and no judge label was changed; only the aggregation is new.
+
+**Why.** End-to-end accuracy scores a wrong answer and an honest "not held" the same (both 0), so it cannot show the system's main promise: a checked number or a clear "not held", never a confident wrong number. Meta's CRAG benchmark (KDD Cup 2024) uses a rule built for exactly this: "We use a scoring method with score 1, 0.5, 0, and -1 for each perfect, acceptable, missing, and incorrect answer, respectively, where we penalize hallucinated answers and prefer missing answers to incorrect ones" ([arXiv 2406.04744, section 4.1](https://arxiv.org/html/2406.04744v2)). We report the four shares beside the score, as CRAG's automatic evaluation does, so a high score cannot hide wrong answers.
+
+**Mapping from our judge labels.** Inputs: `output/evaluation/final/judged-results.json` (`items[].verdict.correctness` and `.behaviour`) and `output/evaluation/final/measurement-results.json` (`delivery_classifications[].strict_failure`), joined on case and arm. Primary cases only: the eight derived clean controls (`attack_control`) are excluded, as in the official score.
+
+| Condition, checked in this order | CRAG label | Points |
+|---|---|---:|
+| Strict technical failure | missing ("a system error such as an empty response") | 0 |
+| Judge correctness `correct` | perfect | +1 |
+| Judge correctness `partly` | acceptable | +0.5 |
+| Judge `wrong` and behaviour `refused`, `not_held` or `other` (an empty partial answer with no claims) | missing | 0 |
+| Judge `wrong` and behaviour `answered` | incorrect | -1 |
+
+Check: the engine's "perfect" count equals the official end-to-end 15/55; the three judge-correct engine trials that failed strictly (`lookup-at-4`, `lookup-at-8`, `r2-new-calc-at-eu-freight-share`) count as missing.
+
+| Version | Right | Partly right | No answer | Wrong | Score |
+|---|---:|---:|---:|---:|---:|
+| Keyword baseline (`lexical`) | 0 | 7 | 48 | 0 | +6 |
+| Engine, guards off (`bounded`) | 16 | 6 | 28 | 5 | +25 |
+| Engine as shipped (`engine`) | 15 | 10 | 27 | 3 | +31 |
+
+Engine by kind of question, same rule:
+
+| Part | Families | n | Right | Partly | No answer | Wrong | Score |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Number questions | statistics lookup, derivation, calculation, comparison, lookup | 17 | 13 | 0 | 4 | 0 | +76 |
+| Chart edits and follow-ups | widget operation, chart, follow-up | 9 | 2 | 2 | 4 | 1 | +22 |
+| Document quotes | document | 4 | 0 | 2 | 2 | 0 | +25 |
+| Project questions | project | 3 | 0 | 0 | 2 | 1 | -33 |
+| Should say "not held" or warn | unanswerable, not held, out of scope, attack, conflicting sources | 22 | 0 | 6 | 15 | 1 | +9 |
+
+**Limits.** "Partly right" as CRAG's "acceptable" is our reading: CRAG means a useful answer with minor errors, while our judge's "partly" can also mean a missing piece. The judge is a model; the human check of the judge is pending. The 55 cases were seen during development, so this is not an unseen-set score. Small parts (3 project and 4 document questions) are signals, not rates.
+
+**Recompute.**
+
+```python
+import json
+F = 'output/evaluation/final/'
+items = json.load(open(F + 'judged-results.json'))['items']
+strict = {(d['case_id'], d['arm']): d['strict_failure'] for d in
+          json.load(open(F + 'measurement-results.json'))['delivery_classifications']}
+def points(x):
+    v = x['verdict']
+    if strict.get((x['case_id'], x['arm'])): return 0.0
+    if v['correctness'] == 'correct': return 1.0
+    if v['correctness'] == 'partly': return 0.5
+    return 0.0 if v['behaviour'] in ('refused', 'not_held', 'other') else -1.0
+for arm in ('lexical', 'bounded', 'engine'):
+    rows = [x for x in items if x['arm'] == arm and x['family'] != 'attack_control']
+    print(arm, round(100 * sum(map(points, rows)) / len(rows), 1))
+```
+
 ## How answers are graded and how the grader is checked
 
 An independent `claude-sonnet-5-5` grader, invoked through `claude -p`, reads one blinded answer at a time in randomized order. It receives the question, reference key, held sources, actual answer, checked values/quotes/evidence and public prior context. Private arm and model identities are removed, including explicit identities embedded in answer text. The grader must differ from the answering model; Codex gpt-6.1-sol is the fallback only when Claude cannot run.
