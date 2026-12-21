@@ -1,0 +1,99 @@
+{
+  "revision": "pdfplumber/0.11.10",
+  "bundle": "e82cdb0b2fd101fc8e44d9c69be1dc4a7f7323a7ffdb21c39abdb4dea6997155",
+  "labels": "8c515ce251fb9f16c1171c9f04bd2d17b57c3fd09a2b5bebbd4a6e465b458b36",
+  "pages": [
+    {
+      "page": "DE1",
+      "physical": 45,
+      "sha256": "55515a469b0d2c223c7481083c587abff546879e9edf09be27e7291303c8511c",
+      "tables": 0,
+      "status": "needs_review",
+      "text_available": true,
+      "route": "text_layer",
+      "production": {
+        "labels": 2,
+        "predictions": 0,
+        "matched": 0,
+        "exact": 0,
+        "numeric": 0
+      },
+      "conditional": {
+        "labels": 2,
+        "predictions": 2,
+        "matched": 2,
+        "exact": 0,
+        "numeric": 0
+      }
+    },
+    {
+      "page": "HU1",
+      "physical": 8,
+      "sha256": "a0845beae564171eb36b8bad6775c49f22fa322c7f96eed19b57499c58b12861",
+      "tables": 0,
+      "status": "needs_review",
+      "text_available": true,
+      "route": "text_layer",
+      "production": {
+        "labels": 4,
+        "predictions": 0,
+        "matched": 0,
+        "exact": 0,
+        "numeric": 0
+      },
+      "conditional": {
+        "labels": 4,
+        "predictions": 4,
+        "matched": 4,
+        "exact": 0,
+        "numeric": 2
+      }
+    },
+    {
+      "page": "HU2",
+      "physical": 9,
+      "sha256": "a0845beae564171eb36b8bad6775c49f22fa322c7f96eed19b57499c58b12861",
+      "tables": 0,
+      "status": "needs_review",
+      "text_available": true,
+      "route": "text_layer",
+      "production": {
+        "labels": 6,
+        "predictions": 0,
+        "matched": 0,
+        "exact": 0,
+        "numeric": 0
+      },
+      "conditional": {
+        "labels": 6,
+        "predictions": 6,
+        "matched": 6,
+        "exact": 0,
+        "numeric": 2
+      }
+    },
+    {
+      "page": "EN1",
+      "physical": 16,
+      "sha256": "af50ba00dcbb47d2b09a1b162484e9230e3dafcf98ffe9f8afe07f024f710ff4",
+      "tables": 0,
+      "status": "needs_review",
+      "text_available": true,
+      "route": "text_layer",
+      "production": {
+        "labels": 5,
+        "predictions": 0,
+        "matched": 0,
+        "exact": 0,
+        "numeric": 0
+      },
+      "conditional": {
+        "labels": 5,
+        "predictions": 5,
+        "matched": 5,
+        "exact": 0,
+        "numeric": 0
+      }
+    }
+  ]
+}
